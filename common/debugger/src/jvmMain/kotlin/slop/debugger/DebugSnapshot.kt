@@ -34,5 +34,7 @@ class DebugSnapshot(
     /** The kind of stop [stopReason] describes, or null while it runs. */
     val stop: DebugStop? = null,
 ) {
+    val cpu: CpuView = Cpu6502View(state, ::peek)
+
     fun peek(address: Int): Int = memory[address and 0xFFFF]
 }
