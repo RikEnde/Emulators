@@ -4,6 +4,7 @@
 rootProject.name = "emulators"
 includeBuild("common")
 includeBuild("acorn-electron")
+includeBuild("acorn-archimedes")
 includeBuild("bbc-micro")
 includeBuild("commodore-64")
 includeBuild("appleII")

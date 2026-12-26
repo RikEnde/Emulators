@@ -6,6 +6,7 @@ tasks.register("jvmTest") {
     val modules = mapOf(
         "common" to listOf("cpu:6502", "debugger", "dap", "devkit"),
         "acorn-electron" to listOf("electron", "host", "desktop"),
+        "acorn-archimedes" to listOf("cpu", "archimedes", "debugger", "dap", "devkit", "host", "desktop"),
         "bbc-micro" to listOf("bbc", "host", "desktop"),
         "commodore-64" to listOf("c64", "devkit", "host", "desktop"),
         "appleII" to listOf("apple2", "devkit", "host", "desktop"),
@@ -24,7 +25,7 @@ for ((name, what) in mapOf(
     tasks.register(name) {
         group = "distribution"
         description = "Build $what of every emulator, in its desktop/build."
-        for (emulator in listOf("acorn-electron", "bbc-micro", "commodore-64", "appleII")) {
+        for (emulator in listOf("acorn-electron", "acorn-archimedes", "bbc-micro", "commodore-64", "appleII")) {
             dependsOn(gradle.includedBuild(emulator).task(":desktop:$name"))
         }
     }
