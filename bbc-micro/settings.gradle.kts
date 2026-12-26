@@ -12,7 +12,7 @@ dependencyResolutionManagement {
     repositories { mavenCentral() }
 }
 
-rootProject.name = "beebslop"
+rootProject.name = "bbc-micro"
 include(":bbc", ":host", ":desktop")
 
 // The modules shared with the other emulators: slop:cpu, slop:debugger, slop:dap and slop:devkit.

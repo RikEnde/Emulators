@@ -28,7 +28,7 @@ kotlin {
 }
 
 // The keyword table is checked against the BASIC II ROM; both emulators have the same one.
-val basicRom = rootProject.file("../elkslop/roms/basic.rom")
+val basicRom = rootProject.file("../acorn-electron/roms/basic.rom")
 tasks.withType<Test>().configureEach {
     systemProperty("slop.basicRom", basicRom.absolutePath)
     inputs.file(basicRom).withPropertyName("basicRom")

@@ -1,6 +1,6 @@
 # Common modules
 
-What [Elkslop](../elkslop/README.md) and [Beebslop](../beebslop/README.md) share:
+What [Elkslop](../acorn-electron/README.md) and [Beebslop](../bbc-micro/README.md) share:
 
 - `cpu`: a standalone NMOS 6502 and 65C12, all 256 opcodes, with a disassembler
   and the core of a debugger.
@@ -19,7 +19,7 @@ the next build of either emulator, with nothing to publish.
 ./gradlew jvmTest
 ```
 
-The `devkit` tests read the BASIC II ROM in `../elkslop/roms`.
+The `devkit` tests read the BASIC II ROM in `../acorn-electron/roms`.
 
 ## CPU module
 

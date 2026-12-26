@@ -7,8 +7,8 @@ tasks.register("jvmTest") {
     description = "Run the JVM tests of the shared modules and both emulators."
     val modules = mapOf(
         "common" to listOf("cpu", "debugger", "dap", "devkit"),
-        "elkslop" to listOf("electron", "host", "desktop"),
-        "beebslop" to listOf("bbc", "host", "desktop"),
+        "acorn-electron" to listOf("electron", "host", "desktop"),
+        "bbc-micro" to listOf("bbc", "host", "desktop"),
     )
     for ((build, names) in modules) {
         for (name in names) dependsOn(gradle.includedBuild(build).task(":$name:jvmTest"))

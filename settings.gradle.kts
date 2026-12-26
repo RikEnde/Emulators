@@ -5,5 +5,5 @@
 // Opens everything as one project in an IDE. Each folder is also a build of its own.
 rootProject.name = "emulators"
 includeBuild("common")
-includeBuild("elkslop")
-includeBuild("beebslop")
+includeBuild("acorn-electron")
+includeBuild("bbc-micro")

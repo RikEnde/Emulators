@@ -12,7 +12,7 @@ dependencyResolutionManagement {
     repositories { mavenCentral() }
 }
 
-rootProject.name = "elkslop"
+rootProject.name = "acorn-electron"
 include(":electron", ":host", ":desktop")
 
 // The modules shared with the other emulators: slop:cpu, slop:debugger, slop:dap and slop:devkit.

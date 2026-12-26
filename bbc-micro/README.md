@@ -3,7 +3,7 @@
 An emulator of the Acorn BBC Microcomputer, in Kotlin Multiplatform: the
 Model A, Model B, B+64, B+128 and Master 128. By default it is a Model B with
 Acorn's disc interface. It is built the same way as its sibling
-[Elkslop](../elkslop/README.md), an Acorn Electron emulator: a
+[Elkslop](../acorn-electron/README.md), an Acorn Electron emulator: a
 platform-free emulation core, a Swing desktop front end, and headless tests that
 run the real ROMs. It has three modules:
 

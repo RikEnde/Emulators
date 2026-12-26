@@ -10,7 +10,7 @@ import kotlin.test.assertEquals
 
 /** Checks the keyword table against the one in the BASIC II ROM, which both emulators have. */
 class BasicKeywordsTest {
-    private val rom = File(System.getProperty("slop.basicRom") ?: "../../elkslop/roms/basic.rom").readBytes()
+    private val rom = File(System.getProperty("slop.basicRom") ?: "../../acorn-electron/roms/basic.rom").readBytes()
 
     @Test
     fun matchesTheTableInTheBasicRom() {
