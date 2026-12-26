@@ -1,0 +1,92 @@
+Elkslop
+Copyright 2026 The Elkslop contributors
+
+Licensed under the BSD 3-Clause License (see LICENSE). Files listed in
+REUSE.toml as third-party keep their own licenses; see LICENSES/.
+
+The Acorn Electron ROM images (roms/os.rom, roms/basic.rom) are copyright Acorn
+Computers Ltd and are included without a licence; they are not covered by the
+BSD License. See LICENSES/LicenseRef-Acorn-ROM.txt.
+
+The Plus 1 and Plus 3 ROM images (roms/plus1.rom, the Expansion ROM, and
+roms/adfs.rom, ADFS 1.00) and the Plus 3 Welcome disc (discs/welcome.adf) are
+copyright Acorn Computers Ltd and are included on the same terms.
+
+The cassette images (tapes/*.uef) are copyright Acorn Computers Ltd and Acornsoft
+and are included on the same terms. See tapes/README.md.
+
+The ROM source reconstructions (docs/rom-sources/) are copyright their
+respective authors, carry no licence, and are not part of this distribution.
+
+------------------------------------------------------------------------------
+MAME
+
+The Electron ULA emulation (electron/src/commonMain/kotlin/elkslop/electron/,
+in particular ElectronUla.kt, UlaVideo.kt and UlaPalette.kt) follows the
+behavior and structure of MAME's Electron driver and ULA device
+(src/mame/acorn/electron.cpp, electron_ula.cpp, https://github.com/mamedev/mame),
+which use the same BSD 3-Clause License as Elkslop:
+
+  license: BSD-3-Clause
+  copyright-holders: Wilbert Pol, Nigel Barnes
+
+  Redistribution and use in source and binary forms, with or without
+  modification, are permitted provided that the following conditions are met:
+
+  1. Redistributions of source code must retain the above copyright notice,
+     this list of conditions and the following disclaimer.
+
+  2. Redistributions in binary form must reproduce the above copyright notice,
+     this list of conditions and the following disclaimer in the documentation
+     and/or other materials provided with the distribution.
+
+  3. Neither the name of the copyright holder nor the names of its
+     contributors may be used to endorse or promote products derived from this
+     software without specific prior written permission.
+
+  THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+  AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+  IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+  ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE
+  LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+  CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+  SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+  INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+  CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+  ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+  POSSIBILITY OF SUCH DAMAGE.
+
+The Plus 1 and Plus 3 (Plus1.kt, Plus3.kt, Expansion.kt) follow MAME's
+Electron expansion devices (src/devices/bus/electron/exp.cpp, plus1.cpp,
+plus3.cpp; copyright-holders: Nigel Barnes) and its ADC0844 device
+(src/devices/machine/adc0844.cpp; copyright-holders: Dirk Best), all under the
+BSD 3-Clause License above.
+
+------------------------------------------------------------------------------
+Beebslop and Arcslop
+
+electron/.../Wd1770.kt and Disc.kt are adapted from Beebslop's
+(https://github.com/RikEnde/Beebslop), Copyright 2026 The Beebslop contributors,
+whose Wd1770.kt is in turn adapted from the WD1772 disc controller of Arcslop
+(https://github.com/RikEnde/arcslop), Copyright 2026 The Arcslop contributors.
+Both use the same BSD 3-Clause License. The --model option and the Restart As
+menu follow theirs.
+
+Recording and UEF export in electron/.../UefTape.kt, and New Blank Tape and
+Save Tape As in the desktop, come from Beebslop's Tape.kt, which was itself
+adapted from Elkslop's UefTape.
+
+------------------------------------------------------------------------------
+Test fixtures (cpu/src/jvmTest/resources/reference/), used only by tests and
+not included in any built library:
+
+- 6502-vectors.jsonl.gz: SingleStepTests 65x02,
+  Copyright (c) 2024 Thomas Harte et al. MIT License.
+- 6502_functional_test.bin, 6502_functional_test.a65: Klaus Dormann's 6502
+  functional test. GNU General Public License v3.0 or later.
+
+Provenance and pinned versions: cpu/src/jvmTest/resources/reference/README.md.
+
+------------------------------------------------------------------------------
+Gradle wrapper (gradlew, gradlew.bat, gradle/wrapper/):
+Copyright 2015-2021 the original authors. Apache License, Version 2.0.
