@@ -1,0 +1,37 @@
+Arcslop
+Copyright 2026 The Arcslop contributors
+
+Licensed under the BSD 3-Clause License (see LICENSE). Files listed in
+REUSE.toml as third-party keep their own licenses; see LICENSES/.
+
+The build setup, run.sh and the shape of the desktop front end follow Beebslop
+and Elkslop, Copyright 2026 The Beebslop and Elkslop contributors, under the
+same BSD 3-Clause License. In the devkit, Expression.kt is copied from
+Beebslop's devkit (with BASIC V's binary numbers and shifts added), and
+BasicTokeniser.kt, Assembler.kt (its passes and statement handling),
+Devkit.kt and archimedes/.../Typist.kt are adapted from Beebslop's
+BasicTokeniser.kt, Assembler.kt, Devkit.kt and Typist.kt, under the same
+license. The debugger module and cpu/.../Debugger.kt are adapted from
+Beebslop's (originally Elkslop's) debugger for the 6502, under the same
+license. The dap module is adapted from Beebslop's (originally Elkslop's)
+Debug Adapter Protocol server: Json.kt and DapServer.kt are copied, and
+DapSession.kt and DapHost.kt rewritten for the ARM. cpu/.../StateData.kt is
+copied from Beebslop's, and the save states (archimedes/.../ArcSnapshot.kt,
+host/.../StateFile.kt) and host/.../SoundFade.kt follow Beebslop's, under the
+same license.
+
+The RISC OS 3.11 ROM image (roms/riscos311.rom) is copyright Acorn Computers
+Ltd and is included without a licence; it is not covered by the BSD License.
+See LICENSES/LicenseRef-Acorn-ROM.txt.
+
+The hard disc controller (archimedes/.../Hd63463.kt) and the hard disc format
+(devkit/.../AdfsHardDisc.kt) follow how RISC OS's ADFS and FileCore use them,
+as their source, published by RISC OS Open under the Apache License 2.0,
+shows; no code is copied from it.
+
+The app icon (desktop/.../AppIcon.kt) draws the A of the Archimedes logo, a
+trademark of Acorn Computers Ltd; Arcslop is not connected with its owners.
+
+------------------------------------------------------------------------------
+Gradle wrapper (gradlew, gradlew.bat, gradle/wrapper/):
+Copyright 2015-2021 the original authors. Apache License, Version 2.0.
