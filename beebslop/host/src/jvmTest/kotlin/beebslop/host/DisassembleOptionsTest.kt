@@ -55,7 +55,7 @@ class DisassembleOptionsTest {
         val run = runHeadless(roms, Options(screenshotFrames = 50, breakpoints = listOf(handler)))
         assertEquals(handler, run.breakpoint)
         assertEquals(handler, run.machine.cpu.programCounter)
-        assertEquals(beebslop.cpu.StepKind.IRQ, run.machine.cpu.lastStep)
+        assertEquals(slop.cpu.StepKind.IRQ, run.machine.cpu.lastStep)
     }
 
     @Test

@@ -3,8 +3,8 @@
 
 package beebslop.bbc
 
-import beebslop.cpu.StateReader
-import beebslop.cpu.StateWriter
+import slop.cpu.StateReader
+import slop.cpu.StateWriter
 
 /**
  * The serial ULA (*Advanced User Guide*, 20.9): the cassette interface, the

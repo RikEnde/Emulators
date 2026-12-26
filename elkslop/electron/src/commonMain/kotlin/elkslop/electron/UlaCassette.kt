@@ -3,8 +3,8 @@
 
 package elkslop.electron
 
-import elkslop.cpu.StateReader
-import elkslop.cpu.StateWriter
+import slop.cpu.StateReader
+import slop.cpu.StateWriter
 
 /** Demodulated cassette input. SILENCE breaks framing and carrier detection. */
 enum class TapeBit { ZERO, ONE, SILENCE }

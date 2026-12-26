@@ -3,8 +3,8 @@
 
 package beebslop.bbc
 
-import beebslop.cpu.StateReader
-import beebslop.cpu.StateWriter
+import slop.cpu.StateReader
+import slop.cpu.StateWriter
 
 /**
  * IC32, the 8-bit addressable latch (a 74LS259) on system VIA port B.

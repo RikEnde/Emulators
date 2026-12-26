@@ -4,8 +4,8 @@
 package beebslop.bbc
 
 import kotlin.math.pow
-import beebslop.cpu.StateReader
-import beebslop.cpu.StateWriter
+import slop.cpu.StateReader
+import slop.cpu.StateWriter
 
 /**
  * The SN76489A sound generator: three square-wave tones and a noise channel.

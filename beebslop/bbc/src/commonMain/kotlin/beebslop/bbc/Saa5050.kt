@@ -3,8 +3,8 @@
 
 package beebslop.bbc
 
-import beebslop.cpu.StateReader
-import beebslop.cpu.StateWriter
+import slop.cpu.StateReader
+import slop.cpu.StateWriter
 
 /**
  * The Mullard SAA5050 teletext character generator behind MODE 7, with the

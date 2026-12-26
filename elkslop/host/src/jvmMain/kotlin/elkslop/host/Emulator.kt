@@ -3,8 +3,8 @@
 
 package elkslop.host
 
-import elkslop.debugger.DebugSession
-import elkslop.debugger.DebugTarget
+import slop.debugger.DebugSession
+import slop.debugger.DebugTarget
 import elkslop.electron.Cartridge
 import elkslop.electron.Disc
 import elkslop.electron.ElectronClock

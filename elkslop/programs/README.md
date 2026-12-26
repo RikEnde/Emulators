@@ -1,6 +1,6 @@
 # Programs
 
-Sources for the Electron, built on the host by the `devkit` module. Each one
+Sources for the Electron, built on the host by the shared `devkit` module. Each one
 becomes a cassette file named after it (up to 10 characters), on a UEF tape.
 
 | File | What it is |
@@ -21,7 +21,7 @@ Run one on the emulator, which builds it, loads it and runs it:
 Or build every source here into `programs/build/NAME.uef`:
 
 ```sh
-./gradlew :devkit:buildPrograms
+./gradlew :host:buildPrograms
 ```
 
 ## BASIC: `.bas`
@@ -76,12 +76,12 @@ gets "Syntax error".
 
 ## The `devkit` command
 
-`:devkit:buildPrograms` runs the `devkit` command line on this directory. To
+`:host:buildPrograms` runs the `devkit` command line on this directory. To
 run it yourself, for example to put several programs on one tape, such as a
 BASIC loader and the machine code it loads:
 
 ```sh
-./gradlew :devkit:run --args="-o build/game.uef programs/loader.bas programs/game.asm"
+./gradlew :host:devkit --args="-o build/game.uef programs/loader.bas programs/game.asm"
 ```
 
 ```

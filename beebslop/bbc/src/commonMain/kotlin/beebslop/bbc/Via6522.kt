@@ -3,8 +3,8 @@
 
 package beebslop.bbc
 
-import beebslop.cpu.StateReader
-import beebslop.cpu.StateWriter
+import slop.cpu.StateReader
+import slop.cpu.StateWriter
 
 /** What is wired to a VIA's ports. Values are 8-bit; undriven inputs read 1. */
 interface ViaPorts {

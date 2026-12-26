@@ -3,8 +3,8 @@
 
 package elkslop.desktop
 
-import elkslop.dap.DapServer
-import elkslop.debugger.DebuggerWindow
+import slop.dap.DapServer
+import slop.debugger.DebuggerWindow
 import elkslop.electron.Disc
 import elkslop.electron.ElectronKey
 import elkslop.electron.ElectronLabels

@@ -4,8 +4,8 @@
 
 package beebslop.bbc
 
-import beebslop.cpu.StateReader
-import beebslop.cpu.StateWriter
+import slop.cpu.StateReader
+import slop.cpu.StateWriter
 
 /**
  * Demodulated cassette signal, one value per tape cell: a 1/1200 s stretch

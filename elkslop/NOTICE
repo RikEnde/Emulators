@@ -2,7 +2,8 @@ Elkslop
 Copyright 2026 The Elkslop contributors
 
 Licensed under the BSD 3-Clause License (see LICENSE). Files listed in
-REUSE.toml as third-party keep their own licenses; see LICENSES/.
+REUSE.toml as third-party keep their own licenses; see LICENSES/. The shared
+modules in ../common have a NOTICE of their own.
 
 The Acorn Electron ROM images (roms/os.rom, roms/basic.rom) are copyright Acorn
 Computers Ltd and are included without a licence; they are not covered by the
@@ -75,17 +76,6 @@ menu follow theirs.
 Recording and UEF export in electron/.../UefTape.kt, and New Blank Tape and
 Save Tape As in the desktop, come from Beebslop's Tape.kt, which was itself
 adapted from Elkslop's UefTape.
-
-------------------------------------------------------------------------------
-Test fixtures (cpu/src/jvmTest/resources/reference/), used only by tests and
-not included in any built library:
-
-- 6502-vectors.jsonl.gz: SingleStepTests 65x02,
-  Copyright (c) 2024 Thomas Harte et al. MIT License.
-- 6502_functional_test.bin, 6502_functional_test.a65: Klaus Dormann's 6502
-  functional test. GNU General Public License v3.0 or later.
-
-Provenance and pinned versions: cpu/src/jvmTest/resources/reference/README.md.
 
 ------------------------------------------------------------------------------
 Gradle wrapper (gradlew, gradlew.bat, gradle/wrapper/):

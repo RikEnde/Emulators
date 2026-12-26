@@ -3,8 +3,8 @@
 
 package elkslop.electron
 
-import elkslop.cpu.StateReader
-import elkslop.cpu.StateWriter
+import slop.cpu.StateReader
+import slop.cpu.StateWriter
 
 /**
  * A floppy disc as the WD1770 sees it: on each side, tracks of sectors, each

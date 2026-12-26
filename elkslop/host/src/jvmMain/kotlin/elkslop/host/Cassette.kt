@@ -3,8 +3,8 @@
 
 package elkslop.host
 
-import elkslop.devkit.BuildError
-import elkslop.devkit.Devkit
+import slop.devkit.BuildError
+import slop.devkit.Devkit
 import elkslop.electron.ElectronModel
 import elkslop.electron.UefTape
 import java.io.File

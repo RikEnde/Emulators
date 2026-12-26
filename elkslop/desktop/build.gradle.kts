@@ -6,7 +6,7 @@ plugins {
 }
 
 // The desktop front end is JVM-only (Swing). It is only the window: :host runs the
-// machine, and all emulation lives in the platform-independent :electron and :cpu.
+// machine, and all emulation lives in the platform-independent :electron and slop:cpu.
 kotlin {
     jvm {
         // Java 17 bytecode and API, whichever JDK runs the build, so the jar runs on 17+.

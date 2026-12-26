@@ -3,8 +3,8 @@
 
 package elkslop.electron
 
-import elkslop.cpu.StateReader
-import elkslop.cpu.StateWriter
+import slop.cpu.StateReader
+import slop.cpu.StateWriter
 
 /** ULA interrupt sources. Bit 0 is the computed IRQ summary, not a source. */
 object UlaInterrupt {

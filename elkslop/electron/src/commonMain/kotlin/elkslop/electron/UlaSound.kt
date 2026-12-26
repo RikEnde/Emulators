@@ -3,8 +3,8 @@
 
 package elkslop.electron
 
-import elkslop.cpu.StateReader
-import elkslop.cpu.StateWriter
+import slop.cpu.StateReader
+import slop.cpu.StateWriter
 import kotlin.math.PI
 import kotlin.math.exp
 

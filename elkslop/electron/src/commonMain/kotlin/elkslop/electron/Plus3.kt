@@ -3,8 +3,8 @@
 
 package elkslop.electron
 
-import elkslop.cpu.StateReader
-import elkslop.cpu.StateWriter
+import slop.cpu.StateReader
+import slop.cpu.StateWriter
 
 /**
  * Acorn's Plus 3: a 3.5-inch double-density drive on a WD1770 ([fdc]), with

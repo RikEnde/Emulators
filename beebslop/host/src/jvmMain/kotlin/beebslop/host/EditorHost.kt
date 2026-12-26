@@ -4,13 +4,13 @@
 package beebslop.host
 
 import beebslop.bbc.BbcLabels
-import beebslop.dap.DapHost
-import beebslop.dap.DebugProgram
-import beebslop.dap.SourceLine
-import beebslop.debugger.DebugTarget
-import beebslop.devkit.BuildError
-import beebslop.devkit.Devkit
-import beebslop.devkit.Program
+import slop.dap.DapHost
+import slop.dap.DebugProgram
+import slop.dap.SourceLine
+import slop.debugger.DebugTarget
+import slop.devkit.BuildError
+import slop.devkit.Devkit
+import slop.devkit.Program
 import java.io.File
 import java.io.IOException
 

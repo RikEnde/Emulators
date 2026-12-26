@@ -13,8 +13,8 @@ import beebslop.bbc.SerialUla
 import beebslop.bbc.Tape
 import beebslop.bbc.Typist
 import beebslop.bbc.Video
-import beebslop.debugger.DebugSession
-import beebslop.debugger.DebugTarget
+import slop.debugger.DebugSession
+import slop.debugger.DebugTarget
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.ConcurrentLinkedQueue

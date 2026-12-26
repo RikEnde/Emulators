@@ -4,8 +4,8 @@
 
 package elkslop.electron
 
-import elkslop.cpu.StateReader
-import elkslop.cpu.StateWriter
+import slop.cpu.StateReader
+import slop.cpu.StateWriter
 
 /**
  * Sixteen hardware pens mapped to eight RGB colours. Palette bits are inverted.

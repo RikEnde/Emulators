@@ -1,22 +1,17 @@
 # Elkslop
 
 An Acorn Electron emulator being built in Kotlin, with tools to write programs
-for it on the host. It has seven modules:
+for it on the host. It has three modules:
 
-- `cpu`: a standalone NMOS 6502 CPU, all 256 opcodes, with a disassembler and
-  the core of a debugger.
 - `electron`: the ULA, memory map, machine clock, and a headless `ElectronMachine`
   that boots the real OS and BASIC ROMs, with the Plus 1 and Plus 3 expansions.
-- `debugger`: a Swing debugger window for any machine built on `cpu`.
-- `dap`: a Debug Adapter Protocol server, so editors can debug programs on any
-  machine the `debugger` can.
-- `devkit`: cross-development. A BBC BASIC tokeniser, a 6502 assembler in
-  the syntax of BASIC's inline assembler, and a writer for UEF tapes, so a
-  program written in `programs/` loads on the Electron with `CHAIN` or `*LOAD`.
 - `host`: runs an Electron in real time without a window: the emulation thread,
   sound, typing, tape, disc and state files, the options and headless runs.
 - `desktop`: the window (Swing) around `host`, with menus, the keyboard and the
   debugger.
+
+The 6502, the debugger window, the editor debugging server and the devkit are
+shared by both emulators and live in [`../common`](../common/README.md).
 
 The OS and BASIC ROMs are included (see [ROMs](#roms)), so it runs straight
 after cloning, and so are the ROMs for the Plus 1 and Plus 3. So are some
@@ -114,7 +109,7 @@ FFE5  D0 07     BNE $FFEE
 FFEE  6C 0E 02  JMP ($020E)
 ```
 
-The disassembler itself is `cpu/src/commonMain/kotlin/elkslop/cpu/Disassembler.kt`.
+The disassembler itself is `Disassembler.kt` in the shared `cpu` module.
 It knows no machine: it reads through a side-effect-free `peek` and can take a
 function that names addresses, so a front end can show `JSR OSWRCH`.
 
@@ -159,7 +154,7 @@ To make UEF tapes to keep, or to load on another emulator or a real Electron
 through a cassette interface, build them with the `devkit` command:
 
 ```sh
-./gradlew :devkit:buildPrograms        # programs/NAME.bas or .asm -> programs/build/NAME.uef
+./gradlew :host:buildPrograms        # programs/NAME.bas or .asm -> programs/build/NAME.uef
 ```
 
 [`programs/README.md`](programs/README.md) describes the BASIC and assembler
@@ -377,13 +372,14 @@ Use a JDK 17 or newer. The Gradle wrapper pins Gradle 9.7.0
 and verifies its archive checksum; Kotlin is pinned to 2.4.21.
 
 ```sh
-./gradlew :cpu:jvmTest :electron:jvmTest :debugger:jvmTest :devkit:jvmTest :dap:jvmTest :host:jvmTest :desktop:jvmTest
+./gradlew jvmTest                                # the emulator
+(cd ../common && ./gradlew jvmTest)              # the shared modules
 ```
 
 On this development machine, a local JDK is available without a global install:
 
 ```sh
-JAVA_HOME="$PWD/.tools/jdk" ./gradlew :cpu:jvmTest :cpu:macosArm64Test :electron:jvmTest :electron:macosArm64Test
+JAVA_HOME="$PWD/.tools/jdk" ./gradlew :electron:jvmTest :electron:macosArm64Test
 ```
 
 The first build downloads Gradle/Kotlin dependencies. Native builds also download
@@ -393,144 +389,14 @@ Tests use checked-in fixtures, ROMs and tapes; they download nothing.
 Other native test tasks include `macosX64Test`, `linuxX64Test`, `linuxArm64Test`,
 and `mingwX64Test`. Run them on a compatible host; declaring a target does not
 mean its tests have been run. JVM and macOS ARM64 are the initial verification
-hosts. Native Kotlin libraries can be built with `:cpu:assemble` and
-`:electron:assemble`.
+hosts. Native Kotlin libraries can be built with `:cpu:assemble` in
+`../common` and `:electron:assemble` here.
 
-## CPU module
+## Shared modules
 
-The production code is in `cpu/src/commonMain/kotlin/elkslop/cpu`.
-
-- `MemoryBus.kt`: the boundary between the CPU and the machine.
-- `CpuState.kt`: validated register values for inspection and initialization.
-- `StatusFlag.kt`: named processor-status bits.
-- `Instruction.kt`: instruction and addressing-mode names.
-- `InstructionSet.kt`: explicit lookup table for all 256 opcodes, with the 105
-  undocumented ones in a separate, marked section.
-- `Cpu6502.kt`: instruction execution, address calculation, arithmetic, stack,
-  and interrupt handling. Each instruction emits its actual read/write sequence;
-  cycle counts are derived from those accesses rather than a separate table.
-  `lastStep` (`StepKind.kt`) says whether the last step ran an instruction, took
-  an IRQ or NMI, or idled halted.
-- `Disassembler.kt`: listings from a side-effect-free `peek`, with optional
-  names for addresses.
-- `Debugger.kt`: breakpoints, step into, over and out, and run to an address.
-  It never runs the CPU: the machine's loop asks `shouldStop(cpu)` before each
-  step and calls `stepped(cpu)` after, so timing and interrupt lines stay the
-  machine's business, and any 6502 machine can use it. `active` is false with no
-  breakpoints and no step under way, so the loop can skip both calls.
-
-### Connecting a machine
-
-Implement `MemoryBus` to route reads and writes to RAM, ROM, or hardware:
-
-```kotlin
-import elkslop.cpu.Cpu6502
-import elkslop.cpu.MemoryBus
-
-val memory = ByteArray(65536)
-val bus = object : MemoryBus {
-    override fun read(address: Int): Int = memory[address].toInt() and 0xFF
-
-    override fun write(address: Int, value: Int) {
-        memory[address] = value.toByte()
-    }
-}
-
-// A tiny program: LDA #$42; STA $80; JMP $0204.
-memory[0x0200] = 0xA9.toByte()
-memory[0x0201] = 0x42
-memory[0x0202] = 0x85.toByte()
-memory[0x0203] = 0x80.toByte()
-memory[0x0204] = 0x4C
-memory[0x0205] = 0x04
-memory[0x0206] = 0x02
-memory[0xFFFC] = 0x00
-memory[0xFFFD] = 0x02
-
-val cpu = Cpu6502(bus)
-cpu.reset() // Seven bus cycles; loads PC from $FFFC/$FFFD.
-cpu.step()  // LDA: two cycles.
-cpu.step()  // STA: three cycles. memory[$80] is now $42.
-```
-
-`step()` completes one instruction, or services one interrupt, and returns its
-CPU cycle count. `totalCycles` accumulates bus cycles, including reset. It is not
-reset by `reset()` or `loadState()`.
-
-Every bus call represents a CPU cycle, including dummy reads and the original-
-value write of an NMOS read-modify-write instruction. The machine can advance
-its hardware clock in those calls and account for contention separately. The
-CPU itself performs no sleeping, pacing, allocation of machine memory, or
-host I/O. Bus callbacks must not re-enter the CPU or throw.
-
-Registers are readable but not directly mutable. `state()` returns their values;
-`loadState()` validates and loads them without accessing memory. It clears pending
-NMI and resamples I, preserves the IRQ input and cycle count, and is intended for
-tests/debuggers. It is not an exact whole-machine save-state facility.
-
-### Implemented behavior
-
-- All 256 NMOS 6502 opcodes: the 151 documented ones and the 105 undocumented
-  ones (see below), with their addressing modes and bus cycles.
-- Binary and NMOS decimal ADC/SBC, including NMOS flag behavior.
-- Zero-page, stack, and 16-bit address wrapping; indirect JMP page-wrap quirk.
-- Page-crossing cycles, taken-branch cycles, dummy accesses, and RMW double writes.
-- Reset, BRK, IRQ, NMI, RTI, and the status-byte conventions for stack operations.
-- IRQ-mask delay after CLI, SEI, and PLP; immediate mask restoration after RTI.
-
-IRQ is level-sensitive: set `irqAsserted` and leave it set until its source is
-cleared. `requestNmi()` represents one active NMI edge and latches a pending
-request. At a step boundary, pending NMI wins over eligible IRQ. Reset clears
-pending NMI but leaves the externally driven IRQ level alone.
-
-This is an instruction-stepped CPU with bus-access sequencing, **not a pin-level
-6502 model**. IRQ/NMI are serviced at step boundaries. Exact intra-instruction
-interrupt polling, branch interrupt-poll quirks, NMI hijacking of BRK/IRQ vectors,
-RDY stalls, SO input, and asynchronous reset are not implemented. Full Electron
-timing compatibility will require further work around these boundaries.
-
-#### Undocumented opcodes
-
-They run as on a real NMOS 6502, because some Electron software uses them:
-
-- Stable combinations: SLO, RLA, SRE, RRA, DCP, ISC (read-modify-write, then an
-  ALU operation), SAX, LAX, ANC, ALR, ARR (including its NMOS decimal-mode
-  behavior), SBX, LAS, the `$EB` duplicate of SBC, and 27 NOPs that still perform
-  their addressing mode's reads.
-- Unstable on real chips: ANE (`$8B`) and LXA (`$AB`) use the magic constant
-  `$EE`; SHA, SHX, SHY and TAS AND the value with the base address's high byte + 1,
-  and on a page crossing the value also replaces the address's high byte. These
-  follow the reference vectors; software relying on them is unreliable on real
-  Electrons too.
-- JAM (12 opcodes) halts the CPU: `halted` becomes true, IRQ and NMI are ignored,
-  and each `step()` performs one idle read of `$FFFF` so machine time continues.
-  `reset()` restarts it. The desktop app pauses and reports a JAM.
-
-Hardware power-on register values
-are undefined; the core starts deterministically with zeroed A/X/Y/PC/SP and I
-set. The initial reset takes SP from $00 to $FD. Subsequent resets decrement the
-current SP by three and preserve A/X/Y and decimal mode.
-
-### Verification
-
-`commonTest` covers reset/interrupt sequences, stack behavior, bus accesses,
-address boundaries, flags, and errors. Arithmetic tests exhaust all 131,072
-input/carry combinations for each binary ADC and SBC, plus 40,000 valid BCD
-addition/subtraction cases.
-
-`jvmTest` additionally runs:
-
-- 60,700 pinned [SingleStepTests](https://github.com/SingleStepTests/65x02)
-  cases covering all 256 opcodes, comparing registers, memory, every bus
-  address/value/direction, and cycle counts. This includes all 10,000 cases for
-  immediate ADC, SBC and ARR, with valid and invalid decimal digits.
-- [Klaus Dormann's functional test](https://github.com/Klaus2m5/6502_65C02_functional_tests),
-  starting at $0400 and requiring the success loop at $3469, with an instruction
-  limit to make failures terminate.
-
-See `cpu/src/jvmTest/resources/reference/README.md` for provenance and licenses.
-These tests establish the CPU behavior above; they do not establish
-complete Electron compatibility or pin-level interrupt accuracy.
+The CPU, the debugger window, the editor debugging server and the devkit are
+shared with Beebslop. They are in `../common`, and [its README](../common/README.md)
+describes them.
 
 ## Electron machine
 
@@ -604,74 +470,6 @@ model boots and shows its banner, ADFS catalogues the Welcome disc, a program is
 saved to a blank disc and loaded back, BASIC reads the joysticks and prints to
 the printer port, and a cartridge's service ROM runs from either slot.
 
-## Debugger module
-
-`debugger/src/jvmMain/kotlin/elkslop/debugger` is a Swing debugger for any 6502
-machine. It depends on `cpu` and nothing else, so another emulator built on the
-same CPU core can use it unchanged.
-
-- `DebugSession.kt`: the machine's half, used only on the emulation thread. It
-  owns the `cpu` module's `Debugger`, says in words why the machine stopped, and
-  copies the registers and all 64 KiB into a `DebugSnapshot` whenever the machine
-  stops or a breakpoint changes, and ten times a second while it runs with a
-  window watching. The machine loop calls `shouldStop`/`stepped` around each
-  step, and `pausedChanged`/`tick` once per frame.
-- `DebugTarget.kt`: what the window asks of the machine. `DebugSession.target`
-  makes one from the machine's command queue, so requests from the window's
-  thread run on the machine's thread.
-- `DebugSnapshot.kt`: the machine as the window shows it.
-- `DebuggerWindow.kt`: the window. It draws only from snapshots and sends
-  requests through its `DebugTarget`, as an editor's server (`dap`) can at the
-  same time. The machine passes in a title, names for
-  addresses, and a hook for the frame (Elkslop sets its icon there).
-
-Its tests drive a session with a bare `Cpu6502` on RAM and a fake command queue.
-
-## DAP module
-
-`dap/src/jvmMain/kotlin/elkslop/dap` is a Debug Adapter Protocol server for any
-machine with a `DebugTarget`. It depends on `debugger` and nothing else.
-
-- `DapServer.kt`: listens on 127.0.0.1, for one editor at a time. It refuses
-  anything but the protocol's own headers, so a web page can't send it requests.
-- `DapSession.kt`: answers the editor's requests and turns snapshots into its
-  events, on a thread of its own.
-- `DapHost.kt`: what the emulator provides: building and running a source, and
-  its line table. Elkslop's is `EditorHost.kt` in `host`.
-- `Json.kt`: a small JSON reader and writer.
-
-`host` tests play an editor's part over a socket, debugging `greeting.asm` on
-the real ROMs.
-
-## Devkit module
-
-`devkit/src/commonMain/kotlin/elkslop/devkit` builds programs for the Electron
-on the host. It depends on `cpu`, for the opcode table, and nothing else.
-
-- `BasicTokeniser.kt`, `BasicKeywords.kt`: turn BASIC source into the
-  tokenised program BASIC II keeps at PAGE (&0E00 on the Electron). The
-  tokeniser follows BASIC II's own, rule for rule: which words become tokens
-  (`PRINTX` is `PRINT X`, `TOP` is `TO P`, `COUNTER` stays a name), the
-  pseudo-variables' second tokens at the start of a statement (`TIME=0`), and
-  line numbers after `GOTO` and friends encoded behind &8D. Lines without
-  numbers are numbered in tens.
-- `Assembler.kt`, `Expression.kt`: a two-pass 6502 assembler in the syntax of
-  BASIC's `[ ... ]`: `.label`, `&` hex, `P%`, `EQUB`/`EQUW`/`EQUD`/`EQUS`, `\`
-  and `;` comments, and BASIC expressions with `DIV`, `MOD`, `AND`, `ASC`,
-  `CHR$` and the rest. It looks up opcodes in the `cpu` module's `Opcodes`,
-  the same table the CPU and the disassembler use. An `Assembly` also has the
-  source line of each instruction, for debuggers.
-- `CassetteFile.kt`, `UefWriter.kt`: files in the cassette filing system's
-  format (256-byte blocks with CRCs, load and exec addresses), written as UEF.
-- `Devkit.kt` (JVM): builds `.bas` and `.asm` files, and the `devkit` command
-  line behind `:devkit:buildPrograms`.
-
-The tests check the keyword table against the one in the BASIC ROM, every
-documented opcode against the disassembler, and the CRC against Acorn's own
-cassettes. Against the real ROMs in `host`, they type a program into BASIC
-and compare what it stores with the tokeniser's output byte for byte, and load
-and run BASIC and machine code from the devkit's tapes.
-
 ## Host module
 
 `host` runs a machine for a front end, and uses no Swing or AWT, so another front
@@ -737,8 +535,7 @@ save states write and read back and which options start afresh.
 ## License
 
 Elkslop is licensed under the [BSD 3-Clause License](LICENSE). Third-party files
-keep their own licenses: the CPU test fixtures (MIT and GPL-3.0-or-later) and
-the Gradle wrapper (Apache-2.0). The ULA follows MAME's BSD-3-Clause Electron
+keep their own licenses, such as the Gradle wrapper (Apache-2.0). The ULA follows MAME's BSD-3-Clause Electron
 driver, credited in [NOTICE](NOTICE). Source files carry SPDX headers, and
 [REUSE.toml](REUSE.toml) covers files that can't. The ROM images in `roms/`, the
 cassette images in `tapes/` and the disc image in `discs/` are © Acorn (and

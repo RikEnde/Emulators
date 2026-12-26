@@ -3,9 +3,8 @@
 
 package beebslop.host
 
-import beebslop.devkit.Assembler
-import beebslop.devkit.BasicTokeniser
-import beebslop.devkit.CassetteFile
+import slop.devkit.Assembler
+import slop.devkit.BasicTokeniser
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
@@ -46,7 +45,7 @@ class DevkitOnMachineTest {
         )
         val machine = runHeadless(roms, Options(screenshotFrames = 1, typeText = program.joinToString("\n", postfix = "\n"))).machine
         val expected = BasicTokeniser.tokenise(program.joinToString("\n"))
-        val stored = machine.ram.copyOfRange(CassetteFile.PAGE, CassetteFile.PAGE + expected.size)
+        val stored = machine.ram.copyOfRange(0x1900, 0x1900 + expected.size)
         assertContentEquals(expected.toList(), stored.toList())
     }
 

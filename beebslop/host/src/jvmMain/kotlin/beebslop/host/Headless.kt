@@ -6,8 +6,8 @@ package beebslop.host
 import beebslop.bbc.BbcMachine
 import beebslop.bbc.KeyboardMatrix.Key
 import beebslop.bbc.Typist
-import beebslop.cpu.Debugger
-import beebslop.cpu.Disassembler
+import slop.cpu.Debugger
+import slop.cpu.Disassembler
 
 /** Frames to wait after power-on before typing: the OS needs about 2 s to boot. */
 const val BOOT_FRAMES = 100

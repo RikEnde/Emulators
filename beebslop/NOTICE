@@ -4,10 +4,10 @@ Copyright 2026 The Beebslop contributors
 Licensed under the BSD 3-Clause License (see LICENSE). Files listed in
 REUSE.toml as third-party keep their own licenses; see LICENSES/.
 
-The cpu and debugger modules are copied from Elkslop
-(https://github.com/RikEnde/elkslop), Copyright 2026 The Elkslop contributors,
-under the same BSD 3-Clause License. bbc/.../BbcLabels.kt is adapted from
-Elkslop's ElectronLabels.kt, under the same license.
+The shared modules in ../common have a NOTICE of their own.
+
+bbc/.../BbcLabels.kt is adapted from ElectronLabels.kt in Elkslop (https://github.com/RikEnde/elkslop), Copyright
+2026 The Elkslop contributors, under the same BSD 3-Clause License.
 These files are adapted from Elkslop's desktop front end, under the same
 license: bbc/.../Typist.kt (from TextTyper.kt), bbc/.../Tape.kt (from
 UefTape.kt and UlaCassette.kt), desktop/.../TapeFile.kt, desktop/.../KeyMapping.kt,
@@ -113,22 +113,8 @@ under CC0 1.0 (LICENSES/CC0-1.0.txt). The shapes are those of the Mullard
 SAA5050; see LICENSES/LicenseRef-CDPA-s55.txt.
 
 ------------------------------------------------------------------------------
-Test fixtures (cpu/src/jvmTest/resources/reference/), used only by tests and
-not included in any built library:
-
-- 6502-vectors.jsonl.gz: SingleStepTests 65x02,
-  Copyright (c) 2024 Thomas Harte et al. MIT License.
-- 6502_functional_test.bin, 6502_functional_test.a65,
-  65c02_extended_opcodes_test.bin, 65C02_extended_opcodes_test.a65c: Klaus
-  Dormann's 6502 functional test and 65C02 extended opcodes test. GNU General
-  Public License v3.0 or later.
-- 65c02_decimal_test.bin, 6502_decimal_test.a65: Bruce Clark's decimal mode
-  test, public domain; see LICENSES/LicenseRef-Public-Domain.txt.
-
 Tom Seddon's b2 (https://github.com/tom-seddon/b2, GPL-3.0) was consulted for
 facts about the B+ and Master hardware; no code was copied from it.
-
-Provenance and pinned versions: cpu/src/jvmTest/resources/reference/README.md.
 
 ------------------------------------------------------------------------------
 Gradle wrapper (gradlew, gradlew.bat, gradle/wrapper/):

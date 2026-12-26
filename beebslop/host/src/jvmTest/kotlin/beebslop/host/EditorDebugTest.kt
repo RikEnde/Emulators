@@ -5,7 +5,7 @@ package beebslop.host
 
 import beebslop.bbc.BbcModel
 import beebslop.bbc.Video
-import beebslop.dap.DapServer
+import slop.dap.DapServer
 import java.io.DataInputStream
 import java.io.File
 import java.net.Socket

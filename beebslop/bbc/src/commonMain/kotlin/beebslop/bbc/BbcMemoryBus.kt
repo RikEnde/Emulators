@@ -3,9 +3,9 @@
 
 package beebslop.bbc
 
-import beebslop.cpu.MemoryBus
-import beebslop.cpu.StateReader
-import beebslop.cpu.StateWriter
+import slop.cpu.MemoryBus
+import slop.cpu.StateReader
+import slop.cpu.StateWriter
 
 /**
  * Address decoding (*Advanced User Guide*, chapter 17, for the Model B):

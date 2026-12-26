@@ -3,13 +3,13 @@
 
 package elkslop.host
 
-import elkslop.dap.DapHost
-import elkslop.dap.DebugProgram
-import elkslop.dap.SourceLine
-import elkslop.debugger.DebugTarget
-import elkslop.devkit.BuildError
-import elkslop.devkit.Devkit
-import elkslop.devkit.Program
+import slop.dap.DapHost
+import slop.dap.DebugProgram
+import slop.dap.SourceLine
+import slop.debugger.DebugTarget
+import slop.devkit.BuildError
+import slop.devkit.Devkit
+import slop.devkit.Program
 import elkslop.electron.ElectronLabels
 import elkslop.electron.ElectronModel
 import elkslop.electron.UefTape

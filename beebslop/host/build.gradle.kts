@@ -14,12 +14,12 @@ kotlin {
     sourceSets {
         commonMain.dependencies { api(project(":bbc")) }
         jvmMain.dependencies {
-            api(project(":debugger"))
-            api(project(":dap"))
-            implementation(project(":devkit"))
+            api("slop:debugger")
+            api("slop:dap")
+            implementation("slop:devkit")
         }
         commonTest.dependencies { implementation(kotlin("test")) }
-        jvmTest.dependencies { implementation(project(":devkit")) }
+        jvmTest.dependencies { implementation("slop:devkit") }
     }
 }
 
@@ -41,4 +41,28 @@ tasks.withType<Test>().configureEach {
     inputs.files(
         listOf("tapes/welcome-english.uef", "programs/greeting.asm", "programs/hello.bas").map { rootProject.file(it) },
     ).withPropertyName("testMedia")
+}
+
+fun JavaExec.devkitCommand() {
+    mainClass.set("slop.devkit.DevkitKt")
+    kotlin.jvm().compilations.getByName("main").runtimeDependencyFiles?.let { classpath(it) }
+    workingDir = rootProject.projectDir
+}
+
+tasks.register<JavaExec>("devkit") {
+    group = "application"
+    description = "Run the devkit command line from the project directory. Pass options with --args=\"...\"."
+    devkitCommand()
+}
+
+// programs/NAME.bas or NAME.asm becomes programs/build/NAME.uef.
+tasks.register<JavaExec>("buildPrograms") {
+    group = "build"
+    description = "Build every program in programs/ into a tape in programs/build."
+    devkitCommand()
+    val programs = rootProject.file("programs")
+    val output = rootProject.file("programs/build")
+    inputs.files(fileTree(programs) { include("*.bas", "*.asm") }).withPropertyName("sources")
+    outputs.dir(output)
+    args("--all", programs.path, "-o", output.path)
 }

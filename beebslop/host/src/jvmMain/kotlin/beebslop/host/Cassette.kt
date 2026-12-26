@@ -4,9 +4,9 @@
 package beebslop.host
 
 import beebslop.bbc.Tape
-import beebslop.devkit.BuildError
-import beebslop.devkit.Devkit
-import beebslop.devkit.Program
+import slop.devkit.BuildError
+import slop.devkit.Devkit
+import slop.devkit.Program
 import java.io.File
 import java.io.IOException
 

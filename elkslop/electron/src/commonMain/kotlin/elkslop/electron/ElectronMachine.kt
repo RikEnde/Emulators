@@ -3,9 +3,9 @@
 
 package elkslop.electron
 
-import elkslop.cpu.Cpu6502
-import elkslop.cpu.StateReader
-import elkslop.cpu.StateWriter
+import slop.cpu.Cpu6502
+import slop.cpu.StateReader
+import slop.cpu.StateWriter
 
 /**
  * Owns one machine's hardware; UI, file loading and real-time pacing live

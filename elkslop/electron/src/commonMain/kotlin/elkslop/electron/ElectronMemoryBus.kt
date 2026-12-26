@@ -3,7 +3,7 @@
 
 package elkslop.electron
 
-import elkslop.cpu.MemoryBus
+import slop.cpu.MemoryBus
 
 /** Reads of write-only ULA registers differ between board revisions. */
 enum class UlaReadback { ISSUE_4_OS_ROM, ISSUE_6_FE }

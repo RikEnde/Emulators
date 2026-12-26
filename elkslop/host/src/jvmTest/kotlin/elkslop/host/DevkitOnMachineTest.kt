@@ -3,8 +3,8 @@
 
 package elkslop.host
 
-import elkslop.devkit.Assembler
-import elkslop.devkit.BasicTokeniser
+import slop.devkit.Assembler
+import slop.devkit.BasicTokeniser
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertContentEquals

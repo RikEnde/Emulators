@@ -3,8 +3,8 @@
 
 package elkslop.host
 
-import elkslop.cpu.Debugger
-import elkslop.cpu.Disassembler
+import slop.cpu.Debugger
+import slop.cpu.Disassembler
 import elkslop.electron.ElectronKey
 import elkslop.electron.ElectronMachine
 

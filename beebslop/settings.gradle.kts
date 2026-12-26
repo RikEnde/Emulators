@@ -13,4 +13,7 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "beebslop"
-include(":cpu", ":bbc", ":debugger", ":devkit", ":dap", ":host", ":desktop")
+include(":bbc", ":host", ":desktop")
+
+// The modules shared with the other emulators: slop:cpu, slop:debugger, slop:dap and slop:devkit.
+includeBuild("../common")

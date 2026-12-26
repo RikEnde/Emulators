@@ -3,9 +3,9 @@
 
 package beebslop.bbc
 
-import beebslop.cpu.Cpu6502
-import beebslop.cpu.StateReader
-import beebslop.cpu.StateWriter
+import slop.cpu.Cpu6502
+import slop.cpu.StateReader
+import slop.cpu.StateWriter
 
 /**
  * One BBC Micro of [model] ([BbcModel]), as just powered on, with the OS in

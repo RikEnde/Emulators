@@ -10,8 +10,8 @@ import beebslop.bbc.Disc
 import beebslop.bbc.KeyboardMatrix.Key
 import beebslop.bbc.KeyboardText
 import beebslop.bbc.Tape
-import beebslop.dap.DapServer
-import beebslop.debugger.DebuggerWindow
+import slop.dap.DapServer
+import slop.debugger.DebuggerWindow
 import beebslop.host.BOOT_FRAMES
 import beebslop.host.Cassette
 import beebslop.host.DiscFile
