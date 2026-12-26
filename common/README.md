@@ -4,9 +4,9 @@ What the [Electron](../acorn-electron/README.md), [BBC Micro](../bbc-micro/READM
 [Commodore 64](../commodore-64/README.md) and [Apple II](../appleII/README.md)
 emulators share:
 
-- `cpu`: a standalone NMOS 6502 and 65C12, all 256 opcodes, with a disassembler
+- `cpu:6502`: a standalone NMOS 6502 and 65C12, all 256 opcodes, with a disassembler
   and the core of a debugger.
-- `debugger`: a Swing debugger window for any machine built on `cpu`.
+- `debugger`: a Swing debugger window for any machine built on `cpu:6502`.
 - `dap`: a Debug Adapter Protocol server, so editors can debug programs on any
   machine the `debugger` can.
 - `devkit`: cross-development: a BBC BASIC tokeniser, a 6502 assembler in the
@@ -15,7 +15,7 @@ emulators share:
   their own, for their BASIC, assembler syntax and disks.
 
 This is a Gradle build of its own. Each emulator has `includeBuild("../common")`
-in its settings and depends on `slop:cpu`, `slop:debugger`, `slop:dap` and, for
+in its settings and depends on `slop:6502`, `slop:debugger`, `slop:dap` and, for
 the Acorns, `slop:devkit`. Gradle builds those from the source here, so a change
 shows up in the next build of each emulator, with nothing to publish.
 
@@ -25,9 +25,9 @@ shows up in the next build of each emulator, with nothing to publish.
 
 The `devkit` tests read the BASIC II ROM in `../acorn-electron/roms`.
 
-## CPU module
+## 6502 module
 
-The production code is in `cpu/src/commonMain/kotlin/slop/cpu`.
+The production code is in `cpu/6502/src/commonMain/kotlin/slop/cpu`.
 
 - `MemoryBus.kt`: the boundary between the CPU and the machine.
 - `CpuState.kt`: validated register values for inspection and initialization.
@@ -176,17 +176,17 @@ addition/subtraction cases.
   WDC instructions, on the 65C12, to its success loop at $23F0; and Bruce
   Clark's decimal mode test, built for the 65C02.
 
-See `cpu/src/jvmTest/resources/reference/README.md` for provenance and licenses.
+See `cpu/6502/src/jvmTest/resources/reference/README.md` for provenance and licenses.
 These tests establish the CPU behavior above; they do not establish
 complete compatibility with a machine or pin-level interrupt accuracy.
 
 ## Debugger module
 
 `debugger/src/jvmMain/kotlin/slop/debugger` is a Swing debugger for any 6502
-machine. It depends on `cpu` and nothing else.
+machine. It depends on `cpu:6502` and nothing else.
 
 - `DebugSession.kt`: the machine's half, used only on the emulation thread. It
-  owns the `cpu` module's `Debugger`, says in words why the machine stopped, and
+  owns the `cpu:6502` module's `Debugger`, says in words why the machine stopped, and
   copies the registers and all 64 KiB into a `DebugSnapshot` whenever the machine
   stops or a breakpoint changes, and ten times a second while it runs with a
   window watching. The machine loop calls `shouldStop`/`stepped` around each
@@ -222,7 +222,7 @@ Each emulator's `host` tests play an editor's part over a socket, debugging
 ## Devkit module
 
 `devkit/src/commonMain/kotlin/slop/devkit` builds programs for the BBC Micro and
-Electron on the host. It depends on `cpu`, for the opcode table, and nothing else.
+Electron on the host. It depends on `cpu:6502`, for the opcode table, and nothing else.
 
 - `BasicTokeniser.kt`, `BasicKeywords.kt`: turn BASIC source into the
   tokenised program BASIC II keeps at PAGE. The tokeniser follows BASIC II's
@@ -233,7 +233,7 @@ Electron on the host. It depends on `cpu`, for the opcode table, and nothing els
 - `Assembler.kt`, `Expression.kt`: a two-pass 6502 assembler in the syntax of
   BASIC's `[ ... ]`: `.label`, `&` hex, `P%`, `EQUB`/`EQUW`/`EQUD`/`EQUS`, `\`
   and `;` comments, and BASIC expressions with `DIV`, `MOD`, `AND`, `ASC`,
-  `CHR$` and the rest. It looks up opcodes in the `cpu` module's `Opcodes`,
+  `CHR$` and the rest. It looks up opcodes in the `cpu:6502` module's `Opcodes`,
   the same table the CPU and the disassembler use. An `Assembly` also has the
   source line of each instruction, for debuggers.
 - `CassetteFile.kt`, `UefWriter.kt`: files in the cassette filing system's

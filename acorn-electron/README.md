@@ -109,7 +109,7 @@ FFE5  D0 07     BNE $FFEE
 FFEE  6C 0E 02  JMP ($020E)
 ```
 
-The disassembler itself is `Disassembler.kt` in the shared `cpu` module.
+The disassembler itself is `Disassembler.kt` in the shared `cpu:6502` module.
 It knows no machine: it reads through a side-effect-free `peek` and can take a
 function that names addresses, so a front end can show `JSR OSWRCH`.
 
@@ -353,7 +353,7 @@ Electron keyboard can't produce are skipped and listed.
 
 ## Platform independence
 
-The emulator itself, `cpu` and `electron`, lives in `commonMain` source sets and
+The emulator itself, `cpu:6502` and `electron`, lives in `commonMain` source sets and
 depends only on the common Kotlin standard library: no Java APIs, operating-system
 APIs, threads, UI toolkit, or browser runtime. Both modules declare JVM and
 Kotlin/Native macOS, Linux, and Windows targets. There are no JavaScript or Wasm
@@ -390,7 +390,7 @@ Tests use checked-in fixtures, ROMs and tapes; they download nothing.
 Other native test tasks include `macosX64Test`, `linuxX64Test`, `linuxArm64Test`,
 and `mingwX64Test`. Run them on a compatible host; declaring a target does not
 mean its tests have been run. JVM and macOS ARM64 are the initial verification
-hosts. Native Kotlin libraries can be built with `:cpu:assemble` in
+hosts. Native Kotlin libraries can be built with `:cpu:6502:assemble` in
 `../common` and `:electron:assemble` here.
 
 ## Shared modules
@@ -443,7 +443,7 @@ demodulate analog audio.
 
 `ElectronMachine.saveState` and `restoreState` save and restore the hardware:
 CPU, RAM, ULA, Plus 1 and Plus 3, built on `StateWriter` and `StateReader` in
-`cpu`. `ElectronSnapshot` adds the tape, discs and cartridges and the host's
+`cpu:6502`. `ElectronSnapshot` adds the tape, discs and cartridges and the host's
 notes, such as file names, in one byte array, so every host gets the same save
 states.
 
@@ -573,7 +573,7 @@ they relate to our ROMs.
 `roms/os.rom` and `roms/basic.rom` are the Electron ROM images, each 16 KiB,
 included in the repository so the emulator works straight after cloning. The
 ROM tests use them, and the `host` build puts them in its jar, and so in the app. They
-are not packaged into the `cpu` or `electron` libraries. They are © Acorn and
+are not packaged into the `cpu:6502` or `electron` libraries. They are © Acorn and
 not covered by the emulator's licence (see [License](#license)).
 
 - `os.rom` is a direct dump of the OS 1.00 chip, from

@@ -14,4 +14,5 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "common"
-include(":cpu", ":debugger", ":dap", ":devkit")
+// :cpu holds one module per processor family; so far only the 6502.
+include(":cpu:6502", ":debugger", ":dap", ":devkit")

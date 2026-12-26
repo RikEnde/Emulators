@@ -8,7 +8,7 @@ tasks.register("jvmTest") {
     group = "verification"
     description = "Run the JVM tests of the shared modules and all the emulators."
     val modules = mapOf(
-        "common" to listOf("cpu", "debugger", "dap", "devkit"),
+        "common" to listOf("cpu:6502", "debugger", "dap", "devkit"),
         "acorn-electron" to listOf("electron", "host", "desktop"),
         "bbc-micro" to listOf("bbc", "host", "desktop"),
         "commodore-64" to listOf("c64", "devkit", "host", "desktop"),

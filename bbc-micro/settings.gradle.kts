@@ -15,5 +15,5 @@ dependencyResolutionManagement {
 rootProject.name = "bbc-micro"
 include(":bbc", ":host", ":desktop")
 
-// The modules shared with the other emulators: slop:cpu, slop:debugger, slop:dap and slop:devkit.
+// The modules shared with the other emulators: slop:6502, slop:debugger, slop:dap and slop:devkit.
 includeBuild("../common")
