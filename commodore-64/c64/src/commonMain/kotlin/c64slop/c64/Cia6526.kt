@@ -3,8 +3,8 @@
 
 package c64slop.c64
 
-import c64slop.cpu.StateReader
-import c64slop.cpu.StateWriter
+import slop.cpu.StateReader
+import slop.cpu.StateWriter
 
 /** What is wired to a CIA's ports. Values are 8-bit; undriven inputs read 1. */
 interface CiaPorts {

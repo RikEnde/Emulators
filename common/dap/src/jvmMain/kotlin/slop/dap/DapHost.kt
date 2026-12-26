@@ -58,4 +58,7 @@ interface DapHost {
 
     /** The machine's own name for [address], such as an OS routine. */
     fun nameOf(address: Int): String? = null
+
+    /** What the machine's programmers write before a hex number: `&` for Acorn's, `$` for most others. */
+    val hexPrefix: String get() = "&"
 }

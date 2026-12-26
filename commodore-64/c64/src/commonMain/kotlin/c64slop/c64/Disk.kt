@@ -3,8 +3,8 @@
 
 package c64slop.c64
 
-import c64slop.cpu.StateReader
-import c64slop.cpu.StateWriter
+import slop.cpu.StateReader
+import slop.cpu.StateWriter
 
 /**
  * A 5¼" floppy disk as the 1541's head sees it: up to 42 tracks, each a ring of

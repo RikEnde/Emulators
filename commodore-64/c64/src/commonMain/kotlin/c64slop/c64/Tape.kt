@@ -3,8 +3,8 @@
 
 package c64slop.c64
 
-import c64slop.cpu.StateReader
-import c64slop.cpu.StateWriter
+import slop.cpu.StateReader
+import slop.cpu.StateWriter
 
 /**
  * A cassette, as the datasette's read head sees it: a list of pulses, each the

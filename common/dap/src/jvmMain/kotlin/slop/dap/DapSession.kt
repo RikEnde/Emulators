@@ -388,7 +388,7 @@ internal class DapSession(private val host: DapHost, private val send: (Map<Stri
             ?: program?.constants?.get(name)?.let { constant(name, it) }
             ?: register(now, name.uppercase())
             ?: address?.let { memory(now, name, it) }
-            ?: throw Failure("Not a register, label, constant or address such as &2000: $name")
+            ?: throw Failure("Not a register, label, constant or address such as ${hex4(0x2000)}: $name")
         return found - "name" - "value" + ("result" to found["value"])
     }
 
@@ -407,6 +407,12 @@ internal class DapSession(private val host: DapHost, private val send: (Map<Stri
             "unreadableBytes" to count - readable,
         )
     }
+
+    private fun hex2(value: Int) = host.hexPrefix + "%02X".format(value)
+    private fun hex4(value: Int) = host.hexPrefix + "%04X".format(value)
+
+    /** `&41 (65) 'A'`. */
+    private fun byte(value: Int) = "${hex2(value)} ($value)" + if (value in 0x20..0x7E) " '${value.toChar()}'" else ""
 
     private companion object {
         const val THREAD = 1
@@ -427,11 +433,6 @@ internal class DapSession(private val host: DapHost, private val send: (Map<Stri
             "supportTerminateDebuggee" to true,
         )
 
-        fun hex2(value: Int) = "&%02X".format(value)
-        fun hex4(value: Int) = "&%04X".format(value)
         fun reference(address: Int) = "0x%04X".format(address)
-
-        /** `&41 (65) 'A'`. */
-        fun byte(value: Int) = "${hex2(value)} ($value)" + if (value in 0x20..0x7E) " '${value.toChar()}'" else ""
     }
 }

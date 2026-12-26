@@ -6,10 +6,10 @@ package c64slop.host
 
 import c64slop.c64.C64Labels
 import c64slop.c64.Disk
-import c64slop.dap.DapHost
-import c64slop.dap.DebugProgram
-import c64slop.dap.SourceLine
-import c64slop.debugger.DebugTarget
+import slop.dap.DapHost
+import slop.dap.DebugProgram
+import slop.dap.SourceLine
+import slop.debugger.DebugTarget
 import c64slop.devkit.BuildError
 import c64slop.devkit.Devkit
 import c64slop.devkit.Program
@@ -68,4 +68,6 @@ class EditorHost(
     override fun quit() = close()
 
     override fun nameOf(address: Int): String? = C64Labels.forAddress(address)
+
+    override val hexPrefix: String get() = "$"
 }

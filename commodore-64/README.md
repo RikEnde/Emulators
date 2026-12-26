@@ -2,25 +2,23 @@
 
 An emulator of the Commodore 64, European PAL or American NTSC, in Kotlin
 Multiplatform. It is built the
-same way as its siblings [Beebslop](https://github.com/RikEnde/Beebslop), a BBC
-Micro emulator, and [Elkslop](https://github.com/RikEnde/elkslop), an Acorn
+same way as its siblings [Beebslop](../bbc-micro/README.md), a BBC
+Micro emulator, and [Elkslop](../acorn-electron/README.md), an Acorn
 Electron emulator: a platform-free emulation core, a Swing desktop front end,
 headless tests that run the real ROMs, and a devkit to write programs for it
-on the host. It has seven modules:
+on the host. It has four modules:
 
-- `cpu`: a standalone 6502, all 256 opcodes, with a disassembler and the core of
-  a debugger.
 - `c64`: the C64's chips, memory map and clock, PAL and NTSC, the 1541 disk
   drive, and a headless `C64Machine` that boots the real ROMs.
-- `debugger`: a Swing debugger window for any machine built on `cpu`.
-- `dap`: a Debug Adapter Protocol server, so editors can debug programs on any
-  machine the `debugger` can.
 - `devkit`: cross-development: a BASIC V2 tokeniser, a 6502 assembler in the
   syntax of C64 listings, and a writer for D64 disks.
 - `host`: runs a C64 in real time without a window: the emulation thread, sound,
   typing, tape, disk and state files, the options and headless runs.
 - `desktop`: the window (Swing) around `host`, with menus, the keyboard and the
   debugger.
+
+The 6502, the debugger window and the editor debugging server are shared with the
+other emulators and live in [`../common`](../common/README.md).
 
 ## Run it
 
@@ -399,42 +397,27 @@ Use a JDK 17 or newer. The Gradle wrapper pins Gradle 9.7.0 and verifies its
 archive checksum; Kotlin is pinned to 2.4.21.
 
 ```sh
-./gradlew :cpu:jvmTest :c64:jvmTest :debugger:jvmTest :devkit:jvmTest :dap:jvmTest :host:jvmTest :desktop:jvmTest
+./gradlew jvmTest                                # the emulator
+(cd ../common && ./gradlew jvmTest)              # the shared modules
 ```
 
 Tests use checked-in fixtures, ROMs, tapes and disks; they download nothing, and
 fail if one they use is missing.
 
-## CPU module
+## Shared modules
 
-`cpu/src/commonMain/kotlin/c64slop/cpu` is Beebslop's 6502 core: all 256 NMOS
-opcodes, documented and undocumented, with their bus cycles, checked against
-60,700 [SingleStepTests](https://github.com/SingleStepTests/65x02) vectors and
-[Klaus Dormann's functional test](https://github.com/Klaus2m5/6502_65C02_functional_tests).
-See Beebslop's README for the details. The 6510's I/O port and its RDY line are
-not in the CPU: they live on the C64's bus ([`ProcessorPort.kt`],
-[`C64MemoryBus.kt`]). C64slop adds the SO input (`setOverflow()`), which sets
-the V flag: the 1541 wires its byte-ready signal there.
+The CPU, the debugger window and the editor debugging server are shared with
+Elkslop and Beebslop. They are in `../common`, and
+[its README](../common/README.md) describes them.
 
-Besides the CPU itself (`Cpu6502.kt`), the module has:
+The 6510's I/O port and its RDY line are not in the CPU: they live on the C64's
+bus ([`ProcessorPort.kt`], [`C64MemoryBus.kt`]). The 1541 wires its byte-ready
+signal to the CPU's SO input (`setOverflow()`), which sets the V flag.
 
-- `StepKind.kt`: what `Cpu6502.lastStep` says the last step did: ran an
-  instruction, took an IRQ or NMI, or idled halted.
-- `Disassembler.kt`: a listing of any range of memory, read through a
-  side-effect-free `peek`, with undocumented opcodes marked and optional names
-  for addresses; `before` finds the instructions that lead up to an address.
-- `Opcodes.kt`: the documented opcodes by mnemonic and addressing mode, for an
-  assembler, from the same table the CPU and the disassembler use.
-- `Debugger.kt`: breakpoints, step into, over and out, and run to an address.
-  It never runs the CPU: the machine's loop asks `shouldStop(cpu)` before each
-  step and calls `stepped(cpu)` after, so timing and interrupt lines stay the
-  machine's business, and any 6502 machine can use it. `active` is false with no
-  breakpoints and no step under way, so the loop can skip both calls.
-- `CpuState.kt`: the registers, with `flags` (`nv-BdIzC`) and a one-line
-  `summary` for logs and the debugger.
-- `StateData.kt`: `StateWriter` and `StateReader`, which write and read the
-  values of a save state in order. `Cpu6502.saveState` and `restoreState` use
-  them to keep the CPU exactly, with its interrupt lines and cycle count.
+The `Emulator` in `host` runs frames through `Emulator.runFrame`, which asks the
+debugger's session before each step. When it stops partway through a frame, the
+next run finishes that frame instead of starting a new one, so held keys, typing
+and RESTORE aren't repeated.
 
 ## C64 machine module
 
@@ -522,59 +505,12 @@ With no cartridge, as the KERNAL leaves it (`$01` = `$37`):
 
 The [host module](#host-module) tests the same ROMs running in real time.
 
-## Debugger module
-
-`debugger/src/jvmMain/kotlin/c64slop/debugger` is Elkslop's Swing debugger for
-any 6502 machine, as Beebslop has it, unchanged apart from its package. It
-depends on `cpu` and nothing else. Several watchers can follow one machine, such
-as the window and an editor through the `dap` module, and each snapshot says
-what kind of stop it was (`DebugStop`).
-
-- `DebugSession.kt`: the machine's half, used only on the emulation thread. It
-  owns the `cpu` module's `Debugger`, says in words why the machine stopped, and
-  copies the registers and all 64 KiB into a `DebugSnapshot` whenever the machine
-  stops or a breakpoint changes, and ten times a second while it runs with a
-  window watching. The machine loop calls `shouldStop`/`stepped` around each
-  step, and `pausedChanged`/`tick` once per frame.
-- `DebugTarget.kt`: what the window asks of the machine. `DebugSession.target`
-  makes one from the machine's command queue, so requests from the window's
-  thread run on the machine's thread.
-- `DebugSnapshot.kt`: the machine as the window shows it.
-- `DebuggerWindow.kt`: the window. It draws only from snapshots and sends
-  requests through its `DebugTarget`, as an editor's server (`dap`) can at the
-  same time. The machine passes in a title, names for
-  addresses (`C64Labels`), and a hook for the frame (C64slop sets its icon there).
-
-The `Emulator` in `host` runs frames through `Emulator.runFrame`, which asks the
-session before each step. When it stops partway through a frame, the next run
-finishes that frame instead of starting a new one, so held keys, typing and
-RESTORE aren't repeated. The module's tests drive a session with a bare
-`Cpu6502` on RAM and a fake command queue.
-
-## DAP module
-
-`dap/src/jvmMain/kotlin/c64slop/dap` is a Debug Adapter Protocol server for any
-machine with a `DebugTarget`. It depends on `debugger` and nothing else. It is
-Elkslop's and Beebslop's, with only its package, its name in messages and its
-hex (`$C000` instead of `&2000`) changed.
-
-- `DapServer.kt`: listens on 127.0.0.1, for one editor at a time. It refuses
-  anything but the protocol's own headers, so a web page can't send it requests.
-- `DapSession.kt`: answers the editor's requests and turns snapshots into its
-  events, on a thread of its own.
-- `DapHost.kt`: what the emulator provides: building and running a source, and
-  its line table. C64slop's is `EditorHost.kt` in `host`.
-- `Json.kt`: a small JSON reader and writer.
-
-`host` tests play an editor's part over a socket, debugging `greeting.asm` on
-the real ROMs.
-
 ## Devkit module
 
 `devkit/src/commonMain/kotlin/c64slop/devkit` builds programs for the C64 on
 the host. It is Elkslop's devkit, with the C64's BASIC, assembler syntax and
-disk format in place of the Electron's. It depends on `cpu`, for the opcode
-table, and nothing else.
+disk format in place of the Electron's. It depends on the shared `cpu`, for the
+opcode table, and nothing else.
 
 - `BasicTokeniser.kt`, `BasicKeywords.kt`: turn BASIC source into the
   tokenised program BASIC V2 keeps from `$0801`, with each line's link to the
@@ -637,6 +573,7 @@ end can be built on it. It contains no emulation logic. What needs no Java is in
 - `Options.kt`, `Roms.kt`, `Headless.kt`: the command line, ROM loading, and the
   run without a window behind `--screenshot` and `--disassemble`.
 - `EditorHost.kt`: debugs assembler sources from an editor, for `--debug-port`.
+  The tests play the editor's part over a socket, with `greeting.asm`.
 
 `host` tests run the real ROMs. On the real-time emulator thread, a program
 loads, runs and stops with RUN/STOP + RESTORE, quick key taps arrive, the machine

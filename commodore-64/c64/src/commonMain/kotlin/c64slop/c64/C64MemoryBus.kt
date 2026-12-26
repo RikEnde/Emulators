@@ -3,7 +3,7 @@
 
 package c64slop.c64
 
-import c64slop.cpu.MemoryBus
+import slop.cpu.MemoryBus
 
 /**
  * The CPU's view of memory, as the PLA decodes it from the processor port's

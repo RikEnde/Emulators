@@ -16,8 +16,8 @@ import c64slop.c64.Typist
 import c64slop.c64.VicII
 import c64slop.c64.VideoStandard
 import c64slop.c64.load
-import c64slop.debugger.DebugSession
-import c64slop.debugger.DebugTarget
+import slop.debugger.DebugSession
+import slop.debugger.DebugTarget
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.ConcurrentLinkedQueue

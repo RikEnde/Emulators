@@ -15,7 +15,7 @@ run the real ROMs. It has three modules:
   debugger.
 
 The 6502, the debugger window, the editor debugging server and the devkit are
-shared by both emulators and live in [`../common`](../common/README.md).
+shared with the other emulators and live in [`../common`](../common/README.md).
 
 ## Run it
 

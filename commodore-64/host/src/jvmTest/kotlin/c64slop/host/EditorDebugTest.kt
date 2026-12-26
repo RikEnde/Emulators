@@ -5,7 +5,7 @@
 package c64slop.host
 
 import c64slop.c64.VicII
-import c64slop.dap.DapServer
+import slop.dap.DapServer
 import java.io.DataInputStream
 import java.io.File
 import java.net.Socket

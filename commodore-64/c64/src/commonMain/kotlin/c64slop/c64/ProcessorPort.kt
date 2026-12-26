@@ -3,8 +3,8 @@
 
 package c64slop.c64
 
-import c64slop.cpu.StateReader
-import c64slop.cpu.StateWriter
+import slop.cpu.StateReader
+import slop.cpu.StateWriter
 
 /**
  * The 6510's built-in I/O port: its data direction register at `$00` and its

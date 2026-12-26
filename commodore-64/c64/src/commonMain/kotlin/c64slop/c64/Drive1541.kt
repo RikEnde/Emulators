@@ -3,10 +3,10 @@
 
 package c64slop.c64
 
-import c64slop.cpu.Cpu6502
-import c64slop.cpu.MemoryBus
-import c64slop.cpu.StateReader
-import c64slop.cpu.StateWriter
+import slop.cpu.Cpu6502
+import slop.cpu.MemoryBus
+import slop.cpu.StateReader
+import slop.cpu.StateWriter
 
 /**
  * A Commodore 1541 disk drive, device [deviceNumber] on the [serialBus]: a

@@ -12,5 +12,8 @@ dependencyResolutionManagement {
     repositories { mavenCentral() }
 }
 
-rootProject.name = "c64slop"
-include(":cpu", ":c64", ":debugger", ":devkit", ":dap", ":host", ":desktop")
+rootProject.name = "commodore-64"
+include(":c64", ":devkit", ":host", ":desktop")
+
+// The modules shared with the other emulators: slop:cpu, slop:debugger and slop:dap.
+includeBuild("../common")

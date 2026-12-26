@@ -20,7 +20,7 @@ kotlin {
     }
 
     sourceSets {
-        commonMain.dependencies { implementation(project(":cpu")) }
+        commonMain.dependencies { implementation("slop:cpu") }
         commonTest.dependencies {
             implementation(kotlin("test"))
             implementation(project(":c64"))

@@ -4,8 +4,8 @@
 
 package c64slop.c64
 
-import c64slop.cpu.StateReader
-import c64slop.cpu.StateWriter
+import slop.cpu.StateReader
+import slop.cpu.StateWriter
 
 /**
  * Everything needed to carry on later where a C64 left off: its video

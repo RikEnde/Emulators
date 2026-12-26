@@ -10,8 +10,8 @@ import c64slop.c64.Joystick
 import c64slop.c64.KeyboardMatrix.Key
 import c64slop.c64.Tape
 import c64slop.c64.VideoStandard
-import c64slop.dap.DapServer
-import c64slop.debugger.DebuggerWindow
+import slop.dap.DapServer
+import slop.debugger.DebuggerWindow
 import c64slop.host.BOOT_FRAMES
 import c64slop.host.EditorHost
 import c64slop.host.Emulator

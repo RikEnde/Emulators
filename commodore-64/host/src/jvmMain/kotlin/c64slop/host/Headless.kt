@@ -6,8 +6,8 @@ package c64slop.host
 import c64slop.c64.C64Machine
 import c64slop.c64.Typist
 import c64slop.c64.load
-import c64slop.cpu.Debugger
-import c64slop.cpu.Disassembler
+import slop.cpu.Debugger
+import slop.cpu.Disassembler
 
 /** Frames to wait after power-on before typing: the KERNAL needs about 2.5 s to test RAM and show READY. */
 const val BOOT_FRAMES = 150

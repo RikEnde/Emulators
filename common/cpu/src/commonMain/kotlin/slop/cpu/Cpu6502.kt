@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 The Elkslop contributors
 // SPDX-FileCopyrightText: 2026 The Beebslop contributors
+// SPDX-FileCopyrightText: 2026 The C64slop contributors
 // SPDX-License-Identifier: BSD-3-Clause
 
 package slop.cpu
@@ -63,6 +64,15 @@ class Cpu6502(private val bus: MemoryBus, val cmos: Boolean = false) {
     /** Call once per active NMI edge. Multiple edges before service coalesce. */
     fun requestNmi() {
         nmiPending = true
+    }
+
+    /**
+     * The SO (set overflow) input: call once per falling edge, and V is set.
+     * The 1541 wires its byte-ready signal here, and its DOS waits for each
+     * byte from the disk with `BVC *`.
+     */
+    fun setOverflow() {
+        setFlag(StatusFlag.OVERFLOW, true)
     }
 
     fun state(): CpuState = CpuState(accumulator, x, y, stackPointer, programCounter, status)

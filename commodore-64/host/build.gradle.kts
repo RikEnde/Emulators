@@ -15,8 +15,8 @@ kotlin {
     sourceSets {
         commonMain.dependencies { api(project(":c64")) }
         jvmMain.dependencies {
-            api(project(":debugger"))
-            api(project(":dap"))
+            api("slop:debugger")
+            api("slop:dap")
             implementation(project(":devkit"))
         }
         commonTest.dependencies { implementation(kotlin("test")) }

@@ -3,9 +3,9 @@
 
 package c64slop.c64
 
-import c64slop.cpu.Cpu6502
-import c64slop.cpu.StateReader
-import c64slop.cpu.StateWriter
+import slop.cpu.Cpu6502
+import slop.cpu.StateReader
+import slop.cpu.StateWriter
 
 /**
  * One Commodore 64, PAL or NTSC as [standard] says, as just switched on. The

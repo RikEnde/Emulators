@@ -4,9 +4,9 @@
 
 package c64slop.devkit
 
-import c64slop.cpu.AddressingMode
-import c64slop.cpu.Disassembler
-import c64slop.cpu.Opcodes
+import slop.cpu.AddressingMode
+import slop.cpu.Disassembler
+import slop.cpu.Opcodes
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals

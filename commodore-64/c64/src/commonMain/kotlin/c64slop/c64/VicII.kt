@@ -3,8 +3,8 @@
 
 package c64slop.c64
 
-import c64slop.cpu.StateReader
-import c64slop.cpu.StateWriter
+import slop.cpu.StateReader
+import slop.cpu.StateWriter
 
 /**
  * The VIC-II, the C64's video chip, run one cycle at a time, 8 pixels a cycle:

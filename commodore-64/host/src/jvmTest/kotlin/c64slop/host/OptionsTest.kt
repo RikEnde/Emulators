@@ -4,7 +4,7 @@
 package c64slop.host
 
 import c64slop.c64.VideoStandard
-import c64slop.cpu.StepKind
+import slop.cpu.StepKind
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals

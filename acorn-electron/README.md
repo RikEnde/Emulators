@@ -11,7 +11,7 @@ for it on the host. It has three modules:
   debugger.
 
 The 6502, the debugger window, the editor debugging server and the devkit are
-shared by both emulators and live in [`../common`](../common/README.md).
+shared with the other emulators and live in [`../common`](../common/README.md).
 
 The OS and BASIC ROMs are included (see [ROMs](#roms)), so it runs straight
 after cloning, and so are the ROMs for the Plus 1 and Plus 3. So are some

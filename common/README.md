@@ -1,6 +1,7 @@
 # Common modules
 
-What [Elkslop](../acorn-electron/README.md) and [Beebslop](../bbc-micro/README.md) share:
+What [Elkslop](../acorn-electron/README.md), [Beebslop](../bbc-micro/README.md)
+and [C64slop](../commodore-64/README.md) share:
 
 - `cpu`: a standalone NMOS 6502 and 65C12, all 256 opcodes, with a disassembler
   and the core of a debugger.
@@ -8,12 +9,14 @@ What [Elkslop](../acorn-electron/README.md) and [Beebslop](../bbc-micro/README.m
 - `dap`: a Debug Adapter Protocol server, so editors can debug programs on any
   machine the `debugger` can.
 - `devkit`: cross-development: a BBC BASIC tokeniser, a 6502 assembler in the
-  syntax of BASIC's inline assembler, and a writer for UEF tapes.
+  syntax of BASIC's inline assembler, and a writer for UEF tapes. Only Elkslop
+  and Beebslop use it; C64slop has a devkit of its own, for the C64's BASIC,
+  assembler syntax and disks.
 
 This is a Gradle build of its own. Each emulator has `includeBuild("../common")`
-in its settings and depends on `slop:cpu`, `slop:debugger`, `slop:dap` and
-`slop:devkit`. Gradle builds those from the source here, so a change shows up in
-the next build of either emulator, with nothing to publish.
+in its settings and depends on `slop:cpu`, `slop:debugger`, `slop:dap` and, for
+the Acorns, `slop:devkit`. Gradle builds those from the source here, so a change
+shows up in the next build of each emulator, with nothing to publish.
 
 ```sh
 ./gradlew jvmTest
@@ -107,6 +110,7 @@ cycle count too.
 - Page-crossing cycles, taken-branch cycles, dummy accesses, and RMW double writes.
 - Reset, BRK, IRQ, NMI, RTI, and the status-byte conventions for stack operations.
 - IRQ-mask delay after CLI, SEI, and PLP; immediate mask restoration after RTI.
+- The SO input (`setOverflow()`), which sets V, for the C64's 1541 disk drive.
 - With `cmos = true`, the Master's 65C12 (`InstructionSet.cmos`): BRA, PHX,
   PHY, PLX, PLY, STZ, TRB, TSB, INC A, DEC A, the new BIT modes, `(zp)`
   addressing and `JMP (abs,X)`; valid N and Z in decimal mode, with its extra
@@ -124,8 +128,9 @@ pending NMI but leaves the externally driven IRQ level alone.
 This is an instruction-stepped CPU with bus-access sequencing, **not a pin-level
 6502 model**. IRQ/NMI are serviced at step boundaries. Exact intra-instruction
 interrupt polling, branch interrupt-poll quirks, NMI hijacking of BRK/IRQ vectors,
-RDY stalls, SO input, and asynchronous reset are not implemented. Full timing
-compatibility with a machine would require further work around these boundaries.
+and asynchronous reset are not implemented. RDY stalls are the machine's to
+model, by holding up reads on its bus, as C64slop does. Full timing compatibility
+with a machine would require further work around these boundaries.
 
 #### Undocumented opcodes
 
@@ -205,7 +210,8 @@ machine with a `DebugTarget`. It depends on `debugger` and nothing else.
 - `DapSession.kt`: answers the editor's requests and turns snapshots into its
   events, on a thread of its own.
 - `DapHost.kt`: what the emulator provides: building and running a source, and
-  its line table. Each emulator's is `EditorHost.kt` in its `host`.
+  its line table, and how it writes hex (`&2000` or `$2000`). Each emulator's is
+  `EditorHost.kt` in its `host`.
 - `Json.kt`: a small JSON reader and writer.
 
 Each emulator's `host` tests play an editor's part over a socket, debugging
@@ -231,9 +237,9 @@ Electron on the host. It depends on `cpu`, for the opcode table, and nothing els
 - `CassetteFile.kt`, `UefWriter.kt`: files in the cassette filing system's
   format (256-byte blocks with CRCs, load and exec addresses), written as UEF.
 - `Devkit.kt` (JVM): builds `.bas` and `.asm` files, and the `devkit` command
-  line behind each emulator's `:host:devkit` and `:host:buildPrograms`.
+  line behind Elkslop's and Beebslop's `:host:devkit` and `:host:buildPrograms`.
 
-In each emulator's `host`, `Cassette.kt` builds a source onto a tape for Insert
+In both emulators' `host`, `Cassette.kt` builds a source onto a tape for Insert
 Tape, `--tape` and `--run`, and knows what to type to run it.
 
 The tests check the keyword table against the one in the BASIC ROM, every
