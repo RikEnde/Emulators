@@ -105,6 +105,47 @@ class Arm2(private val bus: ArmBus) {
         pc = programCounter and PC_MASK
     }
 
+    /** Writes everything [restoreState] needs to carry on exactly where this CPU is, banked registers included. */
+    fun saveState(out: StateWriter) {
+        out.ints(r)
+        out.ints(userBank)
+        out.ints(fiqBank)
+        out.ints(irqBank)
+        out.ints(svcBank)
+        out.int(pc)
+        out.int(psr)
+        out.boolean(irqLine)
+        out.boolean(fiqLine)
+        out.long(totalCycles)
+        out.int(lastStep.ordinal)
+    }
+
+    /**
+     * Puts back what [saveState] wrote.
+     * @throws IllegalArgumentException if it is damaged.
+     */
+    fun restoreState(input: StateReader) {
+        for (bank in listOf(r, userBank, fiqBank, irqBank, svcBank)) {
+            val saved = input.ints()
+            require(saved.size == bank.size) { "The save state is damaged" }
+            saved.copyInto(bank)
+        }
+        pc = input.int() and PC_MASK
+        val status = input.int()
+        n = status and N_BIT != 0
+        z = status and Z_BIT != 0
+        c = status and C_BIT != 0
+        v = status and V_BIT != 0
+        irqMask = status and I_BIT != 0
+        fiqMask = status and F_BIT != 0
+        mode = status and 3
+        bus.privileged = mode != USER
+        irqLine = input.boolean()
+        fiqLine = input.boolean()
+        totalCycles = input.long()
+        lastStep = ArmStep.entries[input.int(ArmStep.entries.indices)]
+    }
+
     /** The reset sequence: supervisor mode, both interrupts disabled, from address 0. */
     fun reset() {
         val old = r15

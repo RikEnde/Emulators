@@ -1,11 +1,13 @@
 // SPDX-FileCopyrightText: 2026 The Arcslop contributors
 // SPDX-License-Identifier: BSD-3-Clause
 
-package arcslop.desktop
+package arcslop.host
 
 import arcslop.archimedes.ArcClock
 import arcslop.archimedes.ArcKey
 import arcslop.archimedes.ArcMachine
+import arcslop.archimedes.ArcModel
+import arcslop.archimedes.ArcSnapshot
 import arcslop.archimedes.FloppyDisc
 import arcslop.archimedes.HardDisc
 import arcslop.archimedes.HostPointer
@@ -30,6 +32,9 @@ import java.util.concurrent.ConcurrentLinkedQueue
  * is saved back to it when the drive motor stops, when it is ejected, and when
  * the emulator stops. The hard disc, [hardDisc] in drive :4, is saved to
  * [hardDiscFile] as the CMOS RAM is.
+ *
+ * [snapshot] saves the machine and its discs for [restore] to carry on from,
+ * as a save state.
  */
 class Emulator(
     private var newMachine: (cmos: ByteArray?) -> ArcMachine,
@@ -38,6 +43,8 @@ class Emulator(
     private val listener: Listener,
     private var hardDisc: HardDisc? = null,
     private val hardDiscFile: File? = null,
+    /** Run in real time; false runs as fast as it can, for tests. */
+    private val paced: Boolean = true,
 ) {
     /** Every machine gets the hard disc. */
     private fun createMachine(cmos: ByteArray?): ArcMachine =
@@ -202,6 +209,9 @@ class Emulator(
         typeAtCommandLine(typist, machine, text) { for (address in breakpoints) debug.debugger.setBreakpoint(address) }
     }
 
+    /** Like [typeAtCommandLine]; [opened] runs on the emulation thread once the command line is open, before the typing. */
+    fun typeAtCommandLine(text: String, opened: () -> Unit) = post { typeAtCommandLine(typist, it, text) { opened() } }
+
     /** Set or clear a breakpoint, as for --break; the debugger window has [debugTarget]. */
     fun setBreakpoint(address: Int, on: Boolean) = debugTarget.setBreakpoint(address, on)
 
@@ -237,6 +247,113 @@ class Emulator(
         frameUnderWay = null
         startMachine()
         paused = false
+    }
+
+    /**
+     * Hands [receive], on the emulation thread, the machine of [model] and its
+     * discs as they are between frames, with [notes] for the host. A floppy
+     * command under way is finished first. With [embedDiscs] off, a disc saved
+     * to a file is saved now and left out, its file named in the notes, for
+     * [restore] to read again: the state to resume from does that, so the file
+     * stays the disc's only copy. A named state keeps its own copies, the hard
+     * disc's too, so it still works later.
+     */
+    fun snapshot(model: ArcModel, notes: Map<String, String>, embedDiscs: Boolean, receive: (ArcSnapshot) -> Unit) = post {
+        receive(takeSnapshot(it, model, notes, embedDiscs))
+    }
+
+    /** [snapshot] of the machine as [stop] left it, taken on the calling thread. */
+    fun snapshotAfterStop(model: ArcModel, notes: Map<String, String>, embedDiscs: Boolean): ArcSnapshot {
+        check(thread == null) { "Stop the emulator first" }
+        return takeSnapshot(machine, model, notes, embedDiscs)
+    }
+
+    private fun takeSnapshot(machine: ArcMachine, model: ArcModel, notes: Map<String, String>, embedDiscs: Boolean): ArcSnapshot {
+        machine.finishDiscCommand()
+        val all = LinkedHashMap(notes)
+        val discs = slots.mapIndexed { drive, slot ->
+            val file = slot?.file
+            if (slot == null || file == null || embedDiscs) return@mapIndexed slot?.disc
+            saveDisc(drive)
+            if (slot.file == null) return@mapIndexed slot.disc // It couldn't be saved: keep this copy.
+            all[discFileNote(drive)] = file.absolutePath
+            all[discProtectedNote(drive)] = slot.disc.writeProtected.toString()
+            null
+        }
+        var hardDisc = machine.hdc?.drives?.get(0)
+        val file = hardDiscFile
+        if (hardDisc != null && !embedDiscs && file != null) {
+            saveHardDisc()
+            all[HARD_DISC_NOTE] = file.absolutePath
+            hardDisc = null
+        }
+        return ArcSnapshot.of(machine, model, discs, hardDisc, all)
+    }
+
+    /**
+     * Carries on from [snapshot] on a machine [newMachine] makes, which must
+     * have its RAM and controllers, with [hardDisc] in drive :4: the
+     * snapshot's own, or the one in [hardDiscFile] for a state that left it
+     * there. A snapshot's own hard disc replaces what is in [hardDiscFile].
+     * The floppies in now come out. A floppy it left in a file is read from
+     * there again, write protected as it was; if that fails the drive is left
+     * empty and its file is named in the list [done] gets. A floppy that came
+     * in the snapshot has no file: Save Disc As keeps its changes. The CMOS
+     * RAM is the state's, and is saved as usual. [done] gets that list, or the
+     * error that kept the machine as it was, on the emulation thread.
+     */
+    fun restore(
+        snapshot: ArcSnapshot,
+        newMachine: (cmos: ByteArray?) -> ArcMachine,
+        hardDisc: HardDisc?,
+        done: (missing: List<String>, error: Exception?) -> Unit = { _, _ -> },
+    ) = post { old ->
+        val missing = ArrayList<String>()
+        val discs = List(4) { drive ->
+            snapshot.floppies[drive]?.let { return@List Slot(it, null, it.changes) }
+            val path = snapshot.notes[discFileNote(drive)] ?: return@List null
+            try {
+                val file = File(path)
+                val disc = ProgramDisc.load(file)
+                if (snapshot.notes[discProtectedNote(drive)] == "true") disc.writeProtected = true
+                Slot(disc, file, disc.changes)
+            } catch (e: Exception) {
+                missing += path
+                null
+            }
+        }
+        var freshCmosSaved = 0L
+        val fresh = try {
+            newMachine(old.cmos.data.copyOf()).also { fresh ->
+                fresh.hdc?.drives?.set(0, hardDisc)
+                for (drive in 0 until 4) fresh.fdc.drives[drive] = discs[drive]?.disc
+                // A CMOS RAM that differs from the one here counts as a change.
+                freshCmosSaved = fresh.cmos.changes
+                snapshot.restoreInto(fresh)
+            }
+        } catch (e: Exception) {
+            done(emptyList(), e)
+            return@post
+        }
+        for (drive in slots.indices) saveDisc(drive)
+        saveCmos()
+        if (hardDisc !== this.hardDisc) saveHardDisc()
+        this.newMachine = newMachine
+        // The snapshot's own hard disc is saved to the file, as if it had been written.
+        hardDiscSaved = if (hardDisc != null && hardDisc === snapshot.hardDisc) -1 else hardDisc?.changes ?: 0L
+        this.hardDisc = hardDisc
+        hardDiscDirtySince = -1
+        discs.toTypedArray().copyInto(slots)
+        typist.cancel(old)
+        frameUnderWay = null
+        deleteHeldUntil = -1
+        pointedAt = null
+        fresh.cmos.time = ::hostTime
+        machine = fresh
+        cmosSaved = freshCmosSaved
+        cmosDirtySince = -1
+        paused = false
+        done(missing, null)
     }
 
     fun insertDisc(drive: Int, disc: FloppyDisc, file: File?) = post {
@@ -351,6 +468,7 @@ class Emulator(
             }
             debug.tick(machine.cpu, isPaused, frameCount)
             if (isPaused) {
+                audio?.rest()
                 Thread.sleep(10)
                 paceStart = System.nanoTime()
                 paceTicks = 0
@@ -367,6 +485,7 @@ class Emulator(
                 audio.write(samples, soundMachine!!.vidc.drainSamples(samples), volume)
                 continue
             }
+            if (!paced) continue
             paceTicks += elapsed
             val ahead = paceStart + paceTicks * 1000 / 24 - System.nanoTime()
             if (ahead > 0) {
@@ -456,6 +575,11 @@ class Emulator(
 
     companion object {
         const val SAMPLE_RATE = 48_000
+        /** In the notes of a snapshot that left the hard disc in its file: the file. */
+        const val HARD_DISC_NOTE = "harddisc.file"
+        private fun discFileNote(drive: Int) = "disc$drive.file"
+        private fun discProtectedNote(drive: Int) = "disc$drive.protected"
+
         const val MIN_FRAME_TICKS = 15L * ArcClock.TICKS_PER_SECOND / 1000
         const val MAX_FRAME_TICKS = 40L * ArcClock.TICKS_PER_SECOND / 1000
 

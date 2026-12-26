@@ -3,6 +3,9 @@
 
 package arcslop.archimedes
 
+import arcslop.cpu.StateReader
+import arcslop.cpu.StateWriter
+
 /**
  * The Archimedes keyboard, with the mouse plugged into it, as it talks to IOC
  * over the serial link.
@@ -142,6 +145,38 @@ class Keyboard {
         mouseY -= y
         output.addLast(x and 0x7F)
         pendingSecond = y and 0x7F
+    }
+
+    /** The link's state, what is waiting to be sent, the keys held and the lights. */
+    internal fun save(out: StateWriter) {
+        out.int(state.ordinal)
+        out.ints(output.toIntArray())
+        out.boolean(keysEnabled)
+        out.boolean(mouseEnabled)
+        out.int(pendingSecond)
+        out.boolean(awaitingAck)
+        out.ints(held.sorted().toIntArray())
+        out.ints(events.toIntArray())
+        out.int(mouseX)
+        out.int(mouseY)
+        out.int(leds)
+    }
+
+    internal fun restore(input: StateReader) {
+        state = State.entries[input.int(State.entries.indices)]
+        output.clear()
+        for (byte in input.ints()) output.addLast(byte and 0xFF)
+        keysEnabled = input.boolean()
+        mouseEnabled = input.boolean()
+        pendingSecond = input.int(-1..0xFF)
+        awaitingAck = input.boolean()
+        held.clear()
+        held.addAll(input.ints().toList())
+        events.clear()
+        for (event in input.ints()) events.addLast(event)
+        mouseX = input.int()
+        mouseY = input.int()
+        leds = input.int(0..7)
     }
 
     private fun reset() {

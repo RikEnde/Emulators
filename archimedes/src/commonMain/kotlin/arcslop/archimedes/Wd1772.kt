@@ -3,6 +3,9 @@
 
 package arcslop.archimedes
 
+import arcslop.cpu.StateReader
+import arcslop.cpu.StateWriter
+
 /**
  * The WD1772 floppy disc controller on IOC bank 1, with up to four drives.
  *
@@ -93,6 +96,56 @@ class Wd1772(private val clock: ArcClock, private val ioc: Ioc) : IocPeripheral 
                 setDataRequest(false)
             }
         }
+    }
+
+    /** A command is under way; [save] can't keep one, so it is best to wait for it to end. */
+    val commandRunning: Boolean get() = busy
+
+    /**
+     * The registers, the motor and the heads; the discs are media, saved
+     * apart. A command under way can't be kept: it is saved as though
+     * abandoned, ending with Record Not Found, so ADFS tries it again.
+     */
+    internal fun save(out: StateWriter) {
+        out.ints(headTrack)
+        out.int(selected)
+        out.int(side)
+        out.int(trackRegister)
+        out.int(sectorRegister)
+        out.int(dataRegister)
+        out.int(command)
+        out.int(direction)
+        out.int(if (busy) flags or RECORD_NOT_FOUND else flags)
+        out.boolean(typeOne)
+        out.boolean(dataRequest && !busy)
+        out.boolean(interrupt || busy)
+        out.boolean(motorOn)
+        out.boolean(spunUp)
+        out.long(if (busy) clock.ticks + MOTOR_OFF else motorOffTime)
+    }
+
+    /** Puts back what [save] wrote. IOC's copies of the request lines are IOC's to restore. */
+    internal fun restore(input: StateReader) {
+        input.ints().also { require(it.size == headTrack.size) { "The save state is damaged" } }.copyInto(headTrack)
+        selected = input.int(-1..3)
+        side = input.int(0..1)
+        trackRegister = input.int(0..0xFF)
+        sectorRegister = input.int(0..0xFF)
+        dataRegister = input.int(0..0xFF)
+        command = input.int(0..0xFF)
+        direction = input.int(-1..1)
+        flags = input.int(0..0xFF)
+        typeOne = input.boolean()
+        dataRequest = input.boolean()
+        interrupt = input.boolean()
+        motorOn = input.boolean()
+        spunUp = input.boolean()
+        motorOffTime = input.long()
+        busy = false
+        action = null
+        eventTime = NEVER
+        sector = null
+        position = 0
     }
 
     /** Latch A: drive select (bits 0-3, active low) and side (bit 4, low for side 1). */

@@ -3,11 +3,13 @@
 An emulator of the ARM2 Acorn Archimedes machines (the A305, A310, A3000 and
 the A400 series, the first ARM machines) in Kotlin Multiplatform. It is built the same way as its siblings
 [Elkslop](https://github.com/RikEnde/elkslop) (Acorn Electron) and Beebslop
-(BBC Micro): a platform-free emulation core, a Swing desktop front end, and
-headless tests that run the real ROM.
+(BBC Micro): a platform-free emulation core, a host layer that runs it without
+any UI, a Swing desktop front end, and headless tests that run the real ROM.
 
 It runs RISC OS 3.11 to the desktop, reads and writes ADFS floppy discs and
-the A400 series' ST506 hard disc, and plays sound. By default it is an
+the A400 series' ST506 hard disc, and plays sound. It saves the machine to carry
+on from later, and editors can debug ARM assembler on it over the Debug Adapter
+Protocol. By default it is an
 A440/1: 4MB of RAM and a 20MB hard disc.
 
 ## Run it
@@ -36,8 +38,9 @@ runs it. It needs a JDK 17 or newer: `$JAVA_HOME`, else `.tools/jdk`, else
 | `--ram SIZE` | `512K`, `1M`, `2M` or `4M`, in place of the model's own |
 | `--hd FILE` | The hard disc image for drive :4 (default: `~/.arcslop/harddisc4.hdf`, made blank if missing). Without a window, a blank disc unless this is given |
 | `--cmos FILE` | Where the CMOS RAM is kept (default: `~/.arcslop/cmos.bin`); a missing file starts with RISC OS's defaults |
+| `--state FILE` | Carry on from a save state made with Machine > Save State As (see [Save states](#save-states)) |
 | `--scale N` | Window size: 1, 1.5 or 2; 1 is 832 x 576 |
-| `--disc FILE` | Put an ADFS disc image (`.adf`, `.adl`) in drive 0; a BASIC (`.bas`) or assembler (`.asm`) source is built onto a disc first |
+| `--disc FILE` | Put an ADFS disc image (`.adf`, `.adl`) in drive 0; a BASIC (`.bas`) or assembler (`.asm`) source, or machine code given with its load address (`code.bin@8000`), is built onto a disc first |
 | `--disc1 FILE` | Put an ADFS disc image or source in drive 1 |
 | `--run FILE` | Build a source onto a disc in drive 0, then at the desktop open the command line and run it |
 | `--type TEXT` | At the desktop, open the command line (F12) and type TEXT; `\n` starts a new line |
@@ -45,6 +48,7 @@ runs it. It needs a JDK 17 or newer: `$JAVA_HOME`, else `.tools/jdk`, else
 | `--seconds N` | Seconds to run before the screenshot or listing (default: 25; longer if `--run` or `--type` is still typing, and with `--break` at least 10 more after it) |
 | `--disassemble A-B` | Run without a window, then list the code from hex address A to B |
 | `--break ADDR` | Stop at ADDR and open the debugger; repeat for more. ADDR is hex, or a label in the `--run` program. With `--run` or `--type` it is set once the command line opens. Without a window (with `--disassemble` or `--screenshot`), the run ends there and the registers are printed |
+| `--debug-port N` | Let an editor debug `.asm` sources over the Debug Adapter Protocol on port N of this computer; 0 picks a free one (see [Debugging in IntelliJ and other editors](#debugging-in-intellij-and-other-editors)) |
 | `--no-sound` | Run without sound |
 
 Over the picture, the Archimedes pointer is where your pointer is: the left
@@ -53,11 +57,11 @@ mouse's movement instead, Machine > Capture Mouse, Cmd+M (Ctrl+Shift+M off
 macOS), hands the mouse over until you press it again. Keys are mapped by position on a UK layout; End is COPY, Pause
 is BREAK and Option/Alt is ALT. F12 at the desktop opens a command line.
 
-**Machine** has Pause, Reset, Power Cycle, Restart As (switch to another model, keeping the CMOS RAM, floppies and hard disc), Capture Mouse and Sound; **Edit**
+**Machine** has Pause, Reset, Power Cycle, Restart As (switch to another model, keeping the CMOS RAM, floppies and hard disc), Save State As, Load State, Delete Resume State, Capture Mouse and Sound; **Edit**
 has Paste as Typing; **Disc** has Run Program (Cmd+R), which builds a source
 and runs it as `--run` does, and inserts, makes, ejects, write-protects and
 saves the discs in drives 0 and 1 (a disc loaded from a writable file is saved
-back when the drive motor stops; Insert Disc also takes a source); **Debug**
+back when the drive motor stops; Insert Disc also takes a source or a `.bin`); **Debug**
 opens the debugger; **Keys** has keys a host keyboard lacks; **View** sets the
 size.
 
@@ -129,6 +133,59 @@ Wimp tasks all run at &8000, swapped in turn, so a breakpoint in application
 space can stop in whichever task is there. `--break` with `--run` waits until
 the command line is open, when only the program will run there.
 
+### Debugging in IntelliJ and other editors
+
+With `--debug-port`, an editor that speaks the
+[Debug Adapter Protocol](https://microsoft.github.io/debug-adapter-protocol/)
+can debug an `.asm` source on the Archimedes: breakpoints in the source,
+stepping by line, and the registers, flags, labels and constants when it stops.
+
+To set up IntelliJ, once:
+
+1. Install the LSP4IJ plugin (0.31 or later).
+2. In Settings | Build, Execution, Deployment | Debugger | Debug Adapter
+   Protocol, add a debug adapter named `Arcslop`. On its Server tab:
+   - Command: `./run.sh --debug-port 0` (0 picks any free port);
+     add `--model A310` or another model to debug on that
+   - Log pattern before proceeding:
+     `DAP server listening at: ${address}:${port}`
+3. On its Mappings tab, add the file name pattern `*.asm`, with language id
+   `arm`. Without it, IntelliJ doesn't allow breakpoints in the source.
+4. Add a run configuration of the type Debug Adapter Protocol that uses the
+   `Arcslop` adapter. On its Configuration tab:
+   - Working directory: the root of this project
+   - File: the source to debug, such as `programs/hello.asm`
+   - Debug Mode: Launch
+   - DAP parameters: `{"type": "arcslop", "request": "launch", "program": "${file}"}`
+
+Then click in the gutter of the source to set a breakpoint, and debug that
+configuration. It starts Arcslop, builds the source onto a disc in drive 0,
+powers the machine on and, once the desktop is up (about 22 seconds), runs the
+program from the F12 command line. The breakpoints are set only then, as other
+Wimp tasks run at &8000 before it. IntelliJ's Console shows Arcslop's own
+messages; what the program prints is on the Archimedes' screen.
+
+Other editors can start `./run.sh --debug-port 4711`, wait for the
+`DAP server listening` line, connect to that port and send a `launch`
+request with the source as `program`, and `"stopOnEntry": true` to stop at its
+first instruction.
+
+There is no VS Code support yet. VS Code speaks the protocol, but it only
+debugs with debugger types that an installed extension provides, and has no
+built-in way to set up another server by hand, as LSP4IJ has. Arcslop would need
+a small extension that names the debugger, starts or connects to it, and allows
+breakpoints in `.asm` files. It would be kept outside this repository, which
+has no editor-specific files.
+
+A step runs the whole source line. Step into follows a `BL` whose condition
+passes; calls to code without source, such as SWIs and the ROM, are stepped
+over, and interrupts run unseen. The ARM keeps no record of calls, so the call
+stack is a guess: R14, then the words on the stack at R13 that point just after
+a `BL`. Evaluate takes a register, a label, a constant or an address such as
+`&8010`. Breakpoints are addresses, so they also stop other code that runs
+there. BASIC programs can't be debugged this way, and registers and memory
+can't be changed.
+
 ## Programs
 
 Write BBC BASIC V (`.bas`) or ARM assembler (`.asm`) on the host, and run it
@@ -138,6 +195,11 @@ in drive 0; once the desktop is up, Arcslop presses F12 and types
 &8000 is an Absolute file, run as an application, and should end with
 `SWI "OS_Exit"`. Mistakes are reported with the file and line, as in
 `programs/hello.asm:7: No such label or constant: lop`.
+
+Machine code from another assembler or compiler goes on the disc as it is,
+named with its load address: `--run code.bin@8000` loads the file `code.bin`
+at &8000 and runs it there, as an Absolute file. At any other address it keeps
+that address as its load and execution address.
 
 To make disc images to keep, or to use on another emulator or a real machine:
 
@@ -156,6 +218,36 @@ syntax and the devkit's own options.
 on it as `Hello`. Run `./run.sh --disc discs/hello.adl` and then, at the F12
 command line, `Run ADFS::0.Hello`, or double-click it in the filer. Rebuild it
 with `./gradlew :devkit:run --args="programs/helloworld.bas --name Hello --title Hello -o discs/hello.adl"`.
+
+## Save states
+
+Arcslop saves the machine when you quit and carries on from there the next time
+it starts: the model and its RAM, the desktop and the programs running on it,
+the screen mode, and the discs. The state is kept in
+`~/.arcslop/resume.arcstate`, beside the CMOS RAM and the hard disc. A floppy
+inserted from a file, and the hard disc, stay in their files and are read from
+them again, so changes made to them in the meantime aren't lost.
+**Machine > Delete Resume State...** deletes that state; nothing is saved when
+you quit that time, so the next start is fresh. Starting with a disc, `--type`
+or `--run` also starts fresh, as does `--model` or `--ram` other than the saved
+machine's, or `--hd` with another hard disc than the one it was saved with; the
+state is then replaced on quitting.
+
+**Machine > Save State As...** saves the machine to a file you name
+(`.arcstate`), and **Load State...** or `--state FILE` carries on from it. Named
+states keep their own copies of the discs, so they still work however the disc
+files change; a floppy loaded from one has no file until **Save Disc As...**.
+A named state also keeps the hard disc: RISC OS keeps the disc's free space map
+in RAM, so the machine can only carry on with the disc as it was. Loading one
+asks first, then replaces the hard disc in `~/.arcslop/harddisc4.hdf` (or the
+`--hd` file) with the state's copy.
+
+Save states hold everything except the ROM, including the CMOS RAM, which then
+replaces the one in `~/.arcslop/cmos.bin`. A state saved while a floppy command
+is running is taken just after it ends; one that doesn't end within 2 seconds,
+waiting on an empty drive, is saved as though it failed, and ADFS tries it
+again. States are tied to the format's version (`ArcSnapshot.VERSION`); one
+from another version isn't loaded, and the machine starts fresh.
 
 ### The Apps discs
 
@@ -194,6 +286,7 @@ double-click an application. At the F12 command line, start one with
 | PCF8583 | `archimedes/.../Pcf8583.kt` | CMOS RAM and the real-time clock, on I2C |
 | WD1772 | `archimedes/.../Wd1772.kt` | Floppy controller with ADFS D/E (800K), L (640K), M and S images |
 | HD63463 | `archimedes/.../Hd63463.kt` | The A4x0/1's ST506 hard disc controller, at `&32D0000`, as RISC OS's ADFS drives it; commands finish at once |
+| Save states | `archimedes/.../ArcSnapshot.kt`, `cpu/.../StateData.kt` | Every chip's state, the CPU's and the discs', in a versioned binary format |
 
 The machine runs about eight times faster than real time (25 seconds in about 3) when
 nothing holds it back.
@@ -201,7 +294,7 @@ nothing holds it back.
 ## Build and test
 
 ```sh
-./gradlew :cpu:jvmTest :archimedes:jvmTest :debugger:jvmTest :devkit:jvmTest :desktop:jvmTest
+./gradlew :cpu:jvmTest :archimedes:jvmTest :debugger:jvmTest :dap:jvmTest :devkit:jvmTest :host:jvmTest
 ./gradlew :desktop:fatJar     # build arcslop.jar
 ./gradlew :desktop:packageDmg # macOS installer: desktop/build/jpackage/dmg/Arcslop-1.0.0.dmg
 ./gradlew :desktop:packageApp # just the app (Arcslop.app on macOS), on any OS
@@ -215,8 +308,10 @@ first time (Control-click it and choose Open).
 The ROM tests boot RISC OS headless: to the desktop, with DELETE held to reset
 the CMOS RAM, and with a blank disc that is formatted (`*Format 0 L`) and
 saved to; and as an A440/1 that reads, writes and makes directories on a
-devkit hard disc, and loads and saves a file over several cylinders. They
-write pictures to `archimedes/build/test-frames/` and `devkit/build/test-frames/`.
+devkit hard disc, and loads and saves a file over several cylinders. A machine
+restored from a save state at the desktop carries on exactly as the one it was
+saved from, picture and state byte for byte. The ROM tests write pictures to
+`archimedes/build/test-frames/` and `devkit/build/test-frames/`.
 
 ## Devkit module
 
@@ -259,6 +354,54 @@ the disassembler. Against the real ROM, they type a program that uses every
 tokeniser rule into BASIC and compare what BASIC stores with the tokeniser's
 output byte for byte. They also run BASIC and machine code from the devkit's
 discs (L and E format), and read back the files those programs write.
+
+## DAP module
+
+`dap/src/jvmMain/kotlin/arcslop/dap` is a Debug Adapter Protocol server for any
+machine with a `DebugTarget`, ported from Beebslop's, with ARM registers,
+stepping and call stack. It depends on `debugger` and nothing else.
+
+- `DapServer.kt`: listens on 127.0.0.1, for one editor at a time. It refuses
+  anything but the protocol's own headers, so a web page can't send it requests.
+- `DapSession.kt`: answers the editor's requests and turns snapshots into its
+  events, on a thread of its own.
+- `DapHost.kt`: what the emulator provides: building and running a source, and
+  its line table. Arcslop's is `EditorHost.kt` in `host`.
+- `Json.kt`: a small JSON reader and writer.
+
+`host` tests play an editor's part over a socket, debugging `hello.asm` on the
+real ROM.
+
+## Host module
+
+`host` runs a machine for a front end, and uses no Swing or AWT, so another front
+end can be built on it. It contains no emulation logic. What needs no Java is in
+`host/src/commonMain/kotlin/arcslop/host`, the rest in
+`host/src/jvmMain/kotlin/arcslop/host`, using only the JDK.
+
+- `Emulator.kt`: runs the machine on its own thread, a frame at a time. Other
+  threads send it commands through a queue and read finished pictures. With
+  sound, the blocking audio device paces it; without, it sleeps to match
+  emulated time to wall time. It saves the floppies, the hard disc and the
+  CMOS RAM back to their files, and takes and restores save states.
+- `AudioOutput.kt`, `SoundFade.kt`: 48 kHz stereo sound from VIDC, faded in and
+  out when the machine pauses, so it doesn't click.
+- `ProgramDisc.kt`, `HardDiscFile.kt`: builds a source onto a floppy with the
+  `devkit`, for Insert Disc, `--disc` and `--run`, and reads hard disc images.
+- `StateFile.kt`: reads and writes save states (gzipped `ArcSnapshot`s), and
+  knows where the state to resume from is kept.
+- `Options.kt`, `Roms.kt`, `Headless.kt`: the command line, ROM loading, and the
+  run without a window behind `--screenshot`, `--disassemble` and `--break`.
+- `EditorHost.kt`: debugs assembler sources from an editor, for `--debug-port`.
+
+`host` tests check that `--run` and `--break` run, that an editor can debug
+`hello.asm` over a socket, that the sound fades, and that save states write
+and read back, keep their discs in or out of their files, and which options
+start afresh.
+
+`desktop/src/jvmMain/kotlin/arcslop/desktop` is the Swing window around `host`:
+the menus and dialogs, the picture, the key mapping, PNG screenshots and the
+app icon.
 
 ## Licence
 

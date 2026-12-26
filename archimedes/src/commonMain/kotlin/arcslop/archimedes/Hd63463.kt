@@ -3,6 +3,9 @@
 
 package arcslop.archimedes
 
+import arcslop.cpu.StateReader
+import arcslop.cpu.StateWriter
+
 /**
  * A hard disc for the ST506 controller: [sectorsPerTrack] sectors of 256
  * bytes on each of [heads] surfaces, cylinder by cylinder, as RISC OS's ADFS
@@ -115,6 +118,46 @@ class Hd63463(private val ioc: Ioc) : IocPeripheral {
             }
             0x28, 0x2C -> writeData(value)
         }
+    }
+
+    /** The registers and a transfer under way, with its sector buffer; the discs are media, saved apart. */
+    internal fun save(out: StateWriter) {
+        out.bytes(parameters)
+        out.int(parameterIndex)
+        out.int(status)
+        out.ints(results)
+        out.int(resultIndex)
+        out.ints(cylinder)
+        out.int(specifiedSectors)
+        out.int(specifiedHeads)
+        out.int(transfer.ordinal)
+        out.int(drive?.let { drives.indexOf(it) } ?: -1)
+        out.int(transferCylinder)
+        out.int(transferHead)
+        out.int(transferSector)
+        out.int(remaining)
+        out.bytes(buffer)
+        out.int(bufferIndex)
+    }
+
+    /** Puts back what [save] wrote, with the discs already in. IOC's copy of the request line is IOC's to restore. */
+    internal fun restore(input: StateReader) {
+        input.bytes().also { require(it.size == parameters.size) { "The save state is damaged" } }.copyInto(parameters)
+        parameterIndex = input.int(0 until parameters.size)
+        status = input.int(0..0xFF)
+        input.ints().also { require(it.size == results.size) { "The save state is damaged" } }.copyInto(results)
+        resultIndex = input.int(0 until results.size)
+        input.ints().also { require(it.size == cylinder.size) { "The save state is damaged" } }.copyInto(cylinder)
+        specifiedSectors = input.int()
+        specifiedHeads = input.int()
+        transfer = Transfer.entries[input.int(Transfer.entries.indices)]
+        drive = input.int(-1..1).let { if (it < 0) null else drives[it] }
+        transferCylinder = input.int()
+        transferHead = input.int()
+        transferSector = input.int()
+        remaining = input.int()
+        input.bytes().also { require(it.size == buffer.size) { "The save state is damaged" } }.copyInto(buffer)
+        bufferIndex = input.int(0..buffer.size)
     }
 
     /** A debugger's view of the status register. */

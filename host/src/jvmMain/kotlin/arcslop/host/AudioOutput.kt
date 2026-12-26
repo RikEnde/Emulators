@@ -1,18 +1,32 @@
 // SPDX-FileCopyrightText: 2026 The Arcslop contributors
 // SPDX-License-Identifier: BSD-3-Clause
 
-package arcslop.desktop
+package arcslop.host
 
 import javax.sound.sampled.AudioFormat
 import javax.sound.sampled.AudioSystem
 import javax.sound.sampled.SourceDataLine
 
 /** 16-bit stereo PCM output. [write] blocks when the device buffer is full. */
-class AudioOutput private constructor(private val line: SourceDataLine) {
+class AudioOutput private constructor(private val line: SourceDataLine, sampleRate: Int) {
     private var bytes = ByteArray(0)
+    private val fade = SoundFade(delay = sampleRate / 50, ramp = sampleRate / 200)
+    private var volume = 0f
 
-    /** Write [pairs] stereo samples from [samples], left and right interleaved. */
+    /** Write [pairs] stereo samples from [samples], left and right interleaved; it may change them. */
     fun write(samples: FloatArray, pairs: Int, volume: Float) {
+        this.volume = volume
+        fade.apply(samples, pairs)
+        send(samples, pairs)
+    }
+
+    /** No more sound for now: ends it without a click. Does nothing when called again. */
+    fun rest() {
+        val end = fade.rest()
+        if (end.isNotEmpty()) send(end, end.size / 2)
+    }
+
+    private fun send(samples: FloatArray, pairs: Int) {
         val count = pairs * 2
         if (bytes.size < count * 2) bytes = ByteArray(count * 2)
         for (i in 0 until count) {
@@ -36,7 +50,7 @@ class AudioOutput private constructor(private val line: SourceDataLine) {
             val line = AudioSystem.getSourceDataLine(format)
             line.open(format, bufferPairs * 4)
             line.start()
-            AudioOutput(line)
+            AudioOutput(line, sampleRate)
         } catch (e: Exception) {
             System.err.println("Sound disabled: ${e.message}")
             null

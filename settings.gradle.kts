@@ -13,4 +13,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "arcslop"
-include(":cpu", ":archimedes", ":debugger", ":devkit", ":desktop")
+include(":cpu", ":archimedes", ":debugger", ":dap", ":devkit", ":host", ":desktop")

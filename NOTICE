@@ -13,7 +13,12 @@ Devkit.kt and archimedes/.../Typist.kt are adapted from Beebslop's
 BasicTokeniser.kt, Assembler.kt, Devkit.kt and Typist.kt, under the same
 license. The debugger module and cpu/.../Debugger.kt are adapted from
 Beebslop's (originally Elkslop's) debugger for the 6502, under the same
-license.
+license. The dap module is adapted from Beebslop's (originally Elkslop's)
+Debug Adapter Protocol server: Json.kt and DapServer.kt are copied, and
+DapSession.kt and DapHost.kt rewritten for the ARM. cpu/.../StateData.kt is
+copied from Beebslop's, and the save states (archimedes/.../ArcSnapshot.kt,
+host/.../StateFile.kt) and host/.../SoundFade.kt follow Beebslop's, under the
+same license.
 
 The RISC OS 3.11 ROM image (roms/riscos311.rom) is copyright Acorn Computers
 Ltd and is included without a licence; it is not covered by the BSD License.

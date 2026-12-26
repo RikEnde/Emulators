@@ -4,6 +4,8 @@
 package arcslop.archimedes
 
 import arcslop.cpu.Arm2
+import arcslop.cpu.StateReader
+import arcslop.cpu.StateWriter
 
 /**
  * One ARM2 Archimedes: an 8 MHz ARM2 with MEMC, IOC and VIDC, [ramSize] bytes
@@ -100,6 +102,68 @@ class ArcMachine(
 
     fun runForSeconds(seconds: Double) = runForTicks((seconds * ArcClock.TICKS_PER_SECOND).toLong())
 
+    /**
+     * Everything that changes as the machine runs, to give to [restoreState]
+     * on a machine with the same RAM and hard disc controller to carry on
+     * exactly here. The ROM and the discs are not in it: [ArcSnapshot] keeps
+     * the discs. Call [finishDiscCommand] first, as a floppy command under way
+     * can't be kept.
+     */
+    fun saveState(): ByteArray {
+        val out = StateWriter()
+        out.int(ramSize)
+        out.boolean(hdc != null)
+        cpu.saveState(out)
+        out.long(clock.ticks)
+        memc.save(out)
+        ioc.save(out)
+        vidc.save(out)
+        keyboard.save(out)
+        cmos.save(out)
+        latches.save(out)
+        fdc.save(out)
+        hdc?.save(out)
+        return out.toByteArray()
+    }
+
+    /**
+     * Carries on from [state], which [saveState] made on a machine like this
+     * one. The discs must already be in.
+     * @throws IllegalArgumentException if [state] is from a machine with other
+     * RAM or controllers, or damaged; the machine is then in no fit state to run.
+     */
+    fun restoreState(state: ByteArray) {
+        val input = StateReader(state)
+        val savedRam = input.int()
+        require(savedRam == ramSize) { "The saved state is for a machine with ${savedRam / 1024} KiB of RAM, not ${ramSize / 1024} KiB" }
+        val savedHdc = input.boolean()
+        require(savedHdc == (hdc != null)) {
+            if (savedHdc) "The saved state is for a machine with a hard disc controller" else "The saved state is for a machine without a hard disc controller"
+        }
+        cpu.restoreState(input)
+        clock.ticks = input.long()
+        memc.restore(input)
+        ioc.restore(input)
+        vidc.restore(input)
+        keyboard.restore(input)
+        cmos.restore(input)
+        latches.restore(input)
+        fdc.restore(input)
+        hdc?.restore(input)
+        require(input.atEnd) { "The save state is damaged" }
+        update()
+    }
+
+    /**
+     * Runs on until the floppy controller is between commands, for at most
+     * [limitTicks]: a command waiting on an empty drive never ends. One still
+     * running then is saved as having failed.
+     */
+    fun finishDiscCommand(limitTicks: Long = 2 * ArcClock.TICKS_PER_SECOND) {
+        val start = clock.ticks
+        while (fdc.commandRunning && clock.ticks - start < limitTicks) step()
+    }
+
     companion object {
         const val A305_RAM = 0x80000
         const val A310_RAM = 0x100000
@@ -121,6 +185,17 @@ class Latches : IocPeripheral {
         private set
     var onLatchA: ((Int) -> Unit)? = null
     var onLatchB: ((Int) -> Unit)? = null
+
+    internal fun save(out: StateWriter) {
+        out.int(latchA)
+        out.int(latchB)
+    }
+
+    /** Puts the latches back without telling the 1772, which restores its own view of them. */
+    internal fun restore(input: StateReader) {
+        latchA = input.int(0..0xFF)
+        latchB = input.int(0..0xFF)
+    }
 
     override fun read(offset: Int): Int = when (offset and 0xFC) {
         0x18, 0x40, 0x50 -> 0

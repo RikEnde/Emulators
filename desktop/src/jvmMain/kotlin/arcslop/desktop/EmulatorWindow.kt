@@ -5,16 +5,32 @@ package arcslop.desktop
 
 import arcslop.archimedes.ArcKey
 import arcslop.archimedes.ArcModel
-import arcslop.archimedes.HardDisc
+import arcslop.archimedes.ArcSnapshot
 import arcslop.archimedes.FloppyDisc
+import arcslop.archimedes.HardDisc
+import arcslop.dap.DapServer
 import arcslop.debugger.DebuggerWindow
-import arcslop.devkit.Swis
 import arcslop.devkit.BuildError
+import arcslop.devkit.Swis
+import arcslop.host.EditorHost
+import arcslop.host.Emulator
+import arcslop.host.HardDiscFile
+import arcslop.host.Options
+import arcslop.host.ProgramDisc
+import arcslop.host.Roms
+import arcslop.host.StateFile
+import arcslop.host.debuggerLabels
+import arcslop.host.defaultDiscDirectory
+import arcslop.host.defaultProgramDirectory
+import arcslop.host.defaultStateDirectory
+import arcslop.host.resolveBreakpoints
 import java.awt.BorderLayout
+import java.awt.Desktop
 import java.awt.FileDialog
 import java.awt.Frame
 import java.awt.Toolkit
 import java.awt.datatransfer.DataFlavor
+import java.awt.desktop.QuitStrategy
 import java.awt.event.ActionEvent
 import java.awt.event.FocusAdapter
 import java.awt.event.FocusEvent
@@ -25,14 +41,14 @@ import java.awt.event.WindowAdapter
 import java.awt.event.WindowEvent
 import java.io.File
 import java.io.IOException
+import javax.swing.ButtonGroup
 import javax.swing.JCheckBoxMenuItem
 import javax.swing.JFrame
 import javax.swing.JMenu
 import javax.swing.JMenuBar
 import javax.swing.JMenuItem
-import javax.swing.JRadioButtonMenuItem
-import javax.swing.ButtonGroup
 import javax.swing.JOptionPane
+import javax.swing.JRadioButtonMenuItem
 import javax.swing.KeyStroke
 import javax.swing.SwingUtilities
 import javax.swing.Timer
@@ -56,6 +72,13 @@ class EmulatorWindow(private val roms: Roms, private val options: Options) {
     /** The hard disc, once a model that has one has needed it. */
     private var hardDisc: HardDisc? = null
     private var hardDiscLoaded = false
+    private val modelItems = HashMap<ArcModel, JRadioButtonMenuItem>()
+
+    /** Save the machine on quitting, to carry on from next time; off after Delete Resume State. */
+    private var saveOnQuit = true
+
+    /** Where Save State As and Load State last looked. */
+    private var stateDirectory: File? = null
     private val shortcut = Toolkit.getDefaultToolkit().menuShortcutKeyMaskEx
     private val isMac = System.getProperty("os.name").lowercase().startsWith("mac")
     private val debuggerWindowLazy = lazy {
@@ -119,8 +142,11 @@ class EmulatorWindow(private val roms: Roms, private val options: Options) {
     private fun machineMaker(model: ArcModel, ramSize: Int?) = { cmos: ByteArray? -> roms.newMachine(model, ramSize, cmos) }
 
     /** The hard disc for [model], loaded from its file the first time a model needs it. */
-    private fun hardDiscFor(model: ArcModel): HardDisc? {
-        if (!options.copy(model = model).hasHardDisc) return null
+    private fun hardDiscFor(model: ArcModel): HardDisc? =
+        if (options.copy(model = model).hasHardDisc) loadedHardDisc() else null
+
+    /** The hard disc from its file, loaded the first time it is needed. */
+    private fun loadedHardDisc(): HardDisc? {
         if (!hardDiscLoaded) {
             hardDiscLoaded = true
             hardDisc = options.hardDiscFile?.let { file ->
@@ -145,6 +171,10 @@ class EmulatorWindow(private val roms: Roms, private val options: Options) {
     }
 
     fun show() {
+        // Quitting from the menu bar or the Dock closes the window, so the discs and the state are saved.
+        if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.APP_QUIT_STRATEGY)) {
+            Desktop.getDesktop().setQuitStrategy(QuitStrategy.CLOSE_ALL_WINDOWS)
+        }
         AppIcon.install(frame)
         frame.defaultCloseOperation = JFrame.DO_NOTHING_ON_CLOSE
         frame.jMenuBar = menus()
@@ -167,10 +197,38 @@ class EmulatorWindow(private val roms: Roms, private val options: Options) {
         frame.setLocationRelativeTo(null)
         frame.isVisible = true
         panel.requestFocusInWindow()
+        options.state?.let { loadState(it) }
+        if (options.resumes) resumeFrom(StateFile.resumeFile())
         emulator.start()
         updateTitle()
         // Repaint even when no frames come, such as while paused.
         Timer(200) { panel.repaint() }.start()
+        options.debugPort?.let { startDebugServer(it) }
+    }
+
+    /** Waits for an editor, and says where on standard output, which tells the editor that it can connect. */
+    private fun startDebugServer(port: Int) {
+        val host = EditorHost(
+            emulator,
+            started = { source, built ->
+                SwingUtilities.invokeLater {
+                    labels = debuggerLabels(built.labels)
+                    if (debuggerWindowLazy.isInitialized()) debuggerWindow.labels = labels
+                    discNames[0] = source.name
+                    writeProtectItems[0]?.isSelected = false
+                    updateTitle()
+                }
+            },
+            close = { SwingUtilities.invokeLater { quit() } },
+        )
+        try {
+            val server = DapServer(port, host)
+            server.start()
+            println("DAP server listening at: 127.0.0.1:${server.port}")
+        } catch (e: IOException) {
+            System.err.println("Couldn't listen on port $port: ${e.message}")
+            JOptionPane.showMessageDialog(frame, "Couldn't listen for an editor on port $port:\n${e.message}", TITLE, JOptionPane.ERROR_MESSAGE)
+        }
     }
 
     private fun key(e: KeyEvent, down: Boolean) {
@@ -195,10 +253,15 @@ class EmulatorWindow(private val roms: Roms, private val options: Options) {
         for (m in ArcModel.entries) {
             val modelItem = JRadioButtonMenuItem(m.title + if (m == ArcModel.DEFAULT) " (default)" else "", m == model)
             modelItem.addActionListener { changeModel(m) }
+            modelItems[m] = modelItem
             group.add(modelItem)
             models.add(modelItem)
         }
         machine.add(models)
+        machine.addSeparator()
+        machine.add(item("Save State As...") { saveStateAs() })
+        machine.add(item("Load State...") { chooseState() })
+        machine.add(item("Delete Resume State...") { deleteResumeState() })
         machine.addSeparator()
         captureItem.accelerator = KeyStroke.getKeyStroke(KeyEvent.VK_M, if (isMac) shortcut else shortcut or InputEvent.SHIFT_DOWN_MASK)
         captureItem.addActionListener { if (captureItem.isSelected) panel.captureMouse() else panel.releaseMouse() }
@@ -397,11 +460,171 @@ class EmulatorWindow(private val roms: Roms, private val options: Options) {
 
     private fun quit() {
         emulator.stop()
+        saveResumeState()
         frame.dispose()
         System.exit(0)
     }
 
+    /** The names of the discs, so a restored state shows them as they were. */
+    private fun stateNotes(): Map<String, String> = buildMap {
+        for (drive in 0..1) discNames[drive]?.let { put(discNote(drive), it) }
+    }
+
+    /** On quitting: saves the machine to carry on from next time. Its discs stay in their files. */
+    private fun saveResumeState() {
+        if (!saveOnQuit) return
+        val file = StateFile.resumeFile()
+        try {
+            StateFile.save(emulator.snapshotAfterStop(model, stateNotes(), embedDiscs = false), file)
+        } catch (e: Exception) {
+            System.err.println("Couldn't save the state to resume from in ${file.path}: ${e.message ?: e}")
+        }
+    }
+
+    /**
+     * At start: carries on from [file], if there is one and it fits the
+     * options. A state that can't be read is left, to be replaced on quitting.
+     */
+    private fun resumeFrom(file: File) {
+        if (!file.isFile) return
+        val snapshot = try {
+            StateFile.load(file)
+        } catch (e: IOException) {
+            System.err.println("Starting afresh: couldn't resume from ${file.path}: ${e.message ?: e}")
+            return
+        }
+        if (options.modelChosen && snapshot.model != options.model) return
+        if (options.ramSize != null && snapshot.ramSize != options.ramSize) return
+        // FileCore keeps the hard disc's free space map in RAM: only carry on with the disc it was saved with.
+        val hardDiscNote = snapshot.notes[Emulator.HARD_DISC_NOTE]
+        if (hardDiscNote != null && hardDiscNote != options.hardDiscFile?.absolutePath) return
+        restoreSnapshot(snapshot, file.name)
+    }
+
+    private fun saveStateAs() {
+        val dialog = FileDialog(frame as Frame, "Save State As", FileDialog.SAVE)
+        dialog.directory = (stateDirectory ?: defaultStateDirectory()).path
+        dialog.file = (discNames[0]?.takeIf { it != "blank" }?.substringBeforeLast('.') ?: "arcslop") + ".${StateFile.EXTENSION}"
+        dialog.isVisible = true
+        val name = dialog.file
+        panel.requestFocusInWindow()
+        if (name == null) return
+        stateDirectory = File(dialog.directory)
+        val file = File(dialog.directory, if (name.contains('.')) name else "$name.${StateFile.EXTENSION}")
+        // A named state keeps copies of its discs, so it can be loaded however the disc files change.
+        emulator.snapshot(model, stateNotes(), embedDiscs = true) { snapshot ->
+            SwingUtilities.invokeLater {
+                try {
+                    StateFile.save(snapshot, file)
+                } catch (e: IOException) {
+                    JOptionPane.showMessageDialog(frame, "Couldn't save ${file.name}:\n${e.message ?: e}", "Save State As", JOptionPane.ERROR_MESSAGE)
+                }
+            }
+        }
+    }
+
+    private fun chooseState() {
+        val dialog = FileDialog(frame as Frame, "Load State", FileDialog.LOAD)
+        dialog.directory = (stateDirectory ?: defaultStateDirectory()).path
+        dialog.isVisible = true
+        val name = dialog.file
+        panel.requestFocusInWindow()
+        if (name == null) return
+        stateDirectory = File(dialog.directory)
+        loadState(File(dialog.directory, name))
+    }
+
+    private fun loadState(file: File) {
+        val snapshot = try {
+            StateFile.load(file)
+        } catch (e: IOException) {
+            JOptionPane.showMessageDialog(frame, "Couldn't load ${file.name}:\n${e.message ?: e}", "Load State", JOptionPane.ERROR_MESSAGE)
+            return
+        }
+        restoreSnapshot(snapshot, file.name)
+    }
+
+    /**
+     * Swaps the running machine and its discs for [snapshot]'s, from the file
+     * called [name]. A hard disc in the snapshot replaces the one in its file,
+     * after asking: RISC OS keeps the disc's free space map in RAM, so the
+     * machine can only carry on with the disc as it was.
+     */
+    private fun restoreSnapshot(snapshot: ArcSnapshot, name: String) {
+        val hardDisc = when {
+            snapshot.hardDisc != null -> {
+                val file = options.hardDiscFile
+                val answer = JOptionPane.showConfirmDialog(
+                    frame,
+                    "$name has its own copy of the hard disc, which the machine needs to carry on.\n" +
+                        "Loading it replaces the hard disc" + (file?.let { " in ${it.path}" } ?: "") + ".",
+                    "Load State",
+                    JOptionPane.OK_CANCEL_OPTION,
+                    JOptionPane.WARNING_MESSAGE,
+                )
+                panel.requestFocusInWindow()
+                if (answer != JOptionPane.OK_OPTION) return
+                snapshot.hardDisc
+            }
+            snapshot.notes.containsKey(Emulator.HARD_DISC_NOTE) -> loadedHardDisc()
+            else -> null
+        }
+        val ram = snapshot.ramSize.takeIf { it != snapshot.model.ramSize }
+        emulator.restore(snapshot, machineMaker(snapshot.model, ram), hardDisc) { missing, error ->
+            SwingUtilities.invokeLater {
+                if (error != null) {
+                    JOptionPane.showMessageDialog(frame, "Couldn't carry on from $name:\n${error.message ?: error}", "Load State", JOptionPane.ERROR_MESSAGE)
+                    return@invokeLater
+                }
+                emulator.releaseAll()
+                model = snapshot.model
+                ramSize = ram
+                if (snapshot.hardDisc != null) {
+                    this.hardDisc = snapshot.hardDisc
+                    hardDiscLoaded = true
+                }
+                modelItems[model]?.isSelected = true
+                val notes = snapshot.notes
+                for (drive in 0..1) {
+                    val inDrive = snapshot.floppies[drive] != null ||
+                        notes.containsKey("disc$drive.file") && notes["disc$drive.file"] !in missing
+                    discNames[drive] = if (inDrive) notes[discNote(drive)] ?: "disc" else null
+                    writeProtectItems[drive]?.isSelected = inDrive &&
+                        (snapshot.floppies[drive]?.writeProtected ?: (notes["disc$drive.protected"] == "true"))
+                }
+                updateTitle()
+                if (missing.isNotEmpty()) {
+                    JOptionPane.showMessageDialog(
+                        frame,
+                        "These discs couldn't be read, so their drives are empty:\n" + missing.joinToString("\n"),
+                        "Load State",
+                        JOptionPane.WARNING_MESSAGE,
+                    )
+                }
+            }
+        }
+    }
+
+    private fun deleteResumeState() {
+        val answer = JOptionPane.showConfirmDialog(
+            frame,
+            "Arcslop saves the machine when you quit, and carries on from there next time.\n" +
+                "Delete that saved state? Nothing will be saved when you quit this time,\n" +
+                "so Arcslop starts afresh next time. States saved with Save State As stay.",
+            "Delete Resume State",
+            JOptionPane.OK_CANCEL_OPTION,
+        )
+        panel.requestFocusInWindow()
+        if (answer != JOptionPane.OK_OPTION) return
+        saveOnQuit = false
+        val file = StateFile.resumeFile()
+        if (file.exists() && !file.delete()) {
+            JOptionPane.showMessageDialog(frame, "Couldn't delete ${file.path}.", "Delete Resume State", JOptionPane.ERROR_MESSAGE)
+        }
+    }
+
     companion object {
         const val TITLE = "Arcslop"
+        private fun discNote(drive: Int) = "disc$drive.name"
     }
 }

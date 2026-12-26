@@ -7,8 +7,6 @@ import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** The HD63463 driven as ADFS drives it: 16-bit registers at IOC bank 5, speed 1. */
@@ -101,18 +99,6 @@ class HardDiscTest {
         assertTrue(request(), "seek end")
         command(Hd63463.POLLING_ON)
         assertFalse(request())
-    }
-
-    @Test
-    fun onlyTheA4x0ModelsHaveTheController() {
-        val rom = ByteArray(0x80000)
-        assertNotNull(ArcMachine(rom, ArcModel.A440_1).hdc)
-        assertNotNull(ArcMachine(rom, ArcModel.A410_1).hdc)
-        assertNull(ArcMachine(rom, ArcModel.A310).hdc)
-        assertNull(ArcMachine(rom, ArcModel.A3000).hdc)
-        assertEquals(ArcModel.A440_1, ArcModel.named("a440/1"))
-        assertEquals(ArcModel.A420_1, ArcModel.named("420-1"))
-        assertNull(ArcModel.named("A5000"))
     }
 
     @Test

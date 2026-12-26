@@ -3,6 +3,9 @@
 
 package arcslop.archimedes
 
+import arcslop.cpu.StateReader
+import arcslop.cpu.StateWriter
+
 /**
  * The PCF8583 clock and 256-byte RAM on IOC's I2C lines (control bits 0 and
  * 1). Bytes 0-15 are the clock: control, hundredths, seconds, minutes, hours,
@@ -38,6 +41,35 @@ class Pcf8583(contents: ByteArray? = null) {
 
     init {
         contents?.copyInto(data, 0, 0, minOf(256, contents.size))
+    }
+
+    /** The RAM and the bus's state. The time comes from the host. */
+    internal fun save(out: StateWriter) {
+        out.bytes(data)
+        out.int(state.ordinal)
+        out.boolean(scl)
+        out.boolean(sdaIn)
+        out.boolean(sdaOut)
+        out.int(bits)
+        out.int(shift)
+        out.int(pointer)
+    }
+
+    /** Puts back what [save] wrote; RAM that differs from what is here counts as a change. */
+    internal fun restore(input: StateReader) {
+        val saved = input.bytes()
+        require(saved.size == data.size) { "The save state is damaged" }
+        if (!saved.contentEquals(data)) {
+            saved.copyInto(data)
+            changes++
+        }
+        state = State.entries[input.int(State.entries.indices)]
+        scl = input.boolean()
+        sdaIn = input.boolean()
+        sdaOut = input.boolean()
+        bits = input.int()
+        shift = input.int()
+        pointer = input.int(0..0xFF)
     }
 
     /** SDA as the device drives it: low while acknowledging or sending a 0. */
