@@ -1,5 +1,4 @@
 #!/bin/sh
-# SPDX-FileCopyrightText: 2026 The Beebslop contributors
 # SPDX-License-Identifier: BSD-3-Clause
 #
 # Build (if needed) and run the Beebslop desktop emulator.
@@ -31,6 +30,6 @@ if ! "$JAVA" -version >/dev/null 2>&1; then
     exit 1
 fi
 
-./gradlew -q :desktop:fatJar
+../gradlew -q :desktop:fatJar
 
 exec "$JAVA" -Dapple.awt.application.name=Beebslop -jar desktop/build/libs/beebslop.jar "$@"

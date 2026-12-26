@@ -21,7 +21,7 @@ Run one on the emulator, which builds it, loads it and runs it:
 Or build every source here into `programs/build/NAME.uef`:
 
 ```sh
-./gradlew :host:buildPrograms
+../gradlew :host:buildPrograms
 ```
 
 ## BASIC: `.bas`
@@ -82,7 +82,7 @@ run it yourself, for example to put several programs on one tape, such as a
 BASIC loader and the machine code it loads:
 
 ```sh
-./gradlew :host:devkit --args="-o build/game.uef programs/loader.bas programs/game.asm"
+../gradlew :host:devkit --args="-o build/game.uef programs/loader.bas programs/game.asm"
 ```
 
 ```

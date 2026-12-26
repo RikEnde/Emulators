@@ -41,9 +41,3 @@ path = ["docs/images/oregon-trail.png"]
 precedence = "override"
 SPDX-FileCopyrightText = "MECC"
 SPDX-License-Identifier = "LicenseRef-Third-Party"
-
-[[annotations]]
-path = ["gradlew", "gradlew.bat", "gradle/wrapper/**"]
-precedence = "override"
-SPDX-FileCopyrightText = "2015-2021 the original authors (Gradle)"
-SPDX-License-Identifier = "Apache-2.0"

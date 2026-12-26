@@ -1,0 +1,6 @@
+Each folder has its own LICENSE and NOTICE for the code in it. This file covers
+the top folder only.
+
+Gradle wrapper (gradlew, gradlew.bat, gradle/wrapper/):
+Copyright 2015-2021 the original authors. Apache License, Version 2.0. See
+LICENSES/Apache-2.0.txt.

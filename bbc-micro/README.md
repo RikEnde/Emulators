@@ -307,7 +307,7 @@ To make UEF tapes to keep, or to load on another emulator or a real BBC Micro
 through its cassette port, build them with the `devkit` command:
 
 ```sh
-./gradlew :host:buildPrograms        # programs/NAME.bas or .asm -> programs/build/NAME.uef
+../gradlew :host:buildPrograms       # programs/NAME.bas or .asm -> programs/build/NAME.uef
 ```
 
 [`programs/README.md`](programs/README.md) describes the BASIC and assembler
@@ -367,8 +367,8 @@ loaded, and the machine starts fresh.
 ### Standalone app
 
 ```sh
-./gradlew :desktop:packageApp    # desktop/build/jpackage/app-image/Beebslop.app
-./gradlew :desktop:packageDmg    # desktop/build/jpackage/dmg/Beebslop-1.0.0.dmg
+../gradlew :desktop:packageApp   # desktop/build/jpackage/app-image/Beebslop.app
+../gradlew :desktop:packageDmg   # desktop/build/jpackage/dmg/Beebslop-1.0.0.dmg
 ```
 
 These build an app that needs neither Gradle nor Java: jpackage bundles a
@@ -397,12 +397,12 @@ declare only a JVM target, for files, threads and `javax.sound`.
 
 ## Build and test
 
-Use a JDK 17 or newer. The Gradle wrapper pins Gradle 9.7.0 and verifies its
-archive checksum; Kotlin is pinned to 2.4.21.
+Use a JDK 17 or newer. The Gradle wrapper in the folder above pins Gradle 9.7.0
+and verifies its archive checksum; Kotlin is pinned to 2.4.21.
 
 ```sh
-./gradlew jvmTest                                # the emulator
-(cd ../common && ./gradlew jvmTest)              # the shared modules
+../gradlew jvmTest                               # the emulator
+(cd ../common && ../gradlew jvmTest)             # the shared modules
 ```
 
 Tests use checked-in fixtures, ROMs, tapes and discs; they download nothing.

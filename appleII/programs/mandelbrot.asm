@@ -1,4 +1,3 @@
-; SPDX-FileCopyrightText: 2026 The AppleIIslop contributors
 ; SPDX-License-Identifier: BSD-3-Clause
 ;
 ; Mandelbrot: the sibling examples' 4.12 fixed-point calculation, 32 iterations,

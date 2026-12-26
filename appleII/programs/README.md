@@ -32,9 +32,9 @@ add an explicit `.gitignore` exception for other sources you want to share.
 ./run.sh --run programs/hcolors.asm
 ./run.sh --run programs/greeting.asm --break 6000
 ./run.sh --run programs/mandelbrot.asm
-./gradlew :devkit:buildPrograms
-./gradlew :devkit:run --args="--symbols -o build/game.dsk programs/greeting.asm"
-./gradlew :devkit:run --args="-o build/multi.dsk programs/hello.bas programs/greeting.asm"
+../gradlew :devkit:buildPrograms
+../gradlew :devkit:run --args="--symbols -o build/game.dsk programs/greeting.asm"
+../gradlew :devkit:run --args="-o build/multi.dsk programs/hello.bas programs/greeting.asm"
 ```
 
 The `devkit` command accepts `-o FILE`, `--name NAME`, `--exec LABEL_OR_HEX`,

@@ -1,4 +1,3 @@
-// SPDX-FileCopyrightText: 2026 The AppleIIslop contributors
 // SPDX-License-Identifier: BSD-3-Clause
 
 package appleiislop.devkit

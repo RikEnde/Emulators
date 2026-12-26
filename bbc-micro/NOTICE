@@ -115,7 +115,3 @@ SAA5050; see LICENSES/LicenseRef-CDPA-s55.txt.
 ------------------------------------------------------------------------------
 Tom Seddon's b2 (https://github.com/tom-seddon/b2, GPL-3.0) was consulted for
 facts about the B+ and Master hardware; no code was copied from it.
-
-------------------------------------------------------------------------------
-Gradle wrapper (gradlew, gradlew.bat, gradle/wrapper/):
-Copyright 2015-2021 the original authors. Apache License, Version 2.0.

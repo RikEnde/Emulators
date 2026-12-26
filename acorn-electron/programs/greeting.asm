@@ -1,4 +1,3 @@
-\ SPDX-FileCopyrightText: 2026 The Elkslop contributors
 \ SPDX-License-Identifier: BSD-3-Clause
 
 \ Prints a line through the OS, then returns to BASIC. The syntax is BBC

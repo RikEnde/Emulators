@@ -1,4 +1,3 @@
-; SPDX-FileCopyrightText: 2026 The C64slop contributors
 ; SPDX-License-Identifier: BSD-3-Clause
 
 ; The Mandelbrot set in all 16 of the C64's colours, in multicolour bitmap

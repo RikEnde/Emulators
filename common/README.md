@@ -20,7 +20,7 @@ the Acorns, `slop:devkit`. Gradle builds those from the source here, so a change
 shows up in the next build of each emulator, with nothing to publish.
 
 ```sh
-./gradlew jvmTest
+../gradlew jvmTest
 ```
 
 The `devkit` tests read the BASIC II ROM in `../acorn-electron/roms`.

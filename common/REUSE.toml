@@ -15,12 +15,6 @@ SPDX-FileCopyrightText = ["2026 The Elkslop contributors", "2026 The Beebslop co
 SPDX-License-Identifier = "BSD-3-Clause"
 
 [[annotations]]
-path = ["gradlew", "gradlew.bat", "gradle/wrapper/**"]
-precedence = "override"
-SPDX-FileCopyrightText = "2015-2021 the original authors (Gradle)"
-SPDX-License-Identifier = "Apache-2.0"
-
-[[annotations]]
 path = [
     "cpu/6502/src/jvmTest/resources/reference/6502-vectors.jsonl.gz",
     "cpu/6502/src/jvmTest/resources/reference/single-step-LICENSE.txt",

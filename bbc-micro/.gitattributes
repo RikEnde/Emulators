@@ -1,5 +1,2 @@
-# Line endings: Unix scripts LF, Windows batch files CRLF, jars and tapes untouched.
-gradlew  text eol=lf
-*.bat    text eol=crlf
-*.jar    binary
+# Tapes: never convert line endings.
 *.uef    binary

@@ -1,4 +1,3 @@
-; SPDX-FileCopyrightText: 2026 The AppleIIslop contributors
 ; SPDX-License-Identifier: BSD-3-Clause
 ;
 ; The eight HCOLOR values of Apple II hi-res graphics, as bars, and filled
