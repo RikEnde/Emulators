@@ -1,0 +1,9 @@
+// SPDX-FileCopyrightText: 2026 The Elkslop contributors
+// SPDX-FileCopyrightText: 2026 The Beebslop contributors
+// SPDX-License-Identifier: BSD-3-Clause
+
+// Opens everything as one project in an IDE. Each folder is also a build of its own.
+rootProject.name = "emulators"
+includeBuild("common")
+includeBuild("elkslop")
+includeBuild("beebslop")
