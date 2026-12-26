@@ -11,8 +11,8 @@ import appleiislop.apple2.KeyboardText
 import appleiislop.apple2.Tape
 import appleiislop.apple2.Typist
 import appleiislop.apple2.Video
-import appleiislop.debugger.DebugSession
-import appleiislop.debugger.DebugTarget
+import slop.debugger.DebugSession
+import slop.debugger.DebugTarget
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.ConcurrentLinkedQueue

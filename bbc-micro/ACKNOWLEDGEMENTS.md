@@ -1,7 +1,7 @@
 # Acknowledgements
 
-Beebslop exists because many people spent years working out how the BBC Micro
-behaves, and wrote it down. This is a record of the work it relies on. It will
+This emulator exists because many people spent years working out how the BBC
+Micro behaves, and wrote it down. This is a record of the work it relies on. It will
 grow as the emulator does.
 
 ## The machine
@@ -88,8 +88,8 @@ the ROM credits Sophie Wilson under her former name.
 
 ## 6502 tests and references
 
-The CPU comes from [Elkslop](https://github.com/RikEnde/elkslop), and with it
-the work it was checked against:
+The CPU comes from the [Electron emulator](../acorn-electron/README.md), and with
+it the work it was checked against:
 
 - **Thomas Harte and contributors**:
   [SingleStepTests 65x02](https://github.com/SingleStepTests/65x02) (MIT), whose
@@ -118,7 +118,7 @@ Licenses and pinned versions for the test fixtures are in
   devices run at 1 MHz.
 - **J.G. Harston**: the BBC BASIC II source reconstruction at
   [mdfs.net](https://mdfs.net/Software/BBCBasic/BBC/). The devkit's BASIC
-  tokeniser, from Elkslop, follows its rules; its keyword table is checked
+  tokeniser, from the Electron emulator, follows its rules; its keyword table is checked
   against the BASIC ROM itself.
 - The Acorn community, especially the [StarDot forums](https://stardot.org.uk)
   and [BeebWiki](https://beebwiki.mdfs.net/), where much of this knowledge is

@@ -1,7 +1,8 @@
-Common modules of Elkslop, Beebslop and C64slop
+Common modules of Elkslop, Beebslop, C64slop and AppleIIslop
 Copyright 2026 The Elkslop contributors
 Copyright 2026 The Beebslop contributors
 Copyright 2026 The C64slop contributors
+Copyright 2026 The AppleIIslop contributors
 
 Licensed under the BSD 3-Clause License (see LICENSE). Files listed in
 REUSE.toml as third-party keep their own licenses; see LICENSES/.

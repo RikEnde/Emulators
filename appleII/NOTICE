@@ -4,22 +4,23 @@ Reuses and adapts Beebslop, Copyright 2026 The Beebslop contributors,
 and code inherited from Elkslop, Copyright 2026 The Elkslop contributors,
 under the BSD 3-Clause License (LICENSE).
 
-The CPU, disassembler, debugger session, save-state format and Debug Adapter
-Protocol server are reused from Beebslop/Elkslop. The host module (emulation
+The CPU, disassembler, debugger and Debug Adapter Protocol server are in
+../common, which has a NOTICE of its own. The host module (emulation
 thread, audio, frame publication, media persistence, save states, CLI) and the
-desktop menus, icon encoders and packaging are adapted from those projects. Speaker resampling and the queued typist
-also follow their implementations.
-
-Independent CPU fixtures keep their original licences: the SingleStepTests
-vectors (MIT), Klaus Dormann's 6502 functional and 65C02 extended opcodes
-tests (GPL-3.0-or-later) and Bruce Clark's decimal mode test (public domain).
-They are test inputs only, not part of the emulator or its jar; see
-cpu/src/jvmTest/resources/reference/README.md and LICENSES/.
+desktop menus, icon encoders and packaging are adapted from those projects.
+Speaker resampling and the queued typist also follow their implementations.
+The devkit's assembler and expression reader are adapted from C64slop,
+Copyright 2026 The C64slop contributors, under the same licence.
 
 Apple ROMs and disk operating systems are third-party binary inputs, outside
-the BSD licence. Their presence does not grant redistribution rights.
+the BSD licence. Their presence does not grant redistribution rights. See
+LICENSES/LicenseRef-Third-Party.txt.
 
 The application icon (desktop/.../AppIcon.kt) is a pixel-art drawing of the
 six-colour Apple logo, a trademark of Apple Inc. It is used to identify the
 machine being emulated, and the BSD licence grants no rights in it. AppleIIslop
 is not affiliated with or endorsed by Apple.
+
+------------------------------------------------------------------------------
+Gradle wrapper (gradlew, gradlew.bat, gradle/wrapper/):
+Copyright 2015-2021 the original authors. Apache License, Version 2.0.

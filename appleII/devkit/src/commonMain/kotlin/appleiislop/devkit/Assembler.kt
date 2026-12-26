@@ -3,21 +3,21 @@
 
 package appleiislop.devkit
 
-import appleiislop.cpu.AddressingMode
-import appleiislop.cpu.AddressingMode.ABSOLUTE
-import appleiislop.cpu.AddressingMode.ABSOLUTE_X
-import appleiislop.cpu.AddressingMode.ABSOLUTE_Y
-import appleiislop.cpu.AddressingMode.ACCUMULATOR
-import appleiislop.cpu.AddressingMode.IMMEDIATE
-import appleiislop.cpu.AddressingMode.IMPLIED
-import appleiislop.cpu.AddressingMode.INDEXED_INDIRECT
-import appleiislop.cpu.AddressingMode.INDIRECT
-import appleiislop.cpu.AddressingMode.INDIRECT_INDEXED
-import appleiislop.cpu.AddressingMode.RELATIVE
-import appleiislop.cpu.AddressingMode.ZERO_PAGE
-import appleiislop.cpu.AddressingMode.ZERO_PAGE_X
-import appleiislop.cpu.AddressingMode.ZERO_PAGE_Y
-import appleiislop.cpu.Opcodes
+import slop.cpu.AddressingMode
+import slop.cpu.AddressingMode.ABSOLUTE
+import slop.cpu.AddressingMode.ABSOLUTE_X
+import slop.cpu.AddressingMode.ABSOLUTE_Y
+import slop.cpu.AddressingMode.ACCUMULATOR
+import slop.cpu.AddressingMode.IMMEDIATE
+import slop.cpu.AddressingMode.IMPLIED
+import slop.cpu.AddressingMode.INDEXED_INDIRECT
+import slop.cpu.AddressingMode.INDIRECT
+import slop.cpu.AddressingMode.INDIRECT_INDEXED
+import slop.cpu.AddressingMode.RELATIVE
+import slop.cpu.AddressingMode.ZERO_PAGE
+import slop.cpu.AddressingMode.ZERO_PAGE_X
+import slop.cpu.AddressingMode.ZERO_PAGE_Y
+import slop.cpu.Opcodes
 
 /** One instruction of an [Assembly]: its [address] and [size] in bytes, and the source [line] (from 1) it is on. */
 data class AssembledLine(val address: Int, val size: Int, val line: Int)

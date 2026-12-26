@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 The AppleIIslop contributors
 // SPDX-License-Identifier: BSD-3-Clause
 plugins {
     kotlin("multiplatform")
@@ -14,7 +15,7 @@ kotlin {
     }
 
     sourceSets {
-        commonMain.dependencies { implementation(project(":cpu")) }
+        commonMain.dependencies { implementation("slop:cpu") }
         commonTest.dependencies {
             implementation(kotlin("test"))
         }

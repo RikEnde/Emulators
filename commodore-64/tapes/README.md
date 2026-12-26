@@ -1,6 +1,6 @@
 # Tapes
 
-Cassette images that ship with C64slop, as TAP files. **Tape > Insert Tape...**
+Cassette images that ship with the emulator, as TAP files. **Tape > Insert Tape...**
 opens here.
 
 ## trex64.tap: T-Rex 64
@@ -32,7 +32,7 @@ you: choose **Tape > Play** when the prompt appears.
 The game came as `rex.prg` in `trex.zip` from the
 [1.0.2 release](https://github.com/maciejmalecki/trex64/releases/tag/1.0.2)
 (SHA-1 of `rex.prg`: `65a43fefb3868b27da4e55f7bce28eaca73b6430`). The release
-has no tape image, so C64slop made one the way a C64 owner would have: it put
+has no tape image, so the emulator made one the way a C64 owner would have: it put
 the program in memory, typed `SAVE "T-REX 64"` and recorded the KERNAL's output
 on a blank tape. A fresh machine then loaded it back from the TAP file, byte for
 byte. The game supports tape: it is a single file.

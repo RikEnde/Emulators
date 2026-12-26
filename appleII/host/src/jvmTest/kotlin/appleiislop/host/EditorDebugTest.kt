@@ -5,7 +5,7 @@ package appleiislop.host
 
 import appleiislop.apple2.Apple2Model
 import appleiislop.apple2.Video
-import appleiislop.dap.DapServer
+import slop.dap.DapServer
 import java.io.DataInputStream
 import java.io.File
 import java.net.Socket

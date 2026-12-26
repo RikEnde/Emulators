@@ -3,8 +3,8 @@
 
 package appleiislop.apple2
 
-import appleiislop.cpu.StateReader
-import appleiislop.cpu.StateWriter
+import slop.cpu.StateReader
+import slop.cpu.StateWriter
 
 /**
  * The Disk II interface card and its two drives.

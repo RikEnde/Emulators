@@ -10,8 +10,9 @@ import slop.cpu.Operation.*
 
 /**
  * Portable NMOS 6502, executing one whole instruction (or interrupt) at a time.
- * With [cmos], it is a 65C12 instead, the Master 128's CMOS CPU: the opcodes
- * in [InstructionSet.cmos], valid N and Z flags and an extra cycle in decimal
+ * With [cmos], it is a 65C12 instead, the Master 128's CMOS CPU, which runs
+ * the same instructions as the enhanced Apple IIe's 65C02: the opcodes in
+ * [InstructionSet.cmos], valid N and Z flags and an extra cycle in decimal
  * mode, D cleared by interrupts, no page-wrap bug in `JMP (abs)`, and dummy
  * reads in place of the NMOS dummy writes and wrong-page reads.
  *

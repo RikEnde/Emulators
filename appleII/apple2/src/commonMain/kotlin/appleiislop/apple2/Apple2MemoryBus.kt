@@ -3,7 +3,7 @@
 
 package appleiislop.apple2
 
-import appleiislop.cpu.MemoryBus
+import slop.cpu.MemoryBus
 
 /**
  * Apple II address decoding (*Apple II Reference Manual*, chapter 4):

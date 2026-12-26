@@ -3,8 +3,8 @@
 
 package appleiislop.apple2
 
-import appleiislop.cpu.StateReader
-import appleiislop.cpu.StateWriter
+import slop.cpu.StateReader
+import slop.cpu.StateWriter
 
 /**
  * The video generator. It free-runs: 262 lines of 65 CPU cycles, of which 192

@@ -3,8 +3,8 @@
 
 package appleiislop.apple2
 
-import appleiislop.cpu.StateReader
-import appleiislop.cpu.StateWriter
+import slop.cpu.StateReader
+import slop.cpu.StateWriter
 
 /**
  * The Language Card in slot 0: 16 KiB of RAM that can take the place of the

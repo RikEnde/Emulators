@@ -15,7 +15,7 @@ gzipped. Both were made with MakeUEF 0.3b, according to the origin chunk.
 
 The same folder has the BBC Master's Welcome tape, in two sides
 (`Welcome-BBCMaster-Side1_BM.uef` and `-Side2_BM.uef`). It isn't included, because
-Beebslop emulates the Model B.
+the tapes here are for the Model B.
 
 ## Playing them
 
@@ -50,8 +50,9 @@ tape.
 ## The German Welcome cassette
 
 This is not a translation of the English tape. Its line-up follows the
-Electron's German *Einführungskassette* (in [Elkslop](https://github.com/RikEnde/elkslop)'s
-`tapes/`), in nearly the same order. Some names differ: SKETCH for MALER,
+Electron's German *Einführungskassette* (in the Electron emulator's
+[`tapes/`](../../acorn-electron/tapes/README.md)), in nearly the
+same order. Some names differ: SKETCH for MALER,
 BOTSCHAFT for HINWEIS, MARSLAND for LANDUNG, ADIEU for BISBALD. The BBC tape also
 has an INTRO. INSEL, ISLESKR and PLASKR are the same size on both tapes, and the
 rest differ. We haven't compared the programs themselves.
@@ -88,6 +89,6 @@ compares RAM with the file on the tape. No test covers the later programs.
 
 ## Copyright
 
-These images are © Acorn Computers Ltd. They aren't covered by Beebslop's BSD
-licence, and no licence for them has been granted to this project; see
+These images are © Acorn Computers Ltd. They aren't covered by the emulator's
+BSD licence, and no licence for them has been granted to this project; see
 [LicenseRef-Acorn-ROM.txt](../LICENSES/LicenseRef-Acorn-ROM.txt).

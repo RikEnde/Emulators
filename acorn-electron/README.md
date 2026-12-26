@@ -1,4 +1,4 @@
-# Elkslop
+# Acorn Electron emulator
 
 An Acorn Electron emulator being built in Kotlin, with tools to write programs
 for it on the host. It has three modules:
@@ -99,7 +99,7 @@ Options:
 ROM or the OS), reading it without side effects. Run a program first with
 `--type`, and raise `--frames` for one that loads from tape. Addresses take an
 optional `$`, `&` or `0x`. The listing uses `$` hex, marks undocumented opcodes
-with `*`, and follows the format of C64slop's disassembler:
+with `*`, and follows the format of the Commodore 64 emulator's:
 
 ```sh
 ./run.sh --disassemble FFE3-FFF9
@@ -204,33 +204,34 @@ To set up IntelliJ, once:
 
 1. Install the LSP4IJ plugin (0.31 or later).
 2. In Settings | Build, Execution, Deployment | Debugger | Debug Adapter
-   Protocol, add a debug adapter named `Elkslop`. On its Server tab:
+   Protocol, add a debug adapter named `Electron`. On its Server tab:
    - Command: `./run.sh --debug-port 0` (0 picks any free port)
    - Log pattern before proceeding:
      `DAP server listening at: ${address}:${port}`
 3. On its Mappings tab, add the file name pattern `*.asm`, with language id
    `6502`. Without it, IntelliJ doesn't allow breakpoints in the source.
 4. Add a run configuration of the type Debug Adapter Protocol that uses the
-   `Elkslop` adapter. On its Configuration tab:
+   `Electron` adapter. On its Configuration tab:
    - Working directory: the root of this project
    - File: the source to debug, such as `programs/greeting.asm`
    - Debug Mode: Launch
    - DAP parameters: `{"type": "elkslop", "request": "launch", "program": "${file}"}`
 
 Then click in the gutter of the source to set a breakpoint, and debug that
-configuration. It starts Elkslop, builds the source, and loads and runs it from
-tape. IntelliJ's Console shows Elkslop's own messages; what the program prints
-is on the Electron's screen.
+configuration. It starts the emulator, builds the source, and loads and runs it
+from tape. IntelliJ's Console shows the emulator's own messages; what the program
+prints is on the Electron's screen.
 
 Other editors can start `./run.sh --debug-port 4711`, wait for the
 `DAP server listening` line, connect to that port and send a `launch`
 request with the source as `program`, and `"stopOnEntry": true` to stop at its
-first instruction. Elkslop doesn't resume or save its state in such a session.
+first instruction. The emulator doesn't resume or save its state in such a
+session.
 
 There is no VS Code support yet. VS Code speaks the protocol, but it only
 debugs with debugger types that an installed extension provides, and has no
-built-in way to set up another server by hand, as LSP4IJ has. Elkslop would need
-a small extension that names the debugger, starts or connects to it, and allows
+built-in way to set up another server by hand, as LSP4IJ has. The emulator would
+need a small extension that names the debugger, starts or connects to it, and allows
 breakpoints in `.asm` files. It would be kept outside this repository, which
 has no editor-specific files.
 
@@ -288,8 +289,8 @@ never busy.
 
 ### Save states
 
-Elkslop saves the machine when you quit and carries on from there the next time
-it starts: the program in memory, the screen mode, the tape in the recorder and
+The emulator saves the machine when you quit and carries on from there the next
+time it starts: the program in memory, the screen mode, the tape in the recorder and
 how far it has wound, the discs and the cartridges. A disc inserted from a file
 stays in that file and is read from it again, so changes made to it in the
 meantime aren't lost. **Machine > Delete Resume State...** deletes that state;
@@ -395,8 +396,8 @@ hosts. Native Kotlin libraries can be built with `:cpu:assemble` in
 ## Shared modules
 
 The CPU, the debugger window, the editor debugging server and the devkit are
-shared with Beebslop. They are in `../common`, and [its README](../common/README.md)
-describes them.
+shared with the BBC Micro emulator. They are in `../common`, and
+[its README](../common/README.md) describes them.
 
 ## Electron machine
 
@@ -534,8 +535,8 @@ save states write and read back and which options start afresh.
 
 ## License
 
-Elkslop is licensed under the [BSD 3-Clause License](LICENSE). Third-party files
-keep their own licenses, such as the Gradle wrapper (Apache-2.0). The ULA follows MAME's BSD-3-Clause Electron
+The emulator is licensed under the [BSD 3-Clause License](LICENSE). Third-party
+files keep their own licenses, such as the Gradle wrapper (Apache-2.0). The ULA follows MAME's BSD-3-Clause Electron
 driver, credited in [NOTICE](NOTICE). Source files carry SPDX headers, and
 [REUSE.toml](REUSE.toml) covers files that can't. The ROM images in `roms/`, the
 cassette images in `tapes/` and the disc image in `discs/` are © Acorn (and
@@ -546,7 +547,7 @@ ROM source reconstructions are not distributed.
 ## Acknowledgements
 
 See [ACKNOWLEDGEMENTS.md](ACKNOWLEDGEMENTS.md) for the people and projects
-Elkslop relies on, including the Electron's own hidden ROM credits.
+the emulator relies on, including the Electron's own hidden ROM credits.
 
 ## ROM sources
 
@@ -573,7 +574,7 @@ they relate to our ROMs.
 included in the repository so the emulator works straight after cloning. The
 ROM tests use them, and the `host` build puts them in its jar, and so in the app. They
 are not packaged into the `cpu` or `electron` libraries. They are © Acorn and
-not covered by Elkslop's licence (see [License](#license)).
+not covered by the emulator's licence (see [License](#license)).
 
 - `os.rom` is a direct dump of the OS 1.00 chip, from
   [tom-seddon/electron_os_disassembly](https://github.com/tom-seddon/electron_os_disassembly)
@@ -595,7 +596,7 @@ those addresses, so it behaves the same with either. See [docs/rom-sources/READM
 [`tapes/`](tapes/README.md) holds the Introductory Cassette that came with the
 Electron, in English and German, and Acornsoft's Peeko-Computer, as UEF images
 from [The Stairway to Hell](https://www.stairwaytohell.com/electron/other.html).
-They are © Acorn and Acornsoft and not covered by Elkslop's licence.
+They are © Acorn and Acornsoft and not covered by the emulator's licence.
 [tapes/README.md](tapes/README.md) lists what's on each one and where it came from.
 
 To play one, choose **Tape > Insert Tape...** or start with a tape already in:

@@ -1,9 +1,9 @@
-# Beebslop
+# BBC Micro emulator
 
 An emulator of the Acorn BBC Microcomputer, in Kotlin Multiplatform: the
 Model A, Model B, B+64, B+128 and Master 128. By default it is a Model B with
-Acorn's disc interface. It is built the same way as its sibling
-[Elkslop](../acorn-electron/README.md), an Acorn Electron emulator: a
+Acorn's disc interface. It is built the same way as its sibling,
+the [Acorn Electron emulator](../acorn-electron/README.md): a
 platform-free emulation core, a Swing desktop front end, and headless tests that
 run the real ROMs. It has three modules:
 
@@ -112,7 +112,7 @@ Tube on any model.
 ROM or the OS), reading it without side effects. Run a program first with
 `--type` or `--boot`, and raise `--frames` for one that loads from tape. Addresses
 take an optional `$`, `&` or `0x`. The listing uses `$` hex, marks undocumented
-opcodes with `*`, and has the same format as Elkslop's:
+opcodes with `*`, and has the same format as the Electron emulator's:
 
 ```sh
 ./run.sh --disassemble FFE3-FFF9
@@ -142,8 +142,8 @@ FFEE  6C 0E 02  JMP ($020E)
 Insert Disc) opens a window on the running machine. It shows the code around
 the PC, the registers and flags, the stack, the breakpoints and a memory dump.
 While the machine runs they update ten times a second. When it stops, the code
-view jumps to the next instruction to run, marked `▶`. The window is Elkslop's,
-and works the same way.
+view jumps to the next instruction to run, marked `▶`. The window is
+the Electron emulator's, and works the same way.
 
 | Key | Button | |
 |---|---|---|
@@ -192,7 +192,7 @@ To set up IntelliJ, once:
 
 1. Install the LSP4IJ plugin (0.31 or later).
 2. In Settings | Build, Execution, Deployment | Debugger | Debug Adapter
-   Protocol, add a debug adapter named `Beebslop`. On its Server tab:
+   Protocol, add a debug adapter named `BBC Micro`. On its Server tab:
    - Command: `./run.sh --debug-port 0` (0 picks any free port);
      add `--model Master` or another model to debug on that
    - Log pattern before proceeding:
@@ -200,16 +200,16 @@ To set up IntelliJ, once:
 3. On its Mappings tab, add the file name pattern `*.asm`, with language id
    `6502`. Without it, IntelliJ doesn't allow breakpoints in the source.
 4. Add a run configuration of the type Debug Adapter Protocol that uses the
-   `Beebslop` adapter. On its Configuration tab:
+   `BBC Micro` adapter. On its Configuration tab:
    - Working directory: the root of this project
    - File: the source to debug, such as `programs/greeting.asm`
    - Debug Mode: Launch
    - DAP parameters: `{"type": "beebslop", "request": "launch", "program": "${file}"}`
 
 Then click in the gutter of the source to set a breakpoint, and debug that
-configuration. It starts Beebslop, builds the source, and loads and runs it from
-tape. IntelliJ's Console shows Beebslop's own messages; what the program prints
-is on the BBC's screen.
+configuration. It starts the emulator, builds the source, and loads and runs it
+from tape. IntelliJ's Console shows the emulator's own messages; what the program
+prints is on the BBC's screen.
 
 Other editors can start `./run.sh --debug-port 4711`, wait for the
 `DAP server listening` line, connect to that port and send a `launch`
@@ -218,8 +218,8 @@ first instruction.
 
 There is no VS Code support yet. VS Code speaks the protocol, but it only
 debugs with debugger types that an installed extension provides, and has no
-built-in way to set up another server by hand, as LSP4IJ has. Beebslop would need
-a small extension that names the debugger, starts or connects to it, and allows
+built-in way to set up another server by hand, as LSP4IJ has. The emulator would
+need a small extension that names the debugger, starts or connects to it, and allows
 breakpoints in `.asm` files. It would be kept outside this repository, which
 has no editor-specific files.
 
@@ -276,7 +276,7 @@ load too, for programs that don't need the Electron's hardware.
 [`tapes/`](tapes/README.md) holds the Welcome cassette that came with the BBC
 Micro, in English and German, as UEF images from the
 [Stairway to Hell](https://www.stairwaytohell.com/) archive. They are © Acorn and
-not covered by Beebslop's licence. [tapes/README.md](tapes/README.md) lists
+not covered by the emulator's licence. [tapes/README.md](tapes/README.md) lists
 what's on each one and where it came from.
 
 ### Writing programs
@@ -340,8 +340,8 @@ each came from.
 
 ### Save states
 
-Beebslop saves the machine when you quit and carries on from there the next time
-it starts: the model, the program in memory, the screen mode, the tape in the
+The emulator saves the machine when you quit and carries on from there the next
+time it starts: the model, the program in memory, the screen mode, the tape in the
 recorder and how far it has wound, and the discs. The state is kept in
 `~/.beebslop/resume.beebstate`, beside the Master's CMOS RAM. A disc inserted
 from a file stays in that file and is read from it again, so changes made to it
@@ -411,8 +411,8 @@ The tests fail if the ROMs, tapes or discs they use are missing.
 ## Shared modules
 
 The CPU, the debugger window, the editor debugging server and the devkit are
-shared with Elkslop. They are in `../common`, and [its README](../common/README.md)
-describes them.
+shared with the Electron emulator. They are in `../common`, and
+[its README](../common/README.md) describes them.
 
 ## BBC machine module
 
@@ -820,8 +820,8 @@ that save states write and read back and which options start afresh.
 
 ## License
 
-Beebslop is licensed under the [BSD 3-Clause License](LICENSE). Third-party files
-keep their own licenses: see [`NOTICE`](NOTICE), [`REUSE.toml`](REUSE.toml) and
+The emulator is licensed under the [BSD 3-Clause License](LICENSE). Third-party
+files keep their own licenses: see [`NOTICE`](NOTICE), [`REUSE.toml`](REUSE.toml) and
 [`LICENSES/`](LICENSES/).
 
 ## Acknowledgements
@@ -846,8 +846,8 @@ The first two were taken from [b2](https://github.com/tom-seddon/b2)'s
 [BeebEm](https://github.com/stardot/beebem-windows)'s
 `UserData/BeebFile/BBC/DNFS.rom`; b2 has no DFS for the 8271. DNFS is the ROM
 most disc-equipped Model Bs had. Its NFS half finds no Econet hardware, and
-stays quiet. The BASIC image is byte-identical to Elkslop's,
-because the Electron runs the same BASIC II.
+stays quiet. The BASIC image is byte-identical to the Electron
+emulator's, because the Electron runs the same BASIC II.
 
 | File | Contents | SHA-1 |
 |---|---|---|

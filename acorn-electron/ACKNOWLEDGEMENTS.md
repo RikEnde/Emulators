@@ -1,6 +1,6 @@
 # Acknowledgements
 
-Elkslop exists because many people spent years working out how the Acorn
+This emulator exists because many people spent years working out how the Acorn
 Electron behaves, and wrote it down. This is a record of the work it relies on.
 
 ## The machine
@@ -42,8 +42,9 @@ written by Sophie Wilson.
   and the Plus 1 Expansion ROM, ADFS 1.00 and the Plus 3 Welcome disc from its
   Linux distribution. The two ROMs match the ones MAME expects (CRC32
   `ac30b0ed` and `3289bdc6`).
-- **Beebslop** and **Arcslop**: the WD1770 disc controller and the disc model
-  came from Beebslop, which took its controller from Arcslop's WD1772.
+- The **[BBC Micro emulator](../bbc-micro/README.md)** and **Arcslop**: the WD1770
+  disc controller and the disc model came from the BBC Micro emulator, which took
+  its controller from Arcslop's WD1772.
 
 ## ROM disassemblies
 
@@ -59,7 +60,7 @@ reconstruction; its keyword table is checked against the BASIC ROM itself. The
 Electron OS disassembly showed why `*RUN` from tape upsets BASIC (see
 `CassetteFile.runCommand`).
 
-They have no licence and aren't distributed with Elkslop;
+They have no licence and aren't distributed with this emulator;
 [`docs/rom-sources/README.md`](docs/rom-sources/README.md) says where to find them.
 
 ## Tape images

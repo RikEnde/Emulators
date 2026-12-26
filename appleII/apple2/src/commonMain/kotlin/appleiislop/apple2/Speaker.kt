@@ -3,8 +3,8 @@
 
 package appleiislop.apple2
 
-import appleiislop.cpu.StateReader
-import appleiislop.cpu.StateWriter
+import slop.cpu.StateReader
+import slop.cpu.StateWriter
 
 /**
  * The speaker: one flip-flop, toggled by any access to `$C030-$C03F`. A program

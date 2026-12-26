@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 The Elkslop contributors
 // SPDX-FileCopyrightText: 2026 The Beebslop contributors
 // SPDX-FileCopyrightText: 2026 The C64slop contributors
+// SPDX-FileCopyrightText: 2026 The AppleIIslop contributors
 // SPDX-License-Identifier: BSD-3-Clause
 
 tasks.register("jvmTest") {
@@ -11,6 +12,7 @@ tasks.register("jvmTest") {
         "acorn-electron" to listOf("electron", "host", "desktop"),
         "bbc-micro" to listOf("bbc", "host", "desktop"),
         "commodore-64" to listOf("c64", "devkit", "host", "desktop"),
+        "appleII" to listOf("apple2", "devkit", "host", "desktop"),
     )
     for ((build, names) in modules) {
         for (name in names) dependsOn(gradle.includedBuild(build).task(":$name:jvmTest"))
@@ -26,7 +28,7 @@ for ((name, what) in mapOf(
     tasks.register(name) {
         group = "distribution"
         description = "Build $what of every emulator, in its desktop/build."
-        for (emulator in listOf("acorn-electron", "bbc-micro", "commodore-64")) {
+        for (emulator in listOf("acorn-electron", "bbc-micro", "commodore-64", "appleII")) {
             dependsOn(gradle.includedBuild(emulator).task(":desktop:$name"))
         }
     }

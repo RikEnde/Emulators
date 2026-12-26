@@ -3,9 +3,9 @@
 
 package appleiislop.devkit
 
-import appleiislop.cpu.AddressingMode
-import appleiislop.cpu.Disassembler
-import appleiislop.cpu.Opcodes
+import slop.cpu.AddressingMode
+import slop.cpu.Disassembler
+import slop.cpu.Opcodes
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals

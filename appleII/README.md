@@ -1,4 +1,4 @@
-# AppleIIslop
+# Apple II emulator
 
 An Apple II, II Plus and IIe emulator written in Kotlin Multiplatform, with a
 Swing desktop interface. The 6502 CPU and Apple II hardware run in
@@ -6,7 +6,7 @@ platform-independent modules, separate from the desktop display, audio and file
 handling. Editors can debug assembler sources on it over the Debug Adapter
 Protocol, and it carries on where it was when you quit.
 
-![The Oregon Trail running in the AppleIIslop desktop emulator](docs/images/oregon-trail.png)
+![The Oregon Trail running in the Apple II emulator](docs/images/oregon-trail.png)
 
 ## Run
 
@@ -88,7 +88,7 @@ Applesoft takes keywords in capitals only, as the real one does.
 
 ### Save states
 
-AppleIIslop saves the machine when you quit and carries on from there the next
+The emulator saves the machine when you quit and carries on from there the next
 time it starts: the model, memory, the screen, the tape and how far it has
 wound, and the disks. The state is kept in `~/.appleiislop/resume.a2state`. A
 disk inserted from a file stays in that file and is read from it again, so
@@ -186,7 +186,7 @@ To set up IntelliJ, once:
 
 1. Install the LSP4IJ plugin (0.31 or later).
 2. In Settings | Build, Execution, Deployment | Debugger | Debug Adapter
-   Protocol, add a debug adapter named `AppleIIslop`. On its Server tab:
+   Protocol, add a debug adapter named `Apple II`. On its Server tab:
    - Command: `./run.sh --debug-port 0` (0 picks any free port);
      add `--model IIe-enhanced` or another model to debug on that
    - Log pattern before proceeding:
@@ -194,16 +194,16 @@ To set up IntelliJ, once:
 3. On its Mappings tab, add the file name pattern `*.asm`, with language id
    `6502`. Without it, IntelliJ doesn't allow breakpoints in the source.
 4. Add a run configuration of the type Debug Adapter Protocol that uses the
-   `AppleIIslop` adapter. On its Configuration tab:
+   `Apple II` adapter. On its Configuration tab:
    - Working directory: the root of this project
    - File: the source to debug, such as `programs/greeting.asm`
    - Debug Mode: Launch
    - DAP parameters: `{"type": "appleiislop", "request": "launch", "program": "${file}"}`
 
 Then click in the gutter of the source to set a breakpoint, and debug that
-configuration. It starts AppleIIslop, builds the source onto a DOS 3.3 disk in
+configuration. It starts the emulator, builds the source onto a DOS 3.3 disk in
 drive 1, power cycles, and loads and runs it, as `--run` does. IntelliJ's
-Console shows AppleIIslop's own messages; what the program prints is on the
+Console shows the emulator's own messages; what the program prints is on the
 Apple II's screen.
 
 Other editors can start `./run.sh --debug-port 4711`, wait for the
@@ -268,23 +268,12 @@ The input comparator polarity was checked against
 
 ## Structure
 
-- `cpu/src/commonMain`: the NMOS 6502 with its undocumented opcodes, and the
-  65C02 of the enhanced IIe; disassembler, breakpoints and stepping, and the
-  `StateWriter`/`StateReader` that save states are written with. It is
-  Beebslop's CPU module with the package renamed.
 - `apple2/src/commonMain`: the machines. `Apple2Model` lists the models and
   their ROMs; `Apple2Machine` wires RAM, the Language Card, the IIe's MMU and
   auxiliary memory (`IieMmu`), the memory bus, keyboard latch, soft switches,
   speaker, game I/O, cassette, video and slot-6 Disk II. `Apple2Snapshot` is a
   save state; `Apple2Labels` names the monitor's routines and the soft switches
   for debuggers.
-- `debugger/src/jvmMain`: the debugger session, shared by every front end, and
-  the reusable Swing debugger window.
-- `dap/src/jvmMain`: a Debug Adapter Protocol server for any machine with a
-  `DebugTarget`, ported from Beebslop. `DapServer` listens on 127.0.0.1 for one
-  editor at a time and refuses anything but the protocol's own headers, so a
-  web page can't send it requests; `DapSession` answers the editor; `DapHost`
-  is what the emulator provides; `Json` is a small JSON reader and writer.
 - `devkit`: host assembler, Applesoft tokenizer, DOS disk writer and build CLI.
   An `Assembly` keeps each instruction's source line, for debuggers.
 - `host`: runs a machine for a front end, and uses no Swing or AWT, so another
@@ -300,6 +289,11 @@ The input comparator polarity was checked against
 - `desktop/src/jvmMain`: the Swing window around `host`: menus and dialogs,
   key mapping, the screen panel, PNG screenshots and the icon.
 
+The CPU, the debugger window and the editor debugging server are shared with the
+other emulators. They are in `../common`, and [its README](../common/README.md)
+describes them. The enhanced IIe's 65C02 is the shared CPU's CMOS mode, which is
+named after the Master 128's 65C12 and has the same instructions.
+
 Core modules declare JVM, macOS, Linux and Windows Native targets. Verification
 so far covers JVM only. Video supports 40- and 80-column text, lo-res, hi-res,
 double lo-res and double hi-res, mixed mode, page switching and approximate
@@ -310,7 +304,9 @@ composite-video effects are not complete.
 ## Build and verify
 
 ```sh
-./gradlew :cpu:jvmTest :apple2:jvmTest :debugger:jvmTest :dap:jvmTest :devkit:jvmTest :host:jvmTest :desktop:jvmTest :desktop:fatJar
+./gradlew jvmTest                         # the emulator
+(cd ../common && ./gradlew jvmTest)       # the shared modules
+./gradlew :desktop:fatJar
 java -jar desktop/build/libs/appleiislop.jar --no-disk
 ./gradlew :desktop:packageApp
 ./gradlew :desktop:packageDmg       # macOS only
@@ -318,14 +314,15 @@ java -jar desktop/build/libs/appleiislop.jar --no-disk
 
 Gradle is pinned to 9.7.0 and Kotlin to 2.4.21.
 Native packages include a Java runtime. JVM tests and the runnable jar have
-been verified with Gradle; native package tasks have not been exercised.
+been verified with Gradle; of the package tasks, only `packageApp` has been run,
+on macOS.
 
 Tests cover BASIC execution and RESET, DOS boot/save/reload, sector-order and
 nibble round trips, bundled ROMs, screenshot output, debugger stepping and option
 validation. Cross-development tests compare tokens against the Applesoft ROM
 and boot/load/run source-built disks and `.bin` files through Disk II.
 
-The CPU runs Klaus Dormann's functional tests for the 6502 and, as the enhanced
+The shared CPU runs Klaus Dormann's functional tests for the 6502 and, as the enhanced
 IIe's 65C02, his extended opcodes test and Bruce Clark's decimal mode test.
 Every model starts its own BASIC or monitor from the real ROMs; the IIe's MMU
 switches between main and auxiliary memory, 80 columns show the auxiliary
@@ -338,10 +335,12 @@ machine.
 
 ## Credits and licensing
 
-Source code is BSD-3-Clause; see [LICENSE](LICENSE) and [NOTICE](NOTICE).
+Source code is BSD-3-Clause; see [LICENSE](LICENSE), [NOTICE](NOTICE) and
+[REUSE.toml](REUSE.toml).
 
 See [ACKNOWLEDGEMENTS.md](ACKNOWLEDGEMENTS.md) for the people whose hardware,
 documentation, emulator research and CPU tests this project relies on.
 
 ROM and operating-system disk images are separate third-party material, not
-covered by the source-code licence; see `roms/README.md` and `disks/README.md`.
+covered by the source-code licence; see `roms/README.md`, `disks/README.md` and
+[`LICENSES/LicenseRef-Third-Party.txt`](LICENSES/LicenseRef-Third-Party.txt).

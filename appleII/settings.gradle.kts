@@ -12,5 +12,8 @@ dependencyResolutionManagement {
     repositories { mavenCentral() }
 }
 
-rootProject.name = "appleIIslop"
-include(":cpu", ":apple2", ":debugger", ":dap", ":devkit", ":host", ":desktop")
+rootProject.name = "appleII"
+include(":apple2", ":devkit", ":host", ":desktop")
+
+// The modules shared with the other emulators: slop:cpu, slop:debugger and slop:dap.
+includeBuild("../common")

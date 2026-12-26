@@ -1,6 +1,6 @@
 # Disks
 
-Disk images that ship with C64slop, as D64 files for the 1541. **Disk > Insert
+Disk images that ship with the emulator, as D64 files for the 1541. **Disk > Insert
 Disk...** opens here.
 
 ## trex64.d64: T-Rex 64

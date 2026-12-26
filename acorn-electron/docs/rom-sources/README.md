@@ -81,5 +81,5 @@ binary; we have not built it ourselves.
 
 The ROMs are © Acorn Computers. These reconstructions carry their authors'
 copyright (J.G. Harston states his explicitly) and neither states a license.
-That is why they are excluded from the repository and from Elkslop's
+That is why they are excluded from the repository and from the emulator's
 BSD 3-Clause licence. Get permission before publishing them.

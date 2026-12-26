@@ -3,9 +3,9 @@
 
 package appleiislop.apple2
 
-import appleiislop.cpu.Cpu6502
-import appleiislop.cpu.StateReader
-import appleiislop.cpu.StateWriter
+import slop.cpu.Cpu6502
+import slop.cpu.StateReader
+import slop.cpu.StateWriter
 
 /**
  * One Apple II of the given [model], as just switched on. UI, file loading and

@@ -10,8 +10,8 @@ import appleiislop.apple2.Apple2Snapshot
 import appleiislop.apple2.Disk
 import appleiislop.apple2.KeyboardText
 import appleiislop.apple2.Tape
-import appleiislop.dap.DapServer
-import appleiislop.debugger.DebuggerWindow
+import slop.dap.DapServer
+import slop.debugger.DebuggerWindow
 import appleiislop.host.BOOT_FRAMES
 import appleiislop.host.EditorHost
 import appleiislop.host.Emulator

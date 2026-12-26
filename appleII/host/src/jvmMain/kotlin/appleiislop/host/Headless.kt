@@ -6,8 +6,8 @@ package appleiislop.host
 import appleiislop.apple2.Apple2Machine
 import appleiislop.apple2.Cassette
 import appleiislop.apple2.Typist
-import appleiislop.cpu.Debugger
-import appleiislop.cpu.Disassembler
+import slop.cpu.Debugger
+import slop.cpu.Disassembler
 
 /** Frames to wait after power-on before typing: the monitor takes under a second to start BASIC. */
 const val BOOT_FRAMES = 60

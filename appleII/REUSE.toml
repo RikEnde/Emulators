@@ -1,0 +1,49 @@
+# Licensing for files that can't carry their own SPDX header.
+# Format: https://reuse.software/spec-3.3/
+# Source files carry SPDX headers; our own files are BSD-3-Clause.
+version = 1
+
+[[annotations]]
+path = [
+    "**/*.md",
+    "NOTICE",
+    "REUSE.toml",
+    ".gitignore",
+    ".gitattributes",
+    "gradle.properties",
+]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 The AppleIIslop contributors"
+SPDX-License-Identifier = "BSD-3-Clause"
+
+# BASIC sources can't hold a comment that isn't part of the program, and
+# greeting.asm is kept as short as it can be.
+[[annotations]]
+path = ["programs/*.bas", "programs/greeting.asm"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 The AppleIIslop contributors"
+SPDX-License-Identifier = "BSD-3-Clause"
+
+[[annotations]]
+path = ["roms/*.rom", "disks/dos33-master.dsk"]
+precedence = "override"
+SPDX-FileCopyrightText = "Apple Computer, Inc."
+SPDX-License-Identifier = "LicenseRef-Third-Party"
+
+[[annotations]]
+path = ["disks/prodos-2.4.3.po"]
+precedence = "override"
+SPDX-FileCopyrightText = ["Apple Computer, Inc.", "John Brooks and contributors"]
+SPDX-License-Identifier = "LicenseRef-Third-Party"
+
+[[annotations]]
+path = ["docs/images/oregon-trail.png"]
+precedence = "override"
+SPDX-FileCopyrightText = "MECC"
+SPDX-License-Identifier = "LicenseRef-Third-Party"
+
+[[annotations]]
+path = ["gradlew", "gradlew.bat", "gradle/wrapper/**"]
+precedence = "override"
+SPDX-FileCopyrightText = "2015-2021 the original authors (Gradle)"
+SPDX-License-Identifier = "Apache-2.0"

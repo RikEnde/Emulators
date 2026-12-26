@@ -6,10 +6,10 @@ package appleiislop.host
 import appleiislop.apple2.Apple2Labels
 import appleiislop.apple2.Apple2Model
 import appleiislop.apple2.Disk
-import appleiislop.dap.DapHost
-import appleiislop.dap.DebugProgram
-import appleiislop.dap.SourceLine
-import appleiislop.debugger.DebugTarget
+import slop.dap.DapHost
+import slop.dap.DebugProgram
+import slop.dap.SourceLine
+import slop.debugger.DebugTarget
 import appleiislop.devkit.BuildError
 import appleiislop.devkit.Devkit
 import appleiislop.devkit.Program
@@ -72,4 +72,6 @@ class EditorHost(
     override fun quit() = close()
 
     override fun nameOf(address: Int): String? = Apple2Labels.forAddress(address)
+
+    override val hexPrefix: String get() = "$"
 }

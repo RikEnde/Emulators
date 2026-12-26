@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: BSD-3-Clause
 package appleiislop.apple2
 
-import appleiislop.cpu.StateReader
-import appleiislop.cpu.StateWriter
+import slop.cpu.StateReader
+import slop.cpu.StateWriter
 
 /** PCM tape medium. Platform file formats live in the desktop module. */
 class Tape(val sampleRate: Int = 44_100, samples: ShortArray = ShortArray(0)) {

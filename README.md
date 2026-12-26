@@ -1,17 +1,23 @@
 # Emulators
 
-Three emulators of 6502 computers in Kotlin, and the code they share:
+Four emulators of 6502 computers in Kotlin, and the code they share:
 
-- [`acorn-electron`](acorn-electron/README.md): Elkslop, the Acorn Electron.
-- [`bbc-micro`](bbc-micro/README.md): Beebslop, the BBC Micro, Models A, B and B+, and the Master 128.
-- [`commodore-64`](commodore-64/README.md): C64slop, the Commodore 64, PAL and NTSC, with a 1541 disk drive.
+- [`acorn-electron`](acorn-electron/README.md): the Acorn Electron.
+- [`bbc-micro`](bbc-micro/README.md): the BBC Micro, Models A, B and B+, and the Master 128.
+- [`commodore-64`](commodore-64/README.md): the Commodore 64, PAL and NTSC, with a 1541 disk drive.
+- [`appleII`](appleII/README.md): the Apple II, II Plus and IIe, with Disk II drives.
 - [`common`](common/README.md): the CPU, debugger and editor debugging server,
-  used by all three, and the devkit for the two Acorns.
+  used by all four, and the devkit for the two Acorns.
+
+The apps, their jars and the Kotlin packages have names of their own: Elkslop
+(Electron), Beebslop (BBC Micro), C64slop (Commodore 64) and AppleIIslop (Apple
+II).
 
 ```sh
 acorn-electron/run.sh  # the Electron
 bbc-micro/run.sh       # the BBC Micro
 commodore-64/run.sh    # the Commodore 64
+appleII/run.sh         # the Apple II
 ./gradlew jvmTest      # test everything
 ./gradlew fatJar       # a runnable jar of each emulator, in its desktop/build/libs
 ./gradlew packageApp   # a standalone app of each, in its desktop/build/jpackage

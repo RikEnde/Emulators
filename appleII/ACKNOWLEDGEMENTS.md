@@ -1,6 +1,6 @@
 # Acknowledgements
 
-AppleIIslop relies on the people who designed the Apple II, documented its
+This emulator relies on the people who designed the Apple II, documented its
 hardware, preserved its software, and made independent tests of the 6502.
 These are the sources used by the implementation and its tests.
 
@@ -82,7 +82,7 @@ These are the sources used by the implementation and its tests.
   referenced for hardware instruction decoding and overlapping operations.
 
 Pinned versions, checksums and licences for the test inputs are in the
-[fixture documentation](cpu/src/jvmTest/resources/reference/README.md).
+[fixture documentation](../common/cpu/src/jvmTest/resources/reference/README.md).
 
 ## Preservation
 

@@ -1,7 +1,8 @@
 # Common modules
 
-What [Elkslop](../acorn-electron/README.md), [Beebslop](../bbc-micro/README.md)
-and [C64slop](../commodore-64/README.md) share:
+What the [Electron](../acorn-electron/README.md), [BBC Micro](../bbc-micro/README.md),
+[Commodore 64](../commodore-64/README.md) and [Apple II](../appleII/README.md)
+emulators share:
 
 - `cpu`: a standalone NMOS 6502 and 65C12, all 256 opcodes, with a disassembler
   and the core of a debugger.
@@ -9,9 +10,9 @@ and [C64slop](../commodore-64/README.md) share:
 - `dap`: a Debug Adapter Protocol server, so editors can debug programs on any
   machine the `debugger` can.
 - `devkit`: cross-development: a BBC BASIC tokeniser, a 6502 assembler in the
-  syntax of BASIC's inline assembler, and a writer for UEF tapes. Only Elkslop
-  and Beebslop use it; C64slop has a devkit of its own, for the C64's BASIC,
-  assembler syntax and disks.
+  syntax of BASIC's inline assembler, and a writer for UEF tapes. Only the
+  Electron and BBC Micro use it; the Commodore 64 and Apple II have devkits of
+  their own, for their BASIC, assembler syntax and disks.
 
 This is a Gradle build of its own. Each emulator has `includeBuild("../common")`
 in its settings and depends on `slop:cpu`, `slop:debugger`, `slop:dap` and, for
@@ -111,7 +112,8 @@ cycle count too.
 - Reset, BRK, IRQ, NMI, RTI, and the status-byte conventions for stack operations.
 - IRQ-mask delay after CLI, SEI, and PLP; immediate mask restoration after RTI.
 - The SO input (`setOverflow()`), which sets V, for the C64's 1541 disk drive.
-- With `cmos = true`, the Master's 65C12 (`InstructionSet.cmos`): BRA, PHX,
+- With `cmos = true`, the Master's 65C12 (`InstructionSet.cmos`), whose
+  instructions are also those of the enhanced Apple IIe's 65C02: BRA, PHX,
   PHY, PLX, PLY, STZ, TRB, TSB, INC A, DEC A, the new BIT modes, `(zp)`
   addressing and `JMP (abs,X)`; valid N and Z in decimal mode, with its extra
   cycle; D cleared by interrupts and BRK; `JMP (abs)` without the page-wrap bug;
@@ -129,7 +131,7 @@ This is an instruction-stepped CPU with bus-access sequencing, **not a pin-level
 6502 model**. IRQ/NMI are serviced at step boundaries. Exact intra-instruction
 interrupt polling, branch interrupt-poll quirks, NMI hijacking of BRK/IRQ vectors,
 and asynchronous reset are not implemented. RDY stalls are the machine's to
-model, by holding up reads on its bus, as C64slop does. Full timing compatibility
+model, by holding up reads on its bus, as the Commodore 64 does. Full timing compatibility
 with a machine would require further work around these boundaries.
 
 #### Undocumented opcodes
@@ -237,7 +239,7 @@ Electron on the host. It depends on `cpu`, for the opcode table, and nothing els
 - `CassetteFile.kt`, `UefWriter.kt`: files in the cassette filing system's
   format (256-byte blocks with CRCs, load and exec addresses), written as UEF.
 - `Devkit.kt` (JVM): builds `.bas` and `.asm` files, and the `devkit` command
-  line behind Elkslop's and Beebslop's `:host:devkit` and `:host:buildPrograms`.
+  line behind the Electron's and BBC Micro's `:host:devkit` and `:host:buildPrograms`.
 
 In both emulators' `host`, `Cassette.kt` builds a source onto a tape for Insert
 Tape, `--tape` and `--run`, and knows what to type to run it.

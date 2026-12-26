@@ -1,10 +1,10 @@
-# C64slop
+# Commodore 64 emulator
 
 An emulator of the Commodore 64, European PAL or American NTSC, in Kotlin
-Multiplatform. It is built the
-same way as its siblings [Beebslop](../bbc-micro/README.md), a BBC
-Micro emulator, and [Elkslop](../acorn-electron/README.md), an Acorn
-Electron emulator: a platform-free emulation core, a Swing desktop front end,
+Multiplatform. It is built the same way as its siblings, the
+[BBC Micro](../bbc-micro/README.md) and
+[Acorn Electron](../acorn-electron/README.md) emulators: a platform-free
+emulation core, a Swing desktop front end,
 headless tests that run the real ROMs, and a devkit to write programs for it
 on the host. It has four modules:
 
@@ -79,8 +79,8 @@ the arrow keys work; **Debug** opens the debugger; **View** sets the size;
 Insert Disk) opens a window on the running machine. It shows the code around
 the PC, the registers and flags, the stack, the breakpoints and a memory dump.
 While the machine runs they update ten times a second. When it stops, the code
-view jumps to the next instruction to run, marked `▶`. The window is Elkslop's
-and Beebslop's, and works the same way.
+view jumps to the next instruction to run, marked `▶`. The window is the same
+as the Electron and BBC Micro emulators', and works the same way.
 
 | Key | Button | |
 |---|---|---|
@@ -141,30 +141,30 @@ With `--debug-port`, an editor that speaks the
 [Debug Adapter Protocol](https://microsoft.github.io/debug-adapter-protocol/)
 can debug an `.asm` source on the C64: breakpoints in the source, stepping by
 line, and the registers, labels and constants when it stops. It works as in
-Elkslop and Beebslop.
+the Electron and BBC Micro emulators.
 
 To set up IntelliJ, once:
 
 1. Install the LSP4IJ plugin (0.31 or later).
 2. In Settings | Build, Execution, Deployment | Debugger | Debug Adapter
-   Protocol, add a debug adapter named `C64slop`. On its Server tab:
+   Protocol, add a debug adapter named `Commodore 64`. On its Server tab:
    - Command: `./run.sh --debug-port 0` (0 picks any free port)
    - Log pattern before proceeding:
      `DAP server listening at: ${address}:${port}`
 3. On its Mappings tab, add the file name pattern `*.asm`, with language id
    `6502`. Without it, IntelliJ doesn't allow breakpoints in the source.
 4. Add a run configuration of the type Debug Adapter Protocol that uses the
-   `C64slop` adapter. On its Configuration tab:
+   `Commodore 64` adapter. On its Configuration tab:
    - Working directory: the root of this project
    - File: the source to debug, such as `programs/greeting.asm`
    - Debug Mode: Launch
    - DAP parameters: `{"type": "c64slop", "request": "launch", "program": "${file}"}`
 
 Then click in the gutter of the source to set a breakpoint, and debug that
-configuration. It starts C64slop, builds the source, and runs it as `--run`
-does, with its disk in the drive. To save the 1541's ten seconds or so, the
+configuration. It starts the emulator, builds the source, and runs it as
+`--run` does, with its disk in the drive. To save the 1541's ten seconds or so, the
 program goes straight into memory, where `LOAD"NAME",8,1` would put it, and
-`SYS` starts it. IntelliJ's Console shows C64slop's own messages; what the
+`SYS` starts it. IntelliJ's Console shows the emulator's own messages; what the
 program prints is on the C64's screen. IntelliJ keeps run configurations in
 `.run/`, which git ignores.
 
@@ -176,7 +176,7 @@ a time.
 
 There is no VS Code support yet. VS Code speaks the protocol, but it only
 debugs with debugger types that an installed extension provides, and has no
-built-in way to set up another server by hand, as LSP4IJ has. C64slop would
+built-in way to set up another server by hand, as LSP4IJ has. The emulator would
 need a small extension that names the debugger, starts or connects to it, and
 allows breakpoints in `.asm` files. It would be kept outside this repository,
 which has no editor-specific files.
@@ -319,7 +319,7 @@ rewind before loading what you just saved.
 
 [`tapes/`](tapes/README.md) holds [T-Rex 64](https://github.com/maciejmalecki/trex64),
 an MIT-licensed game by Maciej Małecki, Zuza Małecka and Ola Małecka, recorded
-by C64slop's own KERNAL `SAVE`. [tapes/README.md](tapes/README.md) says how to
+in the emulator by the KERNAL's own `SAVE`. [tapes/README.md](tapes/README.md) says how to
 load and play it:
 
 ```sh
@@ -328,8 +328,8 @@ load and play it:
 
 ### Save states
 
-C64slop saves the machine when you quit and carries on from there the next time
-it starts: PAL or NTSC, the program in memory, the screen, the tape in the
+The emulator saves the machine when you quit and carries on from there the next
+time it starts: PAL or NTSC, the program in memory, the screen, the tape in the
 datasette, its keys and how far it has wound, and the 1541 with its disk. The
 state is kept in the usual place for an app's own files:
 
@@ -407,7 +407,7 @@ fail if one they use is missing.
 ## Shared modules
 
 The CPU, the debugger window and the editor debugging server are shared with
-Elkslop and Beebslop. They are in `../common`, and
+the other emulators. They are in `../common`, and
 [its README](../common/README.md) describes them.
 
 The 6510's I/O port and its RDY line are not in the CPU: they live on the C64's
@@ -441,7 +441,7 @@ The production code is in `c64/src/commonMain/kotlin/c64slop/c64`.
 | `Program.kt` | PRG files, and loading one into memory |
 | `SerialBus.kt` | The IEC serial bus: ATN, CLK and DATA, wired-AND between the C64 and its devices |
 | `Drive1541.kt` | The 1541 disk drive: its 6502, RAM, DOS ROM, two VIAs, head and serial port |
-| `Via6522.kt` | The 6522 VIA, copied from Beebslop, used twice in the 1541 |
+| `Via6522.kt` | The 6522 VIA, copied from the BBC Micro emulator, used twice in the 1541 |
 | `Disk.kt` | A disk as rings of GCR bytes, made from and saved to D64 images |
 | `C64Labels.kt` | Names for the KERNAL's jump table and RAM vectors, the 6510's port and the I/O chips, for the debugger |
 | `C64Snapshot.kt` | A save state: the machine's state with its tape, disk and the host's notes |
@@ -508,7 +508,7 @@ The [host module](#host-module) tests the same ROMs running in real time.
 ## Devkit module
 
 `devkit/src/commonMain/kotlin/c64slop/devkit` builds programs for the C64 on
-the host. It is Elkslop's devkit, with the C64's BASIC, assembler syntax and
+the host. It is the Electron emulator's devkit, with the C64's BASIC, assembler syntax and
 disk format in place of the Electron's. It depends on the shared `cpu`, for the
 opcode table, and nothing else.
 
@@ -522,7 +522,7 @@ opcode table, and nothing else.
 - `Petscii.kt`: source text as the C64's characters, as the typist types them:
   letters in either case are the C64's capitals, and `\`, `^` and `_` stand for
   `£`, `↑` and `←`.
-- `Assembler.kt`, `Expression.kt`: Elkslop's two-pass 6502 assembler, in the
+- `Assembler.kt`, `Expression.kt`: the Electron emulator's two-pass 6502 assembler, in the
   syntax of C64 listings: labels at the start of a line, `$` hex, `%` binary,
   `* =` for where code goes, `#<label` and `#>label`, `.byte`, `.word` and
   `.text`, and `;` comments. It looks up opcodes in the `cpu` module's
@@ -603,8 +603,8 @@ check typing in the Natural layout, TAP, PRG and state files, and the options.
 
 ## License
 
-C64slop is licensed under the [BSD 3-Clause License](LICENSE). Third-party files
-keep their own licenses: see [`NOTICE`](NOTICE), [`REUSE.toml`](REUSE.toml) and
+The emulator is licensed under the [BSD 3-Clause License](LICENSE). Third-party
+files keep their own licenses: see [`NOTICE`](NOTICE), [`REUSE.toml`](REUSE.toml) and
 [`LICENSES/`](LICENSES/).
 
 ## Acknowledgements

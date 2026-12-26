@@ -3,9 +3,9 @@
 
 package appleiislop.host
 
-import appleiislop.cpu.Debugger
-import appleiislop.debugger.DebugSession
-import appleiislop.debugger.DebugSnapshot
+import slop.cpu.Debugger
+import slop.debugger.DebugSession
+import slop.debugger.DebugSnapshot
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 import kotlin.test.*

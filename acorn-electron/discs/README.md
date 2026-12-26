@@ -42,6 +42,6 @@ file you can't write to is inserted write-protected.
 
 ## Copyright
 
-The Welcome disc is © Acorn Computers Ltd. It isn't covered by Elkslop's BSD
-licence, and no licence for it has been granted to this project; see
+The Welcome disc is © Acorn Computers Ltd. It isn't covered by the emulator's
+BSD licence, and no licence for it has been granted to this project; see
 [LicenseRef-Acorn-ROM.txt](../LICENSES/LicenseRef-Acorn-ROM.txt).

@@ -108,5 +108,5 @@ later programs, the German tape or Peeko.
 ## Copyright
 
 These images are © Acorn Computers Ltd and Acornsoft. They aren't covered by
-Elkslop's BSD licence, and no licence for them has been granted to this project;
-see [LicenseRef-Acorn-ROM.txt](../LICENSES/LicenseRef-Acorn-ROM.txt).
+the emulator's BSD licence, and no licence for them has been granted to this
+project; see [LicenseRef-Acorn-ROM.txt](../LICENSES/LicenseRef-Acorn-ROM.txt).
