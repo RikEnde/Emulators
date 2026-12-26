@@ -13,6 +13,8 @@ acorn-electron/run.sh  # the Electron
 bbc-micro/run.sh       # the BBC Micro
 commodore-64/run.sh    # the Commodore 64
 ./gradlew jvmTest      # test everything
+./gradlew fatJar       # a runnable jar of each emulator, in its desktop/build/libs
+./gradlew packageApp   # a standalone app of each, in its desktop/build/jpackage
 ```
 
 Each folder is a Gradle build of its own, and has its own README and licence

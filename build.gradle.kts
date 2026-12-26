@@ -16,3 +16,18 @@ tasks.register("jvmTest") {
         for (name in names) dependsOn(gradle.includedBuild(build).task(":$name:jvmTest"))
     }
 }
+
+// The same tasks as in each emulator's :desktop, for all of them at once.
+for ((name, what) in mapOf(
+    "fatJar" to "the runnable jar",
+    "packageApp" to "the standalone app",
+    "packageDmg" to "the macOS disk image",
+)) {
+    tasks.register(name) {
+        group = "distribution"
+        description = "Build $what of every emulator, in its desktop/build."
+        for (emulator in listOf("acorn-electron", "bbc-micro", "commodore-64")) {
+            dependsOn(gradle.includedBuild(emulator).task(":desktop:$name"))
+        }
+    }
+}
