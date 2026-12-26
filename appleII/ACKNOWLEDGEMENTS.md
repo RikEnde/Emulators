@@ -82,7 +82,7 @@ These are the sources used by the implementation and its tests.
   referenced for hardware instruction decoding and overlapping operations.
 
 Pinned versions, checksums and licences for the test inputs are in the
-[fixture documentation](../common/cpu/src/jvmTest/resources/reference/README.md).
+[fixture documentation](../common/cpu/6502/src/jvmTest/resources/reference/README.md).
 
 ## Preservation
 

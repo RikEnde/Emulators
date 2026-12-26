@@ -8,7 +8,7 @@ plugins {
 
 // Cross-development for the BBC Micro and Electron: a BBC BASIC tokeniser, a 6502
 // assembler in the BASIC inline assembler's syntax, and a writer for UEF tapes the
-// OS can load. It knows the CPU's opcodes (:cpu) and nothing of the emulators,
+// OS can load. It knows the CPU's opcodes (:cpu:6502) and nothing of the emulators,
 // whose :host modules run its command line and test its tapes on the real ROMs.
 kotlin {
     jvm {
@@ -20,7 +20,7 @@ kotlin {
     }
 
     sourceSets {
-        commonMain.dependencies { implementation(project(":cpu")) }
+        commonMain.dependencies { implementation(project(":cpu:6502")) }
         commonTest.dependencies {
             implementation(kotlin("test"))
         }

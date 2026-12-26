@@ -72,6 +72,6 @@ was checked against:
 - **Michael Steil**: [how the 6502 decodes instructions](https://www.pagetable.com/31).
 
 Licenses and pinned versions for the test fixtures are in
-[`common/cpu/src/jvmTest/resources/reference/README.md`](../common/cpu/src/jvmTest/resources/reference/README.md).
+[`common/cpu/6502/src/jvmTest/resources/reference/README.md`](../common/cpu/6502/src/jvmTest/resources/reference/README.md).
 
 If we've missed anyone, or credited something wrongly, please tell us.

@@ -20,7 +20,7 @@ kotlin {
     mingwX64()
 
     sourceSets {
-        commonMain.dependencies { api("slop:cpu") }
+        commonMain.dependencies { api("slop:6502") }
         commonTest.dependencies { implementation(kotlin("test")) }
     }
 }

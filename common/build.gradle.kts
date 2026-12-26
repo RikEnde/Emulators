@@ -6,6 +6,6 @@ plugins {
     kotlin("multiplatform") version "2.4.21" apply false
 }
 
-// The emulators ask for these modules as slop:cpu and so on, and Gradle builds
+// The emulators ask for these modules as slop:6502 and so on, and Gradle builds
 // them from here, because each emulator's settings include this build.
 subprojects { group = "slop" }

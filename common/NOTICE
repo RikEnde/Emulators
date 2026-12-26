@@ -8,7 +8,7 @@ Licensed under the BSD 3-Clause License (see LICENSE). Files listed in
 REUSE.toml as third-party keep their own licenses; see LICENSES/.
 
 ------------------------------------------------------------------------------
-Test fixtures (cpu/src/jvmTest/resources/reference/), used only by tests and
+Test fixtures (cpu/6502/src/jvmTest/resources/reference/), used only by tests and
 not included in any built library:
 
 - 6502-vectors.jsonl.gz: SingleStepTests 65x02,
@@ -20,7 +20,7 @@ not included in any built library:
 - 65c02_decimal_test.bin, 6502_decimal_test.a65: Bruce Clark's decimal mode
   test, public domain; see LICENSES/LicenseRef-Public-Domain.txt.
 
-Provenance and pinned versions: cpu/src/jvmTest/resources/reference/README.md.
+Provenance and pinned versions: cpu/6502/src/jvmTest/resources/reference/README.md.
 
 ------------------------------------------------------------------------------
 Gradle wrapper (gradlew, gradlew.bat, gradle/wrapper/):

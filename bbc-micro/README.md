@@ -122,7 +122,7 @@ FFE5  D0 07     BNE $FFEE
 FFEE  6C 0E 02  JMP ($020E)
 ```
 
-The disassembler itself is `Disassembler.kt` in the shared `cpu` module. It
+The disassembler itself is `Disassembler.kt` in the shared `cpu:6502` module. It
 knows no machine: it reads through a side-effect-free `peek` and
 can take a function that names addresses, so a front end can show `JSR OSWRCH`.
 
@@ -451,7 +451,7 @@ The production code is in `bbc/src/commonMain/kotlin/beebslop/bbc`.
 
 `BbcMachine.saveState` and `restoreState` save and restore the hardware: the
 CPU, all the RAM, and every chip's registers and counters, built on
-`StateWriter` and `StateReader` in `cpu`. A state only goes back into a machine
+`StateWriter` and `StateReader` in `cpu:6502`. A state only goes back into a machine
 of the same model with the same disc interface. Keys held down, the picture
 drawn so far and the host's sound samples are left out; the picture is drawn
 again within a field. `BbcSnapshot` adds the tape, discs and the host's notes,

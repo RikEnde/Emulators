@@ -15,7 +15,7 @@ kotlin {
     }
 
     sourceSets {
-        commonMain.dependencies { implementation("slop:cpu") }
+        commonMain.dependencies { implementation("slop:6502") }
         commonTest.dependencies {
             implementation(kotlin("test"))
         }

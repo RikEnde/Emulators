@@ -8,7 +8,7 @@ plugins {
 
 // Cross-development for the C64: a BASIC V2 tokeniser, a 6502 assembler in the
 // syntax C64 programmers know, and a writer for D64 disk images the 1541 can
-// load. It knows the CPU's opcodes (:cpu) and nothing of the emulator; the tests
+// load. It knows the CPU's opcodes (slop:6502) and nothing of the emulator; the tests
 // use :c64 to read back the disks it writes.
 kotlin {
     jvm {
@@ -20,7 +20,7 @@ kotlin {
     }
 
     sourceSets {
-        commonMain.dependencies { implementation("slop:cpu") }
+        commonMain.dependencies { implementation("slop:6502") }
         commonTest.dependencies {
             implementation(kotlin("test"))
             implementation(project(":c64"))

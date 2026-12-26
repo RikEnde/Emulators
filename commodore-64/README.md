@@ -509,7 +509,7 @@ The [host module](#host-module) tests the same ROMs running in real time.
 
 `devkit/src/commonMain/kotlin/c64slop/devkit` builds programs for the C64 on
 the host. It is the Electron emulator's devkit, with the C64's BASIC, assembler syntax and
-disk format in place of the Electron's. It depends on the shared `cpu`, for the
+disk format in place of the Electron's. It depends on the shared `cpu:6502`, for the
 opcode table, and nothing else.
 
 - `BasicTokeniser.kt`, `BasicKeywords.kt`: turn BASIC source into the
@@ -525,7 +525,7 @@ opcode table, and nothing else.
 - `Assembler.kt`, `Expression.kt`: the Electron emulator's two-pass 6502 assembler, in the
   syntax of C64 listings: labels at the start of a line, `$` hex, `%` binary,
   `* =` for where code goes, `#<label` and `#>label`, `.byte`, `.word` and
-  `.text`, and `;` comments. It looks up opcodes in the `cpu` module's
+  `.text`, and `;` comments. It looks up opcodes in the `cpu:6502` module's
   `Opcodes`, the same table the CPU and the disassembler use. An `Assembly` also
   has the source line of each instruction, for debuggers.
 - `PrgFile.kt`, `D64Writer.kt`: program files as the 1541 stores them, written
