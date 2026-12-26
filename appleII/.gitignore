@@ -6,14 +6,19 @@
 .idea/
 *.iml
 .DS_Store
+
 # Track only the ROMs the emulator needs; other images (backups,
 # alternative dumps) stay local.
 roms/*
-!roms/apple2plus.rom
-!roms/video.rom
-!roms/disk2.rom
-
 !roms/README.md
+!roms/apple2.rom
+!roms/apple2plus.rom
+!roms/apple2e.rom
+!roms/apple2e-enhanced.rom
+!roms/video.rom
+!roms/video-iie.rom
+!roms/video-iie-enhanced.rom
+!roms/disk2.rom
 
 # Track only the bundled disks and their documentation; other images stay local.
 disks/*
