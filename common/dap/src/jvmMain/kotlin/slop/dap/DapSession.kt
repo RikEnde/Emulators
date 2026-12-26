@@ -6,6 +6,7 @@ package slop.dap
 
 import slop.debugger.DebugSnapshot
 import slop.debugger.DebugStop
+import slop.debugger.Register
 import java.io.File
 import java.io.IOException
 import java.util.Base64
@@ -106,7 +107,7 @@ internal class DapSession(private val host: DapHost, private val send: (Map<Stri
                 "setBreakpoints" -> return setBreakpoints(arguments)
                 "setExceptionBreakpoints" -> {}
                 "configurationDone" -> then = ::begin
-                "threads" -> return mapOf("threads" to listOf(mapOf("id" to THREAD, "name" to "6502")))
+                "threads" -> return mapOf("threads" to listOf(mapOf("id" to THREAD, "name" to (snapshot?.cpu?.name ?: "CPU"))))
                 "stackTrace" -> return stackTrace(arguments)
                 "scopes" -> return scopes()
                 "variables" -> return mapOf("variables" to variables(int(arguments, "variablesReference")))
@@ -207,13 +208,13 @@ internal class DapSession(private val host: DapHost, private val send: (Map<Stri
 
     private fun step(arguments: Map<*, *>, into: Boolean) {
         val now = snapshot ?: return
-        val pc = now.state.programCounter
+        val pc = now.cpu.pc
         if (arguments["granularity"] == "instruction") {
             resume { if (into) target.debugStepInto() else target.debugStepOver() }
             return
         }
         stepLine = program?.lineAt(pc)
-        val called = if (now.peek(pc) == JSR) now.peek(pc + 1) or (now.peek(pc + 2) shl 8) else null
+        val called = now.cpu.callTarget
         resume {
             // Stepping over also passes an interrupt; run to the start of a subroutine for the same reason.
             when {
@@ -238,7 +239,7 @@ internal class DapSession(private val host: DapHost, private val send: (Map<Stri
             return
         }
         stopped = true
-        val pc = next.state.programCounter
+        val pc = next.cpu.pc
         val line = stepLine
         if (line != null && next.stop == DebugStop.STEP && program?.lineAt(pc) == line && program?.addressOf(line) != pc) {
             // Still partway through the line.
@@ -268,7 +269,7 @@ internal class DapSession(private val host: DapHost, private val send: (Map<Stri
     private fun now(): DebugSnapshot = snapshot?.takeIf { stopped } ?: throw Failure("The machine is running")
 
     private fun stackTrace(arguments: Map<*, *>): Map<String, Any?> {
-        val addresses = callers(now())
+        val addresses = now().cpu.callStack(MAX_FRAMES)
         val from = int(arguments, "startFrame", 0).coerceAtLeast(0)
         val count = int(arguments, "levels", 0).let { if (it <= 0) addresses.size else it }
         val frames = addresses.withIndex().drop(from).take(count).map { (index, address) ->
@@ -288,26 +289,6 @@ internal class DapSession(private val host: DapHost, private val send: (Map<Stri
             }
         }
         return mapOf("stackFrames" to frames, "totalFrames" to addresses.size)
-    }
-
-    /**
-     * The PC, then each JSR that seems to have led there. The 6502 keeps no
-     * record of calls, so this takes any two bytes on the stack that point at
-     * the end of a JSR for a return address. Data pushed there can look like one.
-     */
-    private fun callers(now: DebugSnapshot): List<Int> {
-        val found = mutableListOf(now.state.programCounter)
-        var at = now.state.stackPointer + 1
-        while (at < 0xFF && found.size < MAX_FRAMES) {
-            val call = ((now.peek(0x100 + at) or (now.peek(0x101 + at) shl 8)) - 2) and 0xFFFF
-            if (now.peek(call) == JSR) {
-                found += call
-                at += 2
-            } else {
-                at++
-            }
-        }
-        return found
     }
 
     /** `loop+3`, `OSWRCH` or `&E46E`. */
@@ -338,10 +319,8 @@ internal class DapSession(private val host: DapHost, private val send: (Map<Stri
     private fun variables(reference: Int): List<Map<String, Any?>> {
         val now = now()
         return when (reference) {
-            REGISTERS -> REGISTER_NAMES.map { register(now, it)!! }
-            FLAGS -> "NV-BDIZC".mapIndexedNotNull { i, flag ->
-                if (flag == '-') null else variable(flag.toString(), ((now.state.status shr (7 - i)) and 1).toString())
-            }
+            REGISTERS -> now.cpu.registers.map(::register)
+            FLAGS -> now.cpu.registers.flatMap { it.flags }.map { (name, value) -> variable(name, value) }
             LABELS -> program!!.labels.map { (name, address) -> memory(now, name, address) }
             CONSTANTS -> program!!.constants.map { (name, value) -> constant(name, value) }
             else -> throw Failure("No such variables: $reference")
@@ -355,17 +334,16 @@ internal class DapSession(private val host: DapHost, private val send: (Map<Stri
         if (address != null) put("memoryReference", reference(address))
     }
 
-    private fun register(now: DebugSnapshot, name: String): Map<String, Any?>? {
-        val s = now.state
-        return when (name) {
-            "A" -> variable(name, byte(s.accumulator))
-            "X" -> variable(name, byte(s.x))
-            "Y" -> variable(name, byte(s.y))
-            "SP" -> variable(name, hex2(s.stackPointer), address = 0x100 + s.stackPointer)
-            "PC" -> variable(name, hex4(s.programCounter), address = s.programCounter)
-            "P" -> variable(name, "${hex2(s.status)} ${s.flags}", FLAGS)
-            else -> null
+    /** `&41 (65) 'A'` for a general register, `&B1 Nv-BdizC` for the flags, and `&2010` for the others. */
+    private fun register(register: Register): Map<String, Any?> {
+        val value = register.value
+        val text = buildString {
+            append(hex(value, register.digits))
+            if (register.general) append(" ($value)")
+            if (register.general && value in 0x20..0x7E) append(" '${value.toChar()}'")
+            if (register.summary.isNotEmpty()) append(" ${register.summary}")
         }
+        return variable(register.name, text, if (register.flags.isEmpty()) 0 else FLAGS, register.address)
     }
 
     /** `&2010: 48 65 6C 6C 6F 20 66 72 "Hello fr"`. */
@@ -386,7 +364,7 @@ internal class DapSession(private val host: DapHost, private val send: (Map<Stri
         val address = ADDRESS.matchEntire(name)?.groupValues?.get(1)?.toInt(16)
         val found = program?.labels?.get(name)?.let { memory(now, name, it) }
             ?: program?.constants?.get(name)?.let { constant(name, it) }
-            ?: register(now, name.uppercase())
+            ?: now.cpu.registers.find { it.name == name.uppercase() }?.let(::register)
             ?: address?.let { memory(now, name, it) }
             ?: throw Failure("Not a register, label, constant or address such as ${hex4(0x2000)}: $name")
         return found - "name" - "value" + ("result" to found["value"])
@@ -408,11 +386,9 @@ internal class DapSession(private val host: DapHost, private val send: (Map<Stri
         )
     }
 
-    private fun hex2(value: Int) = host.hexPrefix + "%02X".format(value)
-    private fun hex4(value: Int) = host.hexPrefix + "%04X".format(value)
-
-    /** `&41 (65) 'A'`. */
-    private fun byte(value: Int) = "${hex2(value)} ($value)" + if (value in 0x20..0x7E) " '${value.toChar()}'" else ""
+    private fun hex(value: Int, digits: Int) = host.hexPrefix + "%0${digits}X".format(value)
+    private fun hex2(value: Int) = hex(value, 2)
+    private fun hex4(value: Int) = hex(value, 4)
 
     private companion object {
         const val THREAD = 1
@@ -420,10 +396,8 @@ internal class DapSession(private val host: DapHost, private val send: (Map<Stri
         const val FLAGS = 2
         const val LABELS = 3
         const val CONSTANTS = 4
-        const val JSR = 0x20
         const val MAX_FRAMES = 32
         const val SHOWN_BYTES = 8
-        val REGISTER_NAMES = listOf("A", "X", "Y", "SP", "PC", "P")
         val ADDRESS = Regex("(?:&|\\$|0x)([0-9A-Fa-f]{1,4})")
         val CAPABILITIES = mapOf(
             "supportsConfigurationDoneRequest" to true,
