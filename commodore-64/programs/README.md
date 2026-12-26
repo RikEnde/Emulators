@@ -23,7 +23,7 @@ Run one on the emulator, which builds it, loads it from the 1541 and runs it:
 Or build every source here into `programs/build/NAME.d64`:
 
 ```sh
-./gradlew :devkit:buildPrograms
+../gradlew :devkit:buildPrograms
 ```
 
 **Machine > Load Program** opens this directory too, but it loads PRG files,
@@ -110,7 +110,7 @@ run it yourself, for example to put several programs on one disk, such as a
 BASIC loader and the machine code it loads:
 
 ```sh
-./gradlew :devkit:run --args="-o build/game.d64 programs/loader.bas programs/game.asm"
+../gradlew :devkit:run --args="-o build/game.d64 programs/loader.bas programs/game.asm"
 ```
 
 ```

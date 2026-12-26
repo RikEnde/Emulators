@@ -1,5 +1,4 @@
 #!/bin/sh
-# SPDX-FileCopyrightText: 2026 The Elkslop contributors
 # SPDX-License-Identifier: BSD-3-Clause
 #
 # Download the ROM source reconstructions described in README.md into this

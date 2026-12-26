@@ -56,7 +56,3 @@ which use the same BSD 3-Clause License as C64slop. No MAME code is copied.
     copyright-holders: Curt Coder
 
   license: BSD-3-Clause
-
-------------------------------------------------------------------------------
-Gradle wrapper (gradlew, gradlew.bat, gradle/wrapper/):
-Copyright 2015-2021 the original authors. Apache License, Version 2.0.

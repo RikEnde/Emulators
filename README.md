@@ -25,4 +25,5 @@ appleII/run.sh         # the Apple II
 
 Each folder is a Gradle build of its own, and has its own README and licence
 files. The build in this folder only ties them together: open this folder in an
-IDE to work on everything at once.
+IDE to work on everything at once. The Gradle wrapper is only here; run it as
+`../gradlew` in a folder to build just that one.

@@ -31,14 +31,14 @@ example `./run.sh --scale 2` or `./run.sh --type "PRINT 6*7\n"`. It needs a JDK
 Through Gradle instead:
 
 ```sh
-./gradlew :desktop:run --args="--scale 2"
+../gradlew :desktop:run --args="--scale 2"
 ```
 
 Or build a standalone jar and run it with any JDK 17+. The OS and BASIC ROMs
 are built into the jar, so it runs from any directory:
 
 ```sh
-JAVA_HOME="$PWD/.tools/jdk" ./gradlew :desktop:fatJar
+JAVA_HOME="$PWD/.tools/jdk" ../gradlew :desktop:fatJar
 java -jar desktop/build/libs/elkslop.jar
 ```
 
@@ -49,8 +49,8 @@ To get an app that needs neither Gradle nor an installed Java, build it with
 cassettes in `tapes/`, and Insert Tape opens on those:
 
 ```sh
-JAVA_HOME="$PWD/.tools/jdk" ./gradlew :desktop:packageApp   # desktop/build/jpackage/app-image/Elkslop.app
-JAVA_HOME="$PWD/.tools/jdk" ./gradlew :desktop:packageDmg   # desktop/build/jpackage/dmg/Elkslop-1.0.0.dmg
+JAVA_HOME="$PWD/.tools/jdk" ../gradlew :desktop:packageApp   # desktop/build/jpackage/app-image/Elkslop.app
+JAVA_HOME="$PWD/.tools/jdk" ../gradlew :desktop:packageDmg   # desktop/build/jpackage/dmg/Elkslop-1.0.0.dmg
 ```
 
 `jpackage` comes with JDK 17+, and the tasks use the JDK that runs Gradle. It
@@ -154,7 +154,7 @@ To make UEF tapes to keep, or to load on another emulator or a real Electron
 through a cassette interface, build them with the `devkit` command:
 
 ```sh
-./gradlew :host:buildPrograms        # programs/NAME.bas or .asm -> programs/build/NAME.uef
+../gradlew :host:buildPrograms       # programs/NAME.bas or .asm -> programs/build/NAME.uef
 ```
 
 [`programs/README.md`](programs/README.md) describes the BASIC and assembler
@@ -369,18 +369,18 @@ writer), but declare only a JVM target, for files, threads and `javax.sound`.
 
 ## Build and test
 
-Use a JDK 17 or newer. The Gradle wrapper pins Gradle 9.7.0
+Use a JDK 17 or newer. The Gradle wrapper in the folder above pins Gradle 9.7.0
 and verifies its archive checksum; Kotlin is pinned to 2.4.21.
 
 ```sh
-./gradlew jvmTest                                # the emulator
-(cd ../common && ./gradlew jvmTest)              # the shared modules
+../gradlew jvmTest                               # the emulator
+(cd ../common && ../gradlew jvmTest)             # the shared modules
 ```
 
 On this development machine, a local JDK is available without a global install:
 
 ```sh
-JAVA_HOME="$PWD/.tools/jdk" ./gradlew :electron:jvmTest :electron:macosArm64Test
+JAVA_HOME="$PWD/.tools/jdk" ../gradlew :electron:jvmTest :electron:macosArm64Test
 ```
 
 The first build downloads Gradle/Kotlin dependencies. Native builds also download
@@ -536,7 +536,7 @@ save states write and read back and which options start afresh.
 ## License
 
 The emulator is licensed under the [BSD 3-Clause License](LICENSE). Third-party
-files keep their own licenses, such as the Gradle wrapper (Apache-2.0). The ULA follows MAME's BSD-3-Clause Electron
+files keep their own licenses. The ULA follows MAME's BSD-3-Clause Electron
 driver, credited in [NOTICE](NOTICE). Source files carry SPDX headers, and
 [REUSE.toml](REUSE.toml) covers files that can't. The ROM images in `roms/`, the
 cassette images in `tapes/` and the disc image in `discs/` are © Acorn (and

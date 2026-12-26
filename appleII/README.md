@@ -134,8 +134,8 @@ address in hex):
 ./run.sh --run programs/greeting.asm
 ./run.sh --run programs/mandelbrot.asm
 ./run.sh --run build/hello.bin@6000          # BLOAD at $6000 and CALL it
-./gradlew :devkit:buildPrograms
-./gradlew :devkit:run --args="--symbols -o build/greeting.dsk programs/greeting.asm"
+../gradlew :devkit:buildPrograms
+../gradlew :devkit:run --args="--symbols -o build/greeting.dsk programs/greeting.asm"
 ```
 
 `--disk`, `--disk2` and **Disk > Insert Disk** also accept sources. They are built
@@ -304,12 +304,12 @@ composite-video effects are not complete.
 ## Build and verify
 
 ```sh
-./gradlew jvmTest                         # the emulator
-(cd ../common && ./gradlew jvmTest)       # the shared modules
-./gradlew :desktop:fatJar
+../gradlew jvmTest                        # the emulator
+(cd ../common && ../gradlew jvmTest)      # the shared modules
+../gradlew :desktop:fatJar
 java -jar desktop/build/libs/appleiislop.jar --no-disk
-./gradlew :desktop:packageApp
-./gradlew :desktop:packageDmg       # macOS only
+../gradlew :desktop:packageApp
+../gradlew :desktop:packageDmg      # macOS only
 ```
 
 Gradle is pinned to 9.7.0 and Kotlin to 2.4.21.

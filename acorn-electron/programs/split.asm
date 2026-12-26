@@ -1,4 +1,3 @@
-\ SPDX-FileCopyrightText: 2026 The Elkslop contributors
 \ SPDX-License-Identifier: BSD-3-Clause
 
 \ MODE 4 has two colours, but this shows seven pairs of them on one screen, in

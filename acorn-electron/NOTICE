@@ -76,7 +76,3 @@ menu follow theirs.
 Recording and UEF export in electron/.../UefTape.kt, and New Blank Tape and
 Save Tape As in the desktop, come from Beebslop's Tape.kt, which was itself
 adapted from Elkslop's UefTape.
-
-------------------------------------------------------------------------------
-Gradle wrapper (gradlew, gradlew.bat, gradle/wrapper/):
-Copyright 2015-2021 the original authors. Apache License, Version 2.0.

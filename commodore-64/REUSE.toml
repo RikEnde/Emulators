@@ -34,9 +34,3 @@ path = ["tapes/trex64.tap", "tapes/trex64-LICENSE.txt", "disks/trex64.d64", "dis
 precedence = "override"
 SPDX-FileCopyrightText = "2021 Maciej Malecki"
 SPDX-License-Identifier = "MIT"
-
-[[annotations]]
-path = ["gradlew", "gradlew.bat", "gradle/wrapper/**"]
-precedence = "override"
-SPDX-FileCopyrightText = "2015-2021 the original authors (Gradle)"
-SPDX-License-Identifier = "Apache-2.0"

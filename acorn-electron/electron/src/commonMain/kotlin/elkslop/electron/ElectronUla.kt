@@ -1,4 +1,3 @@
-// SPDX-FileCopyrightText: 2026 The Elkslop contributors
 // SPDX-FileCopyrightText: Wilbert Pol, Nigel Barnes (portions following MAME's Electron ULA; see NOTICE)
 // SPDX-License-Identifier: BSD-3-Clause
 

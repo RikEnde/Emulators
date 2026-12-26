@@ -1,4 +1,3 @@
-\ SPDX-FileCopyrightText: 2026 The Elkslop contributors
 \ SPDX-License-Identifier: BSD-3-Clause
 
 \ A sprite that lives in the interrupt handler. CALL installs it and returns to

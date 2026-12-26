@@ -21,7 +21,3 @@ not included in any built library:
   test, public domain; see LICENSES/LicenseRef-Public-Domain.txt.
 
 Provenance and pinned versions: cpu/6502/src/jvmTest/resources/reference/README.md.
-
-------------------------------------------------------------------------------
-Gradle wrapper (gradlew, gradlew.bat, gradle/wrapper/):
-Copyright 2015-2021 the original authors. Apache License, Version 2.0.

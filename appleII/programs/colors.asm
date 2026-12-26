@@ -1,4 +1,3 @@
-; SPDX-FileCopyrightText: 2026 The AppleIIslop contributors
 ; SPDX-License-Identifier: BSD-3-Clause
 ; All sixteen colours, shapes and lines in Apple II 40x48 lo-res graphics.
 ; Rectangle commands draw the palette, triangle, circle and nested frames;

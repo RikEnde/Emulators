@@ -20,7 +20,3 @@ The application icon (desktop/.../AppIcon.kt) is a pixel-art drawing of the
 six-colour Apple logo, a trademark of Apple Inc. It is used to identify the
 machine being emulated, and the BSD licence grants no rights in it. AppleIIslop
 is not affiliated with or endorsed by Apple.
-
-------------------------------------------------------------------------------
-Gradle wrapper (gradlew, gradlew.bat, gradle/wrapper/):
-Copyright 2015-2021 the original authors. Apache License, Version 2.0.

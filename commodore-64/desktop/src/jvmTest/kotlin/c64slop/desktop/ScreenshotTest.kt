@@ -1,4 +1,3 @@
-// SPDX-FileCopyrightText: 2026 The C64slop contributors
 // SPDX-License-Identifier: BSD-3-Clause
 
 package c64slop.desktop
