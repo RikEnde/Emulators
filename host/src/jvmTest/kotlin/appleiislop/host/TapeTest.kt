@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-package appleiislop.desktop
+package appleiislop.host
 
 import appleiislop.apple2.*
 import java.io.IOException

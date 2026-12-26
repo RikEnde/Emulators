@@ -14,4 +14,10 @@ package appleiislop.cpu
 interface MemoryBus {
     fun read(address: Int): Int
     fun write(address: Int, value: Int)
+
+    /**
+     * Called just before the CPU fetches an opcode from [address], so a bus
+     * can tell which code is running. The default does nothing.
+     */
+    fun instructionStart(address: Int) {}
 }

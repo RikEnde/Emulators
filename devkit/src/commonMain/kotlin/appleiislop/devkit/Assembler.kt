@@ -19,8 +19,21 @@ import appleiislop.cpu.AddressingMode.ZERO_PAGE_X
 import appleiislop.cpu.AddressingMode.ZERO_PAGE_Y
 import appleiislop.cpu.Opcodes
 
-/** Machine code from [Assembler.assemble]: [code] runs from [start]. [symbols] are its labels and constants. */
-class Assembly(val start: Int, val code: ByteArray, val symbols: Map<String, Int>) {
+/** One instruction of an [Assembly]: its [address] and [size] in bytes, and the source [line] (from 1) it is on. */
+data class AssembledLine(val address: Int, val size: Int, val line: Int)
+
+/**
+ * Machine code from [Assembler.assemble]: [code] runs from [start]. [symbols]
+ * are its labels and constants, and [labels] the names of the labels among them.
+ * [lines] has every instruction in source order, for a debugger; data has none.
+ */
+class Assembly(
+    val start: Int,
+    val code: ByteArray,
+    val symbols: Map<String, Int>,
+    val labels: Set<String> = emptySet(),
+    val lines: List<AssembledLine> = emptyList(),
+) {
     /** The address after the last byte. */
     val end: Int get() = start + code.size
 }
@@ -118,6 +131,8 @@ object Assembler {
 
         private val memory = IntArray(0x10000) { -1 }
         private var line = 0
+        private val labels = mutableSetOf<String>()
+        private val lines = mutableListOf<AssembledLine>()
 
         fun run(statements: List<Statement>) {
             for (statement in statements) {
@@ -135,7 +150,7 @@ object Assembler {
             if (start < 0) throw SourceError(line, "Nothing was assembled")
             val end = memory.indexOfLast { it >= 0 } + 1
             val code = ByteArray(end - start) { memory[start + it].coerceAtLeast(0).toByte() }
-            return Assembly(start, code, names.toMap())
+            return Assembly(start, code, names.toMap(), labels, lines)
         }
 
         private fun statement(text: String) {
@@ -150,7 +165,7 @@ object Assembler {
             var rest = text
             while (true) {
                 val match = LABEL.matchAt(rest, 0) ?: break
-                define(match.groupValues[1], currentPc(), resolved = true)
+                label(match.groupValues[1])
                 rest = rest.substring(match.range.last + 1).trim()
             }
             BARE_LABEL.matchEntire(rest)?.let { match ->
@@ -160,7 +175,7 @@ object Assembler {
                     if (after.isNotEmpty() && !after.startsWith('.') && !isInstruction(after)) {
                         throw IllegalArgumentException("Not an instruction: $text")
                     }
-                    define(name, currentPc(), resolved = true)
+                    label(name)
                     rest = after
                 }
             }
@@ -191,6 +206,11 @@ object Assembler {
                 unresolvedUses++
             }
             define(name, number, resolved = !value.unresolved)
+        }
+
+        private fun label(name: String) {
+            define(name, currentPc(), resolved = true)
+            labels += name
         }
 
         private fun define(name: String, value: Int, resolved: Boolean) {
@@ -278,6 +298,7 @@ object Assembler {
         private fun instruction(mnemonic: String, operand: String) {
             val available = Opcodes.modes(mnemonic)
             val (mode, value) = operandMode(mnemonic, operand, available)
+            lines += AssembledLine(currentPc(), 1 + Opcodes.operandLength(mode), line)
             emit(Opcodes.find(mnemonic, mode)!!)
             when (Opcodes.operandLength(mode)) {
                 1 -> emit(value)

@@ -36,6 +36,11 @@ class Apple2Clock {
         }
     }
 
+    /** Sets the time, for a save state. */
+    fun restore(ticks: Long) {
+        this.ticks = ticks
+    }
+
     /** One bus cycle. */
     internal fun cycle() = advance(1)
 

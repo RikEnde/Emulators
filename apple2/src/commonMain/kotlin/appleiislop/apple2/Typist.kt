@@ -17,18 +17,22 @@ package appleiislop.apple2
  * Adapted from Beebslop's `Typist`, which came from Elkslop's `TextTyper`.
  */
 class Typist {
+    /** Characters to type, or key codes for [enqueueKey], as negative numbers. */
     private val pending = ArrayDeque<Int>()
     private var waitFrames = 0
 
     val busy: Boolean get() = pending.isNotEmpty()
 
-    /** Queue [text]; characters the Apple II Plus cannot type are skipped and returned. */
-    fun enqueue(text: String, delayFrames: Int = 0): Set<Char> {
+    /**
+     * Queue [text]; characters the keyboard cannot type, the IIe's if [iie],
+     * are skipped and returned. Letters go through the IIe's CAPS LOCK as it is
+     * when they are typed, as typing by hand does: with it off, lower case stays.
+     */
+    fun enqueue(text: String, delayFrames: Int = 0, iie: Boolean = false): Set<Char> {
         val skipped = mutableSetOf<Char>()
         val normalised = text.replace("\r\n", "\n").replace('\t', ' ')
         for (char in normalised) {
-            val code = KeyboardText.forCharacter(char)
-            if (code != null) pending += code else skipped += char
+            if (KeyboardText.canType(char, iie)) pending += char.code else skipped += char
         }
         waitFrames = maxOf(waitFrames, delayFrames)
         return skipped
@@ -36,7 +40,7 @@ class Typist {
 
     /** Queue a key by its code, such as a control character. */
     fun enqueueKey(code: Int) {
-        pending += code and 0x7F
+        pending += -1 - (code and 0x7F)
     }
 
     fun cancel() {
@@ -55,7 +59,9 @@ class Typist {
             return
         }
         if (machine.keyboard.strobe) return
-        val code = pending.removeFirst()
+        val next = pending.removeFirst()
+        val code = if (next < 0) -1 - next
+        else KeyboardText.forCharacter(next.toChar(), machine.model.isIie, machine.keyboard.capsLock) ?: return
         machine.keyboard.press(code)
         waitFrames = if (code == KeyboardText.RETURN) RETURN_FRAMES else KEY_FRAMES
     }

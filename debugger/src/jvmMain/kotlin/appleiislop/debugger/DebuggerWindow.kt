@@ -54,7 +54,7 @@ import javax.swing.text.DefaultCaret
  *
  * @param title the window title.
  * @param labels names for addresses, such as a machine's OS entry points: the
- *   code view can show `JSR COUT` for `JSR $FDED`, and Go to accepts the name.
+ *   code view shows `JSR COUT` for `JSR $FDED`, and Go to accepts the name.
  * @param configureFrame a last word on the frame, such as setting its icon.
  *
  * Keys: F5 continue, F6 pause, F7 step into, F8 step over, Shift+F8 step out,
@@ -89,6 +89,7 @@ class DebuggerWindow(
     private val stepOutButton = button("Step Out", "Shift+F8") { target.debugStepOut() }
 
     private var snapshot: DebugSnapshot? = null
+    private var watch: AutoCloseable? = null
 
     /** Every address [labels] names, by name in capitals, for Go to. */
     private val named: Map<String, Int> =
@@ -108,7 +109,10 @@ class DebuggerWindow(
         frame.defaultCloseOperation = WindowConstants.HIDE_ON_CLOSE
         frame.addWindowListener(object : WindowAdapter() {
             // No snapshots while nobody looks at them; breakpoints stay set.
-            override fun windowClosing(e: WindowEvent) = target.watch(null)
+            override fun windowClosing(e: WindowEvent) {
+                watch?.close()
+                watch = null
+            }
         })
 
         val toolbar = JToolBar().apply {
@@ -235,7 +239,7 @@ class DebuggerWindow(
 
     /** Shows the window and starts receiving snapshots. */
     fun show() {
-        target.watch(::receive)
+        if (watch == null) watch = target.watch(::receive)
         if (!frame.isVisible) frame.isVisible = true
         frame.toFront()
     }
@@ -396,7 +400,7 @@ class DebuggerWindow(
         bind(KeyEvent.VK_F9, 0, "toggle") { code.selectedValue?.let { target.toggleBreakpoint(it.address) } }
     }
 
-    private fun disassembler(s: DebugSnapshot) = Disassembler(s::peek, labels)
+    private fun disassembler(s: DebugSnapshot) = Disassembler(s::peek, labels, cmos = s.cmos)
 
     private inner class CodeRenderer : DefaultListCellRenderer() {
         override fun getListCellRendererComponent(

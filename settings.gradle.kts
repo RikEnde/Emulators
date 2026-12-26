@@ -13,4 +13,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "appleIIslop"
-include(":cpu", ":apple2", ":debugger", ":desktop", ":devkit")
+include(":cpu", ":apple2", ":debugger", ":dap", ":devkit", ":host", ":desktop")

@@ -9,10 +9,16 @@ import kotlin.system.exitProcess
 /** A source file that can't be built. The message names the file and line: `hello.asm:12: No such label: loop`. */
 class BuildError(message: String) : Exception(message)
 
-/** A built source: the file to put on disk, and the labels, for machine code. */
-class Program(val file: DosFile, val symbols: Map<String, Int> = emptyMap())
+/** A built source: the file to put on disk, and for machine code from the assembler, its [assembly]. */
+class Program(val file: DosFile, val assembly: Assembly? = null) {
+    /** The labels and constants, for machine code. */
+    val symbols: Map<String, Int> get() = assembly?.symbols ?: emptyMap()
+}
 
-/** Builds source files from disk: `.bas` for Applesoft BASIC, `.asm` for the assembler. */
+/**
+ * Builds source files from disk: `.bas` for Applesoft BASIC, `.asm` for the
+ * assembler. `code.bin@6000` is machine code, to load at $6000.
+ */
 object Devkit {
     val SOURCE_EXTENSIONS = setOf("bas", "asm")
 
@@ -24,6 +30,7 @@ object Devkit {
      * @throws BuildError if it can't be built.
      */
     fun build(source: File, name: String = fileName(source), exec: String? = null): Program {
+        if (isBinary(source)) return binary(source, name, exec)
         val text = try {
             source.readText()
         } catch (e: java.io.IOException) {
@@ -39,7 +46,7 @@ object Devkit {
                     val assembly = Assembler.assemble(text)
                     val start = if (exec == null) assembly.start else assembly.symbols[exec] ?: hexAddress(exec)
                         ?: throw BuildError("--exec $exec: no such label or address in ${source.name}")
-                    Program(DosFile.machineCode(name, assembly, start), assembly.symbols)
+                    Program(DosFile.machineCode(name, assembly, start), assembly)
                 }
                 else -> throw BuildError("${source.name}: sources end in .bas (BASIC) or .asm (assembler)")
             }
@@ -47,6 +54,26 @@ object Devkit {
             throw BuildError("${source.path}:${e.line}: ${e.reason}")
         } catch (e: IllegalArgumentException) {
             throw BuildError("${source.path}: ${e.message}")
+        }
+    }
+
+    /** True if [build] takes [file]: a `.bas` or `.asm` source, or a `.bin`. */
+    fun canBuild(file: File): Boolean = file.extension.lowercase() in SOURCE_EXTENSIONS || isBinary(file)
+
+    private fun isBinary(file: File) = file.extension.substringBefore('@').equals("bin", ignoreCase = true)
+
+    /** Machine code from another assembler or compiler. The file holds only the code, so its name is given with the load address. */
+    private fun binary(source: File, name: String, exec: String?): Program {
+        val load = hexAddress(source.extension.substringAfter('@', ""))
+            ?: throw BuildError("${source.name}: a .bin needs its load address in hex, as in ${source.nameWithoutExtension}.bin@6000")
+        val start = if (exec == null) load else hexAddress(exec) ?: throw BuildError("--exec $exec: not a hex address")
+        val file = File(source.path.substringBeforeLast('@'))
+        try {
+            return Program(DosFile(name, load, start, file.readBytes(), isBasic = false))
+        } catch (e: java.io.IOException) {
+            throw BuildError("Can't read ${file.path}: ${e.message}")
+        } catch (e: IllegalArgumentException) {
+            throw BuildError("${file.path}: ${e.message}")
         }
     }
 
@@ -67,7 +94,8 @@ object Devkit {
 const val DEVKIT_USAGE = """Usage: devkit [options] SOURCE...
 Builds Applesoft BASIC (.bas) and 6502 assembler (.asm) sources onto a DOS 3.3 disk,
 one DOS file for each source, in order. Each is named on disk after its
-source file, in capitals, cut to 30 characters: hello.bas is HELLO.
+source file, in capitals, cut to 30 characters: hello.bas is HELLO. Machine
+code from another tool goes on disk as it is: code.bin@6000 loads at $6000.
   -o FILE         The disk to write (default: the first source's name, .dsk)
   --name NAME     The name on disk, up to 30 characters (one source only)
   --exec ADDR     Where machine code starts, for CALL: a label or hex address

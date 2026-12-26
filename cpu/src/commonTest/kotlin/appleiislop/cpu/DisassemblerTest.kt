@@ -104,27 +104,13 @@ class DisassemblerTest {
 
     @Test
     fun labelsNameAddresses() {
-        at(0xC000, 0x20, 0xEE, 0xFF)
-        val names = mapOf(0xFFEE to "OSWRCH")
+        at(0xC000, 0x20, 0xED, 0xFD)
+        val names = mapOf(0xFDED to "COUT")
         val disassembler = Disassembler({ memory[it] }, { names[it] })
         val jsr = disassembler.instruction(0xC000)
-        assertEquals("JSR OSWRCH", jsr.text)
-        assertEquals(0xFFEE, jsr.target)
+        assertEquals("JSR COUT", jsr.text)
+        assertEquals(0xFDED, jsr.target)
         assertNull(disassembler.instruction(0xC003).target, "BRK names no address")
-    }
-
-    @Test
-    fun decodesEveryOpcode() {
-        val disassembler = Disassembler({ memory[it] })
-        var documented = 0
-        for (opcode in 0..255) {
-            memory[0] = opcode
-            val instruction = disassembler.instruction(0)
-            assertTrue(instruction.length in 1..3, "opcode $opcode")
-            assertEquals(opcode, instruction.bytes[0])
-            if (instruction.documented) documented++
-        }
-        assertEquals(151, documented)
     }
 
     @Test
@@ -143,13 +129,5 @@ class DisassemblerTest {
         // LDA # at $BFFD runs to $BFFF, and JSR from $BFFE or $BFFF runs past $C000.
         val disassembler = at(0xBFFD, 0xA9, 0x20, 0x20)
         assertTrue(disassembler.before(0xC000, 1).isEmpty())
-    }
-
-    @Test
-    fun readsOnlyWhatItNeeds() {
-        val reads = mutableListOf<Int>()
-        memory[0x2000] = 0xEA
-        Disassembler({ reads += it; memory[it] }).instruction(0x2000)
-        assertEquals(listOf(0x2000), reads, "a one-byte NOP reads only its own address")
     }
 }

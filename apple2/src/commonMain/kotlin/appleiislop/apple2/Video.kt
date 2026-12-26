@@ -3,6 +3,9 @@
 
 package appleiislop.apple2
 
+import appleiislop.cpu.StateReader
+import appleiislop.cpu.StateWriter
+
 /**
  * The video generator. It free-runs: 262 lines of 65 CPU cycles, of which 192
  * lines of 40 cycles are displayed. In each displayed cycle it fetches one byte
@@ -26,9 +29,28 @@ package appleiislop.apple2
  *   colour, and a dark dot between two lit ones is filled with their colour.
  *
  * [monochrome] shows the dots as a monochrome monitor would, without colour.
+ *
+ * The IIe, given its [aux] memory, also fetches a byte from the auxiliary 64
+ * KiB in each cycle, and shows it first, half a column to the left:
+ *
+ * - **80 columns.** With [col80], text has 80 characters of 7 dots across.
+ *   The IIe's character generator has lower case, and a second set,
+ *   [altCharSet], with inverse lower case in place of flashing characters and,
+ *   on the enhanced IIe, MouseText.
+ * - **Double lo-res and hi-res.** With [col80] and [doubleRes] (AN3 off),
+ *   graphics have 80 blocks or 560 dots across. Double hi-res colours come from
+ *   each group of four dots, as the lo-res colours do.
  */
-class Video(private val ram: ByteArray, characterRom: ByteArray) {
-    private val font = characterRom.copyOf()
+class Video(private val ram: ByteArray, characterRom: ByteArray, private val aux: ByteArray? = null) {
+    /** The patterns of the character set or sets, a byte for each row of each code, lit dots set, the leftmost in bit 6. */
+    private val font: ByteArray = if (aux == null) {
+        require(characterRom.size == 0x800) { "The character generator ROM must be 2 KiB" }
+        ByteArray(0x800) { (characterRom[it].toInt() and 0x7F).toByte() }
+    } else {
+        // The IIe's ROM holds each row with its lit dots clear and the leftmost in bit 0.
+        require(characterRom.size >= 0x800) { "The IIe's character generator ROM must be at least 2 KiB" }
+        ByteArray(0x800) { reverse7(characterRom[it].toInt().inv() and 0x7F).toByte() }
+    }
 
     /** `$C050/$C051`: graphics or text. */
     var text = true
@@ -44,6 +66,18 @@ class Video(private val ram: ByteArray, characterRom: ByteArray) {
 
     /** Annunciators 0-3, `$C058-$C05F`. They go to the game I/O socket, and nothing here uses them. */
     val annunciators = BooleanArray(4)
+
+    /** The IIe's 80COL switch: 80-column text, and double graphics with [doubleRes]. */
+    var col80 = false
+
+    /** The IIe's ALTCHARSET switch: the second character set. */
+    var altCharSet = false
+
+    /** The IIe's 80STORE switch: PAGE2 then picks memory, not the page shown. */
+    var store80 = false
+
+    /** The IIe's AN3 is off: double lo-res and hi-res, with [col80]. */
+    var doubleRes = false
 
     /** Show dots in one colour, as a monochrome monitor does. */
     var monochrome = false
@@ -68,14 +102,67 @@ class Video(private val ram: ByteArray, characterRom: ByteArray) {
 
     private val kinds = IntArray(COLUMNS)
     private val bytes = IntArray(COLUMNS)
+    private val auxBytes = IntArray(COLUMNS)
+
+    /** Double hi-res dots of one line. */
+    private val doubleDots = BooleanArray(COLUMNS * 14)
 
     /** Hi-res dots of one line, and the delay of the byte each came from. */
     private val dots = BooleanArray(COLUMNS * 7)
     private val delayed = BooleanArray(COLUMNS * 7)
     private val rowPixels = IntArray(DISPLAY_WIDTH)
 
-    init {
-        require(font.size == 0x800) { "The character generator ROM must be 2 KiB" }
+    /** Writes the switches and where the beam is, with the line under way, for [restore]. */
+    fun save(out: StateWriter) {
+        for (on in listOf(text, mixed, page2, hires, col80, altCharSet, store80, doubleRes, flashOn)) out.boolean(on)
+        for (on in annunciators) out.boolean(on)
+        out.long(frames)
+        out.int(busByte)
+        out.int(cycle)
+        out.int(line)
+        out.ints(kinds)
+        out.ints(bytes)
+        out.ints(auxBytes)
+        out.ints(pixels)
+    }
+
+    fun restore(input: StateReader) {
+        text = input.boolean()
+        mixed = input.boolean()
+        page2 = input.boolean()
+        hires = input.boolean()
+        col80 = input.boolean()
+        altCharSet = input.boolean()
+        store80 = input.boolean()
+        doubleRes = input.boolean()
+        flashOn = input.boolean()
+        for (i in annunciators.indices) annunciators[i] = input.boolean()
+        frames = input.long()
+        busByte = input.int(0..0xFF)
+        cycle = input.int(0 until Apple2Clock.TICKS_PER_LINE)
+        line = input.int(0 until Apple2Clock.LINES_PER_FRAME)
+        for (array in listOf(kinds, bytes, auxBytes, pixels)) {
+            val saved = input.ints()
+            require(saved.size == array.size) { "The save state is damaged" }
+            saved.copyInto(array)
+        }
+    }
+
+    /**
+     * Draws the whole screen as memory and the switches have it now into
+     * [destination], leaving the beam and [pixels] as they were: for showing
+     * the picture when the debugger stops the machine partway through a frame.
+     */
+    fun drawScreenInto(destination: IntArray) {
+        require(destination.size >= pixels.size)
+        val saved = StateWriter().also(::save).toByteArray()
+        for (row in 0 until DISPLAY_LINES) {
+            line = row
+            for (column in 0 until COLUMNS) fetch(column)
+            draw()
+        }
+        pixels.copyInto(destination)
+        restore(StateReader(saved))
     }
 
     /** One CPU cycle. */
@@ -93,24 +180,48 @@ class Video(private val ram: ByteArray, characterRom: ByteArray) {
 
     private fun fetch(column: Int) {
         val asText = text || (mixed && line >= MIXED_LINE)
+        val page2 = page2 && !store80
+        val aux = aux
+        val double = aux != null && col80 && (asText || doubleRes)
         if (asText || !hires) {
-            val code = ram[textAddress(line shr 3, page2) + column].toInt() and 0xFF
+            val address = textAddress(line shr 3, page2) + column
+            val code = ram[address].toInt() and 0xFF
             busByte = code
             if (asText) {
-                var pattern = font[code * 8 + (line and 7)].toInt() and 0x7F
-                if (code < 0x40 || (code < 0x80 && flashOn)) pattern = pattern xor 0x7F
-                kinds[column] = TEXT
-                bytes[column] = pattern
+                kinds[column] = if (double) TEXT80 else TEXT
+                bytes[column] = glyph(code)
+                if (double) auxBytes[column] = glyph(aux!![address].toInt() and 0xFF)
             } else {
-                kinds[column] = LORES
+                kinds[column] = if (double) DOUBLE_LORES else LORES
                 bytes[column] = if (line and 4 == 0) code and 0x0F else code shr 4
+                if (double) {
+                    val auxCode = aux!![address].toInt() and 0xFF
+                    val nibble = if (line and 4 == 0) auxCode and 0x0F else auxCode shr 4
+                    // Auxiliary blocks are half a colour cycle early: their bits come rotated.
+                    auxBytes[column] = (nibble shr 1) or ((nibble and 1) shl 3)
+                }
             }
         } else {
-            val data = ram[hiresAddress(line, page2) + column].toInt() and 0xFF
+            val address = hiresAddress(line, page2) + column
+            val data = ram[address].toInt() and 0xFF
             busByte = data
-            kinds[column] = HIRES
+            kinds[column] = if (double) DOUBLE_HIRES else HIRES
             bytes[column] = data
+            if (double) auxBytes[column] = aux!![address].toInt() and 0xFF
         }
+    }
+
+    /** The row of character [code] on this line, as dots in bits 6 (left) to 0, inverse and flash applied. */
+    private fun glyph(code: Int): Int {
+        val row = line and 7
+        if (aux == null) {
+            val pattern = font[code * 8 + row].toInt()
+            return if (code < 0x40 || (code < 0x80 && flashOn)) pattern xor 0x7F else pattern
+        }
+        // The IIe's ROM has the inverse characters at $00-$3F and the normal at $80-$FF.
+        // The first set flashes $40-$7F between the two; the second shows the ROM's own.
+        val index = if (!altCharSet && code in 0x40..0x7F) (code and 0x3F) or (if (flashOn) 0 else 0x80) else code
+        return font[index * 8 + row].toInt()
     }
 
     private fun draw() {
@@ -133,20 +244,54 @@ class Video(private val ram: ByteArray, characterRom: ByteArray) {
                         rowPixels[x + dot * 2 + 1] = lit
                     }
                 }
-                LORES -> for (i in 0 until 14) {
-                    // On a monochrome monitor the colour shows as its four-dot pattern.
-                    rowPixels[x + i] = when {
-                        !monochrome -> PALETTE[value]
-                        value and (1 shl ((x + i) and 3)) != 0 -> PHOSPHOR
-                        else -> BLACK
-                    }
+                TEXT80 -> for (dot in 0 until 7) {
+                    if (auxBytes[column] and (0x40 shr dot) != 0) rowPixels[x + dot] = lit
+                    if (value and (0x40 shr dot) != 0) rowPixels[x + 7 + dot] = lit
                 }
-                else -> for (bit in 0 until 7) drawHiresDot(column * 7 + bit)
+                LORES -> for (i in 0 until 14) rowPixels[x + i] = block(value, x + i)
+                DOUBLE_LORES -> for (i in 0 until 7) {
+                    rowPixels[x + i] = block(auxBytes[column], x + i)
+                    rowPixels[x + 7 + i] = block(value, x + 7 + i)
+                }
+                HIRES -> for (bit in 0 until 7) drawHiresDot(column * 7 + bit)
             }
         }
+        if (kinds.any { it == DOUBLE_HIRES }) drawDoubleHires()
         val first = (TOP + line * 2) * WIDTH + LEFT
         rowPixels.copyInto(pixels, first)
         rowPixels.copyInto(pixels, first + WIDTH)
+    }
+
+    /** Lo-res colour [colour] at pixel [x]; on a monochrome monitor the colour shows as its four-dot pattern. */
+    private fun block(colour: Int, x: Int): Int = when {
+        !monochrome -> PALETTE[colour]
+        colour and (1 shl (x and 3)) != 0 -> PHOSPHOR
+        else -> BLACK
+    }
+
+    /** 560 dots, auxiliary then main byte in each column, each group of four giving a lo-res colour. */
+    private fun drawDoubleHires() {
+        for (column in 0 until COLUMNS) {
+            val double = kinds[column] == DOUBLE_HIRES
+            for (bit in 0 until 7) {
+                doubleDots[column * 14 + bit] = double && auxBytes[column] and (1 shl bit) != 0
+                doubleDots[column * 14 + 7 + bit] = double && bytes[column] and (1 shl bit) != 0
+            }
+        }
+        for (column in 0 until COLUMNS) {
+            if (kinds[column] != DOUBLE_HIRES) continue
+            for (i in 0 until 14) {
+                val x = column * 14 + i
+                rowPixels[x] = if (monochrome) {
+                    if (doubleDots[x]) PHOSPHOR else BLACK
+                } else {
+                    val group = x and 3.inv()
+                    var colour = 0
+                    for (k in 0 until 4) if (doubleDots[group + k]) colour = colour or (1 shl k)
+                    PALETTE[colour]
+                }
+            }
+        }
     }
 
     /** Dot [index] of 280 across the line; a delayed dot is drawn half a dot to the right. */
@@ -178,10 +323,19 @@ class Video(private val ram: ByteArray, characterRom: ByteArray) {
         else -> if (delay) ORANGE else GREEN
     }
 
-    /** Text page 1 as 24 lines of characters, without their inverse and flash attributes. */
+    /**
+     * Text page 1 as 24 lines of characters, without their inverse and flash
+     * attributes; 80 across on the IIe with [col80].
+     */
     fun textLines(secondPage: Boolean = false): List<String> = (0 until 24).map { row ->
         val base = textAddress(row, secondPage)
-        (0 until COLUMNS).map { column -> character(ram[base + column].toInt() and 0xFF) }.joinToString("").trimEnd()
+        val aux = aux
+        val codes = if (aux != null && col80) {
+            (0 until COLUMNS).flatMap { listOf(aux[base + it], ram[base + it]) }
+        } else {
+            (0 until COLUMNS).map { ram[base + it] }
+        }
+        codes.joinToString("") { character(it.toInt() and 0xFF, aux != null, altCharSet).toString() }.trimEnd()
     }
 
     companion object {
@@ -207,6 +361,9 @@ class Video(private val ram: ByteArray, characterRom: ByteArray) {
         private const val TEXT = 0
         private const val LORES = 1
         private const val HIRES = 2
+        private const val TEXT80 = 3
+        private const val DOUBLE_LORES = 4
+        private const val DOUBLE_HIRES = 5
 
         const val BLACK = 0x000000
         const val WHITE = 0xFFFFFF
@@ -234,10 +391,22 @@ class Video(private val ram: ByteArray, characterRom: ByteArray) {
         fun hiresAddress(line: Int, page2: Boolean = false): Int =
             (if (page2) 0x4000 else 0x2000) + ((line and 7) shl 10) + (((line shr 3) and 7) shl 7) + (line shr 6) * 40
 
-        /** The ASCII character a screen code shows, whether normal, inverse or flashing. */
-        fun character(code: Int): Char {
+        /**
+         * The ASCII character a screen code shows, whether normal, inverse or
+         * flashing; with the IIe's character generator, [iie], lower case too,
+         * and the second set's inverse lower case with [altCharSet].
+         */
+        fun character(code: Int, iie: Boolean = false, altCharSet: Boolean = false): Char {
+            if (iie && (code >= 0xE0 || altCharSet && code in 0x60..0x7F)) return (code and 0x7F).toChar()
             val ascii = if (code < 0x80) code and 0x3F else code and 0x7F
             return (if (ascii < 0x20) ascii + 0x40 else ascii).toChar()
+        }
+
+        /** The seven bits of [bits] in the other order. */
+        private fun reverse7(bits: Int): Int {
+            var reversed = 0
+            for (i in 0 until 7) if (bits and (1 shl i) != 0) reversed = reversed or (0x40 shr i)
+            return reversed
         }
     }
 }

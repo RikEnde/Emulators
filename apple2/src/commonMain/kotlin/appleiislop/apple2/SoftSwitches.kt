@@ -28,6 +28,16 @@ package appleiislop.apple2
  * `$C060-$C067` repeat at `$C068-$C06F`. Bits the hardware doesn't drive, and
  * whole addresses that only switch, read as the [floatingBus]. This is the
  * table in the *Apple II Reference Manual*, chapter 4.
+ *
+ * The IIe, given its [mmu], adds:
+ *
+ * | Address | Read | Write |
+ * |---|---|---|
+ * | `$C000-$C00F` | Keyboard data | The [IieMmu]'s switches |
+ * | `$C010` | Clear the strobe; any key down in bit 7 | Clear the strobe |
+ * | `$C011-$C01F` | A switch in bit 7, the keyboard's code below it | Clear the strobe |
+ * | `$C05E`, `$C05F` | AN3 off and on: double lo-res and hi-res with 80COL, or not | |
+ * | `$C061`, `$C062` | The Open Apple and Solid Apple keys, as push buttons 0 and 1 | |
  */
 class SoftSwitches(
     private val keyboard: Keyboard,
@@ -35,6 +45,7 @@ class SoftSwitches(
     private val video: Video,
     private val gameIo: GameIo,
     private val cassette: Cassette = Cassette(),
+    private val mmu: IieMmu? = null,
 ) {
     /** What an address that nothing drives reads: the video generator's last byte. */
     fun floatingBus(): Int = video.busByte
@@ -46,11 +57,22 @@ class SoftSwitches(
     }
 
     /** A write to `$C000 + offset`. */
-    fun write(offset: Int, value: Int) = touch(offset)
+    fun write(offset: Int, value: Int) {
+        val mmu = mmu
+        if (mmu != null && offset < 0x10) mmu.write(offset) else touch(offset)
+    }
 
     /** What a read would return, without switching anything. */
     fun peek(offset: Int): Int = when (offset shr 4) {
         0x0 -> keyboard.read()
+        0x1 -> {
+            val mmu = mmu
+            when {
+                mmu == null -> floatingBus()
+                offset == 0x10 -> keyboard.latch or (if (keyboard.keyDown) 0x80 else 0)
+                else -> keyboard.latch or (if (mmu.status(offset and 0x0F)) 0x80 else 0)
+            }
+        }
         0x6 -> {
             val high = when (offset and 0x07) {
                 0 -> cassette.input
@@ -76,7 +98,12 @@ class SoftSwitches(
                 0x5 -> video.page2 = true
                 0x6 -> video.hires = false
                 0x7 -> video.hires = true
-                else -> video.annunciators[(offset shr 1) and 3] = offset and 1 != 0
+                else -> {
+                    val on = offset and 1 != 0
+                    video.annunciators[(offset shr 1) and 3] = on
+                    // On the IIe, AN3 off selects double lo-res and hi-res.
+                    if (mmu != null && offset and 0x0E == 0x0E) video.doubleRes = !on
+                }
             }
             0x7 -> gameIo.trigger()
         }

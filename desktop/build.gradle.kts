@@ -5,16 +5,14 @@ plugins {
     kotlin("multiplatform")
 }
 
-// The desktop front end is JVM-only (Swing). All emulation lives
-// in the platform-independent :apple2 and :cpu modules.
+// The desktop front end is JVM-only (Swing). It is only the window: :host runs the
+// machine, and all emulation lives in the platform-independent :apple2 and :cpu.
 kotlin {
     jvm()
 
     sourceSets {
         jvmMain.dependencies {
-            implementation(project(":apple2"))
-            implementation(project(":devkit"))
-            implementation(project(":debugger"))
+            implementation(project(":host"))
         }
         jvmTest.dependencies { implementation(kotlin("test")) }
     }
@@ -23,19 +21,7 @@ kotlin {
 // The tests draw images but open no windows; headless AWT needs no display.
 tasks.withType<Test>().configureEach {
     systemProperty("java.awt.headless", "true")
-    systemProperty("appleiislop.romDirectory", rootProject.file("roms").absolutePath)
 }
-
-// The ROMs go in the jar, so the emulator runs from any directory (--roms DIR
-// still overrides them). Only the ones the emulator uses: roms/ may hold others.
-val romResources = tasks.register<Sync>("romResources") {
-    from(rootProject.file("roms")) {
-        include("apple2plus.rom", "video.rom", "disk2.rom")
-        into("appleiislop/roms")
-    }
-    into(layout.buildDirectory.dir("generated/romResources"))
-}
-kotlin.sourceSets.getByName("jvmMain").resources.srcDir(romResources)
 
 val mainCompilation = kotlin.jvm().compilations.getByName("main")
 val mainClassName = "appleiislop.desktop.MainKt"
@@ -120,7 +106,7 @@ fun registerPackage(name: String, type: String, what: String) = tasks.register<E
         "--name", appName,
         "--app-version", "1.0.0",
         "--vendor", "The AppleIIslop contributors",
-        "--description", "Apple II Plus emulator",
+        "--description", "Apple II, II Plus and IIe emulator",
         "--input", packageInput.get().asFile.path,
         "--main-jar", fatJar.get().archiveFileName.get(),
         "--main-class", mainClassName,

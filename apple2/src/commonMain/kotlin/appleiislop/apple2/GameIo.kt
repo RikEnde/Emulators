@@ -3,6 +3,9 @@
 
 package appleiislop.apple2
 
+import appleiislop.cpu.StateReader
+import appleiislop.cpu.StateWriter
+
 /**
  * The game I/O socket: three push buttons and four paddles.
  *
@@ -20,6 +23,20 @@ class GameIo(private val clock: Apple2Clock) {
     val paddles = IntArray(4) { CENTRE }
 
     private var triggered = Long.MIN_VALUE / 2
+
+    fun save(out: StateWriter) {
+        for (button in buttons) out.boolean(button)
+        out.ints(paddles)
+        out.long(triggered)
+    }
+
+    fun restore(input: StateReader) {
+        for (i in buttons.indices) buttons[i] = input.boolean()
+        val saved = input.ints()
+        require(saved.size == paddles.size && saved.all { it in 0..255 }) { "The save state is damaged" }
+        saved.copyInto(paddles)
+        triggered = input.long()
+    }
 
     /** An access to `$C070`: start the timers. */
     fun trigger() {

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 The AppleIIslop contributors
 // SPDX-License-Identifier: BSD-3-Clause
 
-package appleiislop.desktop
+package appleiislop.host
 
 import appleiislop.cpu.Debugger
 import appleiislop.debugger.DebugSession
@@ -19,7 +19,10 @@ class DebuggerIntegrationTest {
         main[0x11] = 0x60
         main[0x2FFC] = 0
         main[0x2FFD] = 0xD0.toByte()
-        return Roms(main, ByteArray(0x800), null)
+        val directory = kotlin.io.path.createTempDirectory("apple-roms").toFile().apply { deleteOnExit() }
+        java.io.File(directory, "apple2plus.rom").apply { deleteOnExit() }.writeBytes(main)
+        java.io.File(directory, "video.rom").apply { deleteOnExit() }.writeBytes(ByteArray(0x800))
+        return Roms.load(directory, diskInterface = false)
     }
 
     @Test fun headlessBreakpointsStopBeforeExecutingAndRespectTheFrameLimit() {
