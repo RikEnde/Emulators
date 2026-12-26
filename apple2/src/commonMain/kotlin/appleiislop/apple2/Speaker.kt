@@ -3,6 +3,9 @@
 
 package appleiislop.apple2
 
+import appleiislop.cpu.StateReader
+import appleiislop.cpu.StateWriter
+
 /**
  * The speaker: one flip-flop, toggled by any access to `$C030-$C03F`. A program
  * makes a tone by toggling it in a timed loop, so pitch and volume come from
@@ -25,6 +28,16 @@ class Speaker {
     fun toggle() {
         state = !state
         toggles++
+    }
+
+    fun save(out: StateWriter) {
+        out.boolean(state)
+        out.long(toggles)
+    }
+
+    fun restore(input: StateReader) {
+        state = input.boolean()
+        toggles = input.long()
     }
 
     private var sampleRate = 0

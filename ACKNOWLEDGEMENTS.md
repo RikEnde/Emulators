@@ -34,6 +34,12 @@ These are the sources used by the implementation and its tests.
   memory map and soft-switch table used by `Apple2MemoryBus.kt` and
   `SoftSwitches.kt`.
 
+- The authors of Apple's *Apple IIe Technical Reference Manual*: the IIe's
+  memory management, auxiliary memory, 80-column and double hi-res switches
+  in `IieMmu.kt`, `SoftSwitches.kt` and `Video.kt`.
+- **Jim Sather**: *Understanding the Apple IIe* (Quality Software, 1985);
+  `IieMmu.kt` cites chapter 5 for the MMU.
+
 - **Andy McFadden**: [CiderPress II DOS format notes](https://ciderpress2.com/formatdoc/DOS-notes.html),
   used to check the devkit disk writer's catalog, allocation bitmap and file layouts.
 
@@ -46,6 +52,10 @@ These are the sources used by the implementation and its tests.
   earlier Apple II emulation work, and **Antoine Vignau and Peter Ferrie** for
   documentation and assistance.
 
+- **Thomas Harte**: [Clock Signal](https://github.com/TomHarte/CLK), whose
+  Apple II ROM images supplied the Apple II, IIe and enhanced IIe ROMs and the
+  IIe character generators; see [ROM inputs](roms/README.md).
+
 ## 6502 tests and references
 
 - **Thomas Harte and contributors**:
@@ -54,8 +64,13 @@ These are the sources used by the implementation and its tests.
   bus accesses across all 256 opcodes.
 - **Klaus Dormann**:
   [6502 functional test](https://github.com/Klaus2m5/6502_65C02_functional_tests),
-  under GPL-3.0-or-later. Its binary, assembly source and licence are kept
-  together as test fixtures; they are not included in the emulator library.
+  and 65C02 extended opcodes test, under GPL-3.0-or-later. Their binaries,
+  assembly sources and licence are kept together as test fixtures; they are not
+  included in the emulator library.
+- **Bruce Clark**: the decimal mode test (`6502_decimal_test.a65`), placed in
+  the public domain, which checks the 65C02's ADC and SBC in decimal mode.
+- **Tom Seddon**: the 65C02 builds of those two tests, as his
+  [b2 emulator](https://github.com/tom-seddon/b2) carries them.
 - **Norbert Landsteiner**:
   [6502 instruction set reference](https://www.masswerk.at/6502/6502_instruction_set.html),
   including the undocumented opcodes and their names.
@@ -78,9 +93,9 @@ was obtained from the
 [Asimov mirror's MECC collection](https://mirrors.apple2.org.za/ftp.apple.asimov.net/images/educational/mecc/);
 its game images are not bundled with this project.
 
-The original download sources of the bundled ROM and operating-system images
-were not recorded in this checkout, so no particular archive is credited as
-their supplier. See [ROM inputs](roms/README.md) and [disk images](disks/README.md).
+The original download sources of the Apple II Plus ROMs, the Disk II ROM and
+the operating-system images were not recorded in this checkout, so no
+particular archive is credited as their supplier. See [ROM inputs](roms/README.md) and [disk images](disks/README.md).
 
 Acknowledgements do not change the licences of the source code, test fixtures
 or binary images. See [LICENSE](LICENSE), [NOTICE](NOTICE) and [LICENSES](LICENSES/).

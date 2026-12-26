@@ -8,19 +8,22 @@ import appleiislop.cpu.Operation.*
 
 /**
  * Portable NMOS 6502, executing one whole instruction (or interrupt) at a time.
+ * With [cmos], it is the enhanced Apple IIe's 65C02 instead: the opcodes
+ * in [InstructionSet.cmos], valid N and Z flags and an extra cycle in decimal
+ * mode, D cleared by interrupts, no page-wrap bug in `JMP (abs)`, and dummy
+ * reads in place of the NMOS dummy writes and wrong-page reads.
  *
  * Bus operations are emitted in order, including dummy accesses. Scheduling and
- * machine-specific wait states
- * belong to the machine, not to this class.
+ * machine-specific wait states, such as the Apple II's long cycle every
+ * 65th, belong to the machine, not to this class.
  * This is not a pin-level model: RDY, mid-instruction reset, and interrupt-vector
- * hijacking are not implemented. IRQ is checked between steps; CLI, SEI and PLP
- * delay changes to the sampled I flag by one instruction. NMI edges are latched.
+ * hijacking are not implemented. See README for the interrupt sampling contract.
  *
  * All 256 opcodes execute, including the undocumented ones, as on the real chip.
- * Set [rejectUndocumentedOpcodes] to throw [UndocumentedOpcodeException] instead,
- * which is useful for catching a program (or emulator) that ran into data.
  */
-class Cpu6502(private val bus: MemoryBus) {
+class Cpu6502(private val bus: MemoryBus, val cmos: Boolean = false) {
+    private val table = if (cmos) InstructionSet.cmos else InstructionSet.instructions
+
     var accumulator: Int = 0
         private set
     var x: Int = 0
@@ -37,9 +40,6 @@ class Cpu6502(private val bus: MemoryBus) {
     /** CPU bus cycles since construction; excludes machine-inserted wait states. */
     var totalCycles: Long = 0
         private set
-
-    /** Strict mode: throw after fetching an undocumented opcode instead of running it. */
-    var rejectUndocumentedOpcodes: Boolean = false
 
     /**
      * True after a JAM opcode. A halted CPU ignores IRQ and NMI; each [step]
@@ -83,6 +83,38 @@ class Cpu6502(private val bus: MemoryBus) {
         halted = false
     }
 
+    /** Writes everything [restoreState] needs to carry on exactly where this CPU is. */
+    fun saveState(out: StateWriter) {
+        out.int(accumulator)
+        out.int(x)
+        out.int(y)
+        out.int(stackPointer)
+        out.int(programCounter)
+        out.int(status)
+        out.long(totalCycles)
+        out.boolean(halted)
+        out.int(lastStep.ordinal)
+        out.boolean(irqAsserted)
+        out.boolean(nmiPending)
+        out.boolean(irqMasked)
+    }
+
+    /** Puts back what [saveState] wrote, interrupt pipeline included. */
+    fun restoreState(input: StateReader) {
+        accumulator = input.int(0..0xFF)
+        x = input.int(0..0xFF)
+        y = input.int(0..0xFF)
+        stackPointer = input.int(0..0xFF)
+        programCounter = input.int(0..0xFFFF)
+        status = input.int(0..0xFF)
+        totalCycles = input.long()
+        halted = input.boolean()
+        lastStep = StepKind.entries[input.int(StepKind.entries.indices)]
+        irqAsserted = input.boolean()
+        nmiPending = input.boolean()
+        irqMasked = input.boolean()
+    }
+
     /**
      * Seven-cycle reset sequence. Stack reads replace the interrupt's writes.
      * A/X/Y and D survive a warm reset, as on the NMOS chip. Power-on register
@@ -118,12 +150,8 @@ class Cpu6502(private val bus: MemoryBus) {
             interrupt(0xFFFE)
         } else {
             lastStep = StepKind.INSTRUCTION
-            val instructionAddress = programCounter
-            val opcode = fetchByte()
-            val instruction = InstructionSet.instructions[opcode]!!
-            if (!instruction.documented && rejectUndocumentedOpcodes) {
-                throw UndocumentedOpcodeException(opcode, instructionAddress)
-            }
+            bus.instructionStart(programCounter)
+            val instruction = table[fetchByte()]!!
             val previousInterruptDisable = flag(StatusFlag.INTERRUPT_DISABLE)
             execute(instruction)
 
@@ -156,15 +184,19 @@ class Cpu6502(private val bus: MemoryBus) {
             BIT -> {
                 val value = readOperand(mode)
                 setFlag(StatusFlag.ZERO, accumulator and value == 0)
-                setFlag(StatusFlag.NEGATIVE, value and 0x80 != 0)
-                setFlag(StatusFlag.OVERFLOW, value and 0x40 != 0)
+                // BIT #imm (65C02) only sets Z.
+                if (mode != IMMEDIATE) {
+                    setFlag(StatusFlag.NEGATIVE, value and 0x80 != 0)
+                    setFlag(StatusFlag.OVERFLOW, value and 0x40 != 0)
+                }
             }
-            ASL -> modify(mode) { shiftLeft(it) }
-            LSR -> modify(mode) { shiftRight(it) }
-            ROL -> modify(mode) { rotateLeft(it) }
-            ROR -> modify(mode) { rotateRight(it) }
+            ASL -> modify(mode, shortIndexed = true) { shiftLeft(it) }
+            LSR -> modify(mode, shortIndexed = true) { shiftRight(it) }
+            ROL -> modify(mode, shortIndexed = true) { rotateLeft(it) }
+            ROR -> modify(mode, shortIndexed = true) { rotateRight(it) }
             INC -> modify(mode) { it + 1 }
             DEC -> modify(mode) { it - 1 }
+            BRA -> branch(true)
             BCC -> branch(!flag(StatusFlag.CARRY))
             BCS -> branch(flag(StatusFlag.CARRY))
             BEQ -> branch(flag(StatusFlag.ZERO))
@@ -179,6 +211,26 @@ class Cpu6502(private val bus: MemoryBus) {
             BRK -> softwareInterrupt()
             RTI -> returnFromInterrupt()
             PHA -> { impliedCycle(); push(accumulator) }
+            PHX -> { impliedCycle(); push(x) }
+            PHY -> { impliedCycle(); push(y) }
+            PLX -> {
+                impliedCycle()
+                read(0x0100 or stackPointer)
+                x = updateNegativeAndZero(pull())
+            }
+            PLY -> {
+                impliedCycle()
+                read(0x0100 or stackPointer)
+                y = updateNegativeAndZero(pull())
+            }
+            STZ -> write(resolveAddress(mode, Access.WRITE), 0)
+            TSB -> testBits(mode) { it or accumulator }
+            TRB -> testBits(mode) { it and accumulator.inv() }
+            NOP1 -> Unit
+            NOP8 -> {
+                fetchWord()
+                repeat(5) { read((programCounter - 1) and 0xFFFF) }
+            }
             PHP -> { impliedCycle(); push(status or StatusFlag.BREAK) }
             PLA -> {
                 impliedCycle()
@@ -262,6 +314,15 @@ class Cpu6502(private val bus: MemoryBus) {
         return (value ushr 1) or carryIn
     }
 
+    /** TSB and TRB: Z from A AND memory, then memory changed by [transform]. */
+    private inline fun testBits(mode: AddressingMode, transform: (Int) -> Int) {
+        val address = resolveAddress(mode, Access.MODIFY)
+        val original = read(address)
+        read(address)
+        setFlag(StatusFlag.ZERO, original and accumulator == 0)
+        write(address, transform(original) and 0xFF)
+    }
+
     private fun executeImplied(operation: Operation) {
         impliedCycle()
         when (operation) {
@@ -309,6 +370,7 @@ class Cpu6502(private val bus: MemoryBus) {
             readZeroPageWord((operand + x) and 0xFF)
         }
         INDIRECT_INDEXED -> indexedAddress(readZeroPageWord(fetchByte()), y, access)
+        ZERO_PAGE_INDIRECT -> readZeroPageWord(fetchByte())
         else -> error("Addressing mode $mode has no ordinary operand address")
     }
 
@@ -320,6 +382,14 @@ class Cpu6502(private val bus: MemoryBus) {
 
     private fun indexedAddress(base: Int, index: Int, access: Access): Int {
         val address = (base + index) and 0xFFFF
+        if (cmos) {
+            // The 65C02 rereads the instruction's last byte while it adds the
+            // carry, rather than reading from the wrong page. Without a carry,
+            // a write's extra cycle reads the address it is about to write.
+            if (differentPage(base, address)) read((programCounter - 1) and 0xFFFF)
+            else if (access != Access.READ) read(address)
+            return address
+        }
         if (access != Access.READ || differentPage(base, address)) {
             // The low-byte addition happens before the carry reaches the high byte.
             read((base and 0xFF00) or (address and 0xFF))
@@ -327,16 +397,21 @@ class Cpu6502(private val bus: MemoryBus) {
         return address
     }
 
-    /** Returns the new value, already masked to a byte. */
-    private inline fun modify(mode: AddressingMode, transform: (Int) -> Int): Int {
+    /**
+     * Returns the new value, already masked to a byte. On the 65C02, the
+     * shifts and rotates ([shortIndexed]) take a cycle less with absolute X
+     * when the index doesn't cross a page, as reads do.
+     */
+    private inline fun modify(mode: AddressingMode, shortIndexed: Boolean = false, transform: (Int) -> Int): Int {
         if (mode == ACCUMULATOR) {
             impliedCycle()
             accumulator = updateNegativeAndZero(transform(accumulator))
             return accumulator
         }
-        val address = resolveAddress(mode, Access.MODIFY)
+        val address = resolveAddress(mode, if (cmos && shortIndexed) Access.READ else Access.MODIFY)
         val original = read(address)
-        write(address, original) // NMOS read-modify-write always writes twice.
+        // NMOS read-modify-write always writes twice; the 65C02 reads twice.
+        if (cmos) read(address) else write(address, original)
         val result = updateNegativeAndZero(transform(original))
         write(address, result)
         return result
@@ -408,7 +483,12 @@ class Cpu6502(private val bus: MemoryBus) {
 
     private fun jump(mode: AddressingMode) {
         val address = fetchWord()
-        programCounter = if (mode == INDIRECT) {
+        programCounter = if (cmos && mode != ABSOLUTE) {
+            // The 65C02 takes a cycle to fix the page (or add X), and has no page-wrap bug.
+            read((programCounter - 1) and 0xFFFF)
+            val pointer = if (mode == ABSOLUTE_INDEXED_INDIRECT) (address + x) and 0xFFFF else address
+            read(pointer) or (read((pointer + 1) and 0xFFFF) shl 8)
+        } else if (mode == INDIRECT) {
             // Original 6502 JMP ($xxFF) reads its high byte from $xx00.
             val low = read(address)
             val high = read((address and 0xFF00) or ((address + 1) and 0xFF))
@@ -441,6 +521,7 @@ class Cpu6502(private val bus: MemoryBus) {
         push(programCounter and 0xFF)
         push(status or StatusFlag.BREAK)
         setFlag(StatusFlag.INTERRUPT_DISABLE, true)
+        if (cmos) setFlag(StatusFlag.DECIMAL, false)
         programCounter = readVector(0xFFFE)
     }
 
@@ -451,6 +532,7 @@ class Cpu6502(private val bus: MemoryBus) {
         push(programCounter and 0xFF)
         push(status) // B is clear for hardware interrupts, set only by PHP/BRK.
         setFlag(StatusFlag.INTERRUPT_DISABLE, true)
+        if (cmos) setFlag(StatusFlag.DECIMAL, false)
         programCounter = readVector(vector)
         irqMasked = true
     }
@@ -486,6 +568,13 @@ class Cpu6502(private val bus: MemoryBus) {
         if (decimalSum >= 0xA0) decimalSum += 0x60
         setFlag(StatusFlag.CARRY, decimalSum > 0xFF)
         accumulator = decimalSum and 0xFF
+        if (cmos) decimalCycle()
+    }
+
+    /** The 65C02 takes a cycle more in decimal mode, and sets N and Z from the result. */
+    private fun decimalCycle() {
+        read((programCounter - 1) and 0xFFFF)
+        updateNegativeAndZero(accumulator)
     }
 
     private fun subtractWithCarry(value: Int) {
@@ -497,6 +586,16 @@ class Cpu6502(private val bus: MemoryBus) {
         accumulator = updateNegativeAndZero(difference)
         if (!flag(StatusFlag.DECIMAL)) return
 
+        if (cmos) {
+            // The 65C02 adjusts the whole difference, then the low digit.
+            val lowDigit = (original and 0x0F) - (value and 0x0F) - borrow
+            var adjusted = difference
+            if (adjusted < 0) adjusted -= 0x60
+            if (lowDigit < 0) adjusted -= 0x06
+            accumulator = adjusted and 0xFF
+            decimalCycle()
+            return
+        }
         // NMOS SBC keeps N/Z/V from the binary subtraction, even in decimal mode.
         var lowDigit = (original and 0x0F) - (value and 0x0F) - borrow
         if (lowDigit < 0) lowDigit = ((lowDigit - 6) and 0x0F) - 0x10

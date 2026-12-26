@@ -3,6 +3,9 @@
 
 package appleiislop.apple2
 
+import appleiislop.cpu.StateReader
+import appleiislop.cpu.StateWriter
+
 /**
  * The Disk II interface card and its two drives.
  *
@@ -77,6 +80,32 @@ class DiskII(rom: ByteArray, private val clock: Apple2Clock) : SlotCard {
 
     /** True while a disk is turning: the motor is on, or was until less than a second ago. */
     val spinning: Boolean get() = motorOn || clock.ticks - motorOffTick < SPIN_DOWN_TICKS
+
+    /** Writes the card's and drives' state; the disks go in the snapshot separately. */
+    fun save(out: StateWriter) {
+        for (drive in drives) out.int(drive.halfTrack)
+        out.int(selected)
+        out.boolean(motorOn)
+        out.long(motorOffTick)
+        out.boolean(q6)
+        out.boolean(q7)
+        out.int(register)
+        out.int(anchorPosition)
+        out.long(anchorTick)
+    }
+
+    /** Puts back what [save] wrote, with the disks already in. */
+    fun restore(input: StateReader) {
+        for (drive in drives) drive.halfTrack = input.int(0..MAX_HALF_TRACK)
+        selected = input.int(0..1)
+        motorOn = input.boolean()
+        motorOffTick = input.long()
+        q6 = input.boolean()
+        q7 = input.boolean()
+        register = input.int(0..0xFF)
+        anchorPosition = input.int(0..Int.MAX_VALUE)
+        anchorTick = input.long()
+    }
 
     override fun readRom(offset: Int): Int = rom[offset and 0xFF].toInt() and 0xFF
 

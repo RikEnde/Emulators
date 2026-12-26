@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-package appleiislop.desktop
+package appleiislop.host
 
 import appleiislop.apple2.Video
 import appleiislop.devkit.*
@@ -26,6 +26,17 @@ class DevkitIntegrationTest {
                 assertTrue(run.machine.textLines().any { expected in it }, run.machine.textLines().joinToString("\n"))
                 assertEquals(source, file.readText())
                 assertTrue(Floppy.open(file).built)
+            }
+        } finally { directory.deleteRecursively() }
+    }
+
+    @Test fun runsMachineCodeFromABinary() {
+        val directory = Files.createTempDirectory("apple-devkit").toFile()
+        try {
+            val file = directory.resolve("poke.bin").apply { writeBytes(Assembler.assemble("* = \$6000\nLDA #42\nSTA \$06\nRTS\n").code) }
+            for (model in listOf("II+", "II")) {
+                val run = runHeadless(Roms.load(null), Options.parse(arrayOf("--model", model, "--run", "${file.path}@6000", "--frames", "900")))
+                assertEquals(42, run.machine.bus.peek(0x06), model)
             }
         } finally { directory.deleteRecursively() }
     }

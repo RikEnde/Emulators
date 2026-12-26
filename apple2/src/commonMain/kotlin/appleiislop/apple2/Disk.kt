@@ -3,6 +3,9 @@
 
 package appleiislop.apple2
 
+import appleiislop.cpu.StateReader
+import appleiislop.cpu.StateWriter
+
 /**
  * A 5.25-inch floppy disk as the Disk II sees it: 35 tracks, each a ring of
  * "nibbles", the bytes with their top bit set that the drive's electronics
@@ -33,6 +36,15 @@ class Disk private constructor(private val tracks: Array<ByteArray>, private val
     internal fun write(track: Int, position: Int, nibble: Int) {
         tracks[track][position] = nibble.toByte()
         changes++
+    }
+
+    /** Writes the disk, nibbles and all, for [restoreState]. */
+    fun saveState(out: StateWriter) {
+        for (track in tracks) out.bytes(track)
+        out.boolean(sectors != null)
+        sectors?.let { out.bytes(it) }
+        out.boolean(writeProtected)
+        out.long(changes)
     }
 
     /**
@@ -141,6 +153,16 @@ class Disk private constructor(private val tracks: Array<ByteArray>, private val
          * and no catalogue: `INIT HELLO` in DOS 3.3 makes it a disk that boots.
          */
         fun blank(): Disk = parse(ByteArray(IMAGE_SIZE), SectorOrder.DOS)
+
+        /** Reads what [saveState] wrote. */
+        fun restoreState(input: StateReader): Disk {
+            val tracks = Array(TRACKS) { input.bytes().also { require(it.size in 1..0x4000) { "The save state is damaged" } } }
+            val sectors = if (input.boolean()) input.bytes().also { require(it.size == IMAGE_SIZE) { "The save state is damaged" } } else null
+            return Disk(tracks, sectors).apply {
+                writeProtected = input.boolean()
+                changes = input.long()
+            }
+        }
 
         private fun encodeTrack(physical: ByteArray, track: Int, volume: Int): ByteArray {
             val out = ArrayList<Byte>(NIB_TRACK_SIZE)

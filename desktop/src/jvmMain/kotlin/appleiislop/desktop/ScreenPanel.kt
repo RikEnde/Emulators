@@ -4,6 +4,7 @@
 package appleiislop.desktop
 
 import appleiislop.apple2.Video
+import appleiislop.host.Emulator
 import java.awt.Color
 import java.awt.Dimension
 import java.awt.Graphics

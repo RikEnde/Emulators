@@ -60,22 +60,27 @@ data class DisassembledInstruction(
 class Disassembler(
     private val peek: (address: Int) -> Int,
     private val label: (address: Int) -> String? = { null },
+    /** Decode the 65C02's instruction set (the enhanced IIe's CPU) instead of the NMOS 6502's. */
+    cmos: Boolean = false,
 ) {
+    private val table = if (cmos) InstructionSet.cmos else InstructionSet.instructions
+
     /** Decodes the instruction stored at [address], as if it were at [origin]. */
     fun instruction(address: Int, origin: Int = address): DisassembledInstruction {
         val start = origin and 0xFFFF
         val opcode = peek(address and 0xFFFF) and 0xFF
-        val instruction = InstructionSet.instructions[opcode] ?: error("No instruction for opcode $opcode")
+        val instruction = table[opcode] ?: error("No instruction for opcode $opcode")
         val mode = instruction.mode
-        val bytes = listOf(opcode) + List(operandLength(mode)) { peek((address + 1 + it) and 0xFFFF) and 0xFF }
+        val bytes = listOf(opcode) + List(Opcodes.operandLength(mode)) { peek((address + 1 + it) and 0xFFFF) and 0xFF }
         val byte = bytes.getOrElse(1) { 0 }
         val word = byte or (bytes.getOrElse(2) { 0 } shl 8)
         val target = when (mode) {
             AddressingMode.IMPLIED, AddressingMode.ACCUMULATOR, AddressingMode.IMMEDIATE -> null
             AddressingMode.ZERO_PAGE, AddressingMode.ZERO_PAGE_X, AddressingMode.ZERO_PAGE_Y,
-            AddressingMode.INDEXED_INDIRECT, AddressingMode.INDIRECT_INDEXED -> byte
+            AddressingMode.INDEXED_INDIRECT, AddressingMode.INDIRECT_INDEXED,
+            AddressingMode.ZERO_PAGE_INDIRECT -> byte
             AddressingMode.ABSOLUTE, AddressingMode.ABSOLUTE_X, AddressingMode.ABSOLUTE_Y,
-            AddressingMode.INDIRECT -> word
+            AddressingMode.INDIRECT, AddressingMode.ABSOLUTE_INDEXED_INDIRECT -> word
             // The offset is signed and counts from the next instruction.
             AddressingMode.RELATIVE -> (start + 2 + byte.toByte()) and 0xFFFF
         }
@@ -91,8 +96,10 @@ class Disassembler(
             AddressingMode.INDIRECT -> "($name)"
             AddressingMode.INDEXED_INDIRECT -> "($name,X)"
             AddressingMode.INDIRECT_INDEXED -> "($name),Y"
+            AddressingMode.ZERO_PAGE_INDIRECT -> "($name)"
+            AddressingMode.ABSOLUTE_INDEXED_INDIRECT -> "($name,X)"
         }
-        return DisassembledInstruction(start, bytes, instruction.operation.name, operand, target, instruction.documented)
+        return DisassembledInstruction(start, bytes, instruction.operation.mnemonic, operand, target, instruction.documented)
     }
 
     /** [count] instructions, one after the other, stored from [address], as if they were at [origin]. */
@@ -145,17 +152,10 @@ class Disassembler(
     fun listing(start: Int, end: Int, origin: Int = start): String = range(start, end, origin).joinToString("\n")
 
     private companion object {
-        fun operandLength(mode: AddressingMode): Int = when (mode) {
-            AddressingMode.IMPLIED, AddressingMode.ACCUMULATOR -> 0
-            AddressingMode.ABSOLUTE, AddressingMode.ABSOLUTE_X, AddressingMode.ABSOLUTE_Y,
-            AddressingMode.INDIRECT -> 2
-            else -> 1
-        }
-
         val AddressingMode.zeroPage: Boolean
             get() = this == AddressingMode.ZERO_PAGE || this == AddressingMode.ZERO_PAGE_X ||
                 this == AddressingMode.ZERO_PAGE_Y || this == AddressingMode.INDEXED_INDIRECT ||
-                this == AddressingMode.INDIRECT_INDEXED
+                this == AddressingMode.INDIRECT_INDEXED || this == AddressingMode.ZERO_PAGE_INDIRECT
     }
 }
 

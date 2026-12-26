@@ -6,6 +6,9 @@ package appleiislop.debugger
 import appleiislop.cpu.CpuState
 import appleiislop.cpu.StepKind
 
+/** What stopped the machine. */
+enum class DebugStop { BREAKPOINT, STEP, RUN_TO, PAUSE, ERROR }
+
 /**
  * The machine as the debugger window shows it, copied on the emulation thread
  * so the window can read it at leisure without touching the live machine.
@@ -17,7 +20,7 @@ class DebugSnapshot(
     val halted: Boolean,
     /** CPU cycles since power on, without any wait states the machine adds. */
     val cycles: Long,
-    /** Completed worker frames; the desktop counter continues across power cycles. */
+    /** Video frames since power on, as the machine counts them. */
     val frame: Long,
     /** All 64 KiB as the CPU sees it now (RAM, ROM, I/O), read without side effects. */
     val memory: IntArray,
@@ -25,6 +28,10 @@ class DebugSnapshot(
     val paused: Boolean,
     /** Why the machine is stopped, or null while it runs. */
     val stopReason: String?,
+    /** The CPU is a 65C02, whose code disassembles differently. */
+    val cmos: Boolean = false,
+    /** The kind of stop [stopReason] describes, or null while it runs. */
+    val stop: DebugStop? = null,
 ) {
     fun peek(address: Int): Int = memory[address and 0xFFFF]
 }
