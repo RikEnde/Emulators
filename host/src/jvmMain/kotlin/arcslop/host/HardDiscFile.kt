@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 The Arcslop contributors
 // SPDX-License-Identifier: BSD-3-Clause
 
-package arcslop.desktop
+package arcslop.host
 
 import arcslop.archimedes.HardDisc
 import arcslop.devkit.AdfsHardDisc

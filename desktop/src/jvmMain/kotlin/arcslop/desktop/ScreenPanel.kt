@@ -5,6 +5,7 @@ package arcslop.desktop
 
 import arcslop.archimedes.ArcKey
 import arcslop.archimedes.Vidc
+import arcslop.host.Emulator
 import java.awt.AWTException
 import java.awt.Color
 import java.awt.Cursor

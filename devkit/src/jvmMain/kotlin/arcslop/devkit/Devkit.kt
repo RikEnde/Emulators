@@ -10,8 +10,10 @@ import kotlin.system.exitProcess
 /** A source file that can't be built. The message names the file and line: `hello.asm:12: No such label: loop`. */
 class BuildError(message: String) : Exception(message)
 
-/** A built file for the disc, and the labels, for machine code. */
-class Program(val file: AdfsFile, val symbols: Map<String, Int> = emptyMap()) {
+/** A built file for the disc, and for machine code its [assembly], with the labels and source lines. */
+class Program(val file: AdfsFile, val assembly: Assembly? = null) {
+    val symbols: Map<String, Int> get() = assembly?.symbols ?: emptyMap()
+
     /** What to type at the `*` prompt to run it from drive 0. */
     val runCommand: String get() = "Run ADFS::0.$.${file.name}"
 
@@ -22,7 +24,8 @@ class Program(val file: AdfsFile, val symbols: Map<String, Int> = emptyMap()) {
  * Builds files from disk for an ADFS disc: `.bas` for BBC BASIC V, `.asm`
  * for the ARM assembler. Other files go on as they are: `NAME,xxx` gets file
  * type xxx (hex), as RISC OS names files on other systems; `.txt` is Text;
- * anything else is Data.
+ * anything else is Data. `code.bin@8000` is machine code from another tool,
+ * to load at &8000.
  */
 object Devkit {
     val SOURCE_EXTENSIONS = setOf("bas", "asm")
@@ -42,6 +45,7 @@ object Devkit {
         } catch (e: IllegalArgumentException) {
             throw BuildError("${source.name}: ${e.message}; give another with --name")
         }
+        if (isBinary(source)) return binary(source, name, exec, time)
         val bytes = try {
             source.readBytes()
         } catch (e: java.io.IOException) {
@@ -61,7 +65,7 @@ object Devkit {
                     } else {
                         AdfsFile(name, assembly.start, start, assembly.code)
                     }
-                    Program(file, assembly.symbols)
+                    Program(file, assembly)
                 }
                 TYPED.matches(source.name) -> {
                     val type = source.name.substringAfterLast(',').toInt(16)
@@ -74,6 +78,37 @@ object Devkit {
             throw BuildError("${source.path}:${e.line}: ${e.reason}")
         } catch (e: IllegalArgumentException) {
             throw BuildError("${source.path}: ${e.message}")
+        }
+    }
+
+    /** True if [build] makes a program of [file] rather than taking it as it is: a `.bas` or `.asm` source, or a `.bin`. */
+    fun canBuild(file: File): Boolean = file.extension.lowercase() in SOURCE_EXTENSIONS || isBinary(file)
+
+    private fun isBinary(file: File) = file.extension.substringBefore('@').equals("bin", ignoreCase = true)
+
+    /**
+     * Machine code from another assembler or compiler. The file holds only the
+     * code, so its name is given with the load address: `code.bin@8000`. As
+     * for assembled code, code that loads and starts at &8000 is Absolute.
+     */
+    private fun binary(source: File, name: String, exec: String?, time: Long): Program {
+        val load = hexAddress(source.extension.substringAfter('@', ""))
+            ?: throw BuildError("${source.name}: a .bin needs its load address in hex, as in ${source.nameWithoutExtension}.bin@8000")
+        val start = if (exec == null) load else hexAddress(exec) ?: throw BuildError("--exec $exec: not a hex address")
+        val file = File(source.path.substringBeforeLast('@'))
+        val bytes = try {
+            file.readBytes()
+        } catch (e: java.io.IOException) {
+            throw BuildError("Can't read ${file.path}: ${e.message}")
+        }
+        return try {
+            if (load == Assembler.DEFAULT_START && start == Assembler.DEFAULT_START) {
+                Program(Adfs.typedFile(name, Adfs.TYPE_ABSOLUTE, bytes, time))
+            } else {
+                Program(AdfsFile(name, load, start, bytes))
+            }
+        } catch (e: IllegalArgumentException) {
+            throw BuildError("${file.path}: ${e.message}")
         }
     }
 
@@ -119,7 +154,9 @@ const val DEVKIT_USAGE = """Usage: devkit [options] FILE...
 Builds BBC BASIC V (.bas) and ARM assembler (.asm) sources onto an ADFS disc
 image, each in the root directory, named after its file and cut to 10
 characters: hello.bas is hello. Other files go on as they are: NAME,xxx gets
-file type xxx, .txt is Text and anything else Data.
+file type xxx, .txt is Text and anything else Data. Machine code from another
+tool goes on with its load address: code.bin@8000 loads at &8000, and is an
+Absolute file there.
   -o FILE         The disc image to write (default: the first file's name, with
                   .adl or .adf for the format)
   --format F      L: 640K, old map, .adl (the default); E: 800K, new map, .adf
@@ -127,7 +164,7 @@ file type xxx, .txt is Text and anything else Data.
                   on the disc, keeping file types, dates and directories
   --name NAME     The name on disc, up to 10 characters (one file only)
   --exec ADDR     Where machine code starts: a label or hex address (one source
-                  only; default: its first byte)
+                  or .bin only; default: its first byte)
   --title NAME    The disc's name (default: Arcslop)
   --boot N        The boot option, as *Opt 4,N (default: 0)
   --symbols       Print the labels and constants of each assembled source

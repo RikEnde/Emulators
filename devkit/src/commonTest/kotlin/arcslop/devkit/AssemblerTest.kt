@@ -15,6 +15,26 @@ class AssemblerTest {
             (0 until 4).fold(0) { word, b -> word or ((assembly.code[i * 4 + b].toInt() and 0xFF) shl (8 * b)) }
         }
 
+    @Test
+    fun instructionsKnowTheirSourceLines() {
+        val assembly = Assembler.assemble(
+            """
+            ; comment
+            chr = 65
+            P% = &8000
+            .start MOV R0, #chr : BL out
+            .text EQUS "HI" : ALIGN
+            .out
+              MOV PC, R14
+            """.trimIndent(),
+        )
+        assertEquals(
+            listOf(AssembledLine(0x8000, 4, 4), AssembledLine(0x8004, 4, 4), AssembledLine(0x800C, 4, 7)),
+            assembly.lines,
+        )
+        assertEquals(setOf("start", "text", "out"), assembly.labels)
+    }
+
     /** Each line assembles to one word that the disassembler prints as [expected] (the line itself by default). */
     private fun roundTrip(vararg lines: Pair<String, String?>) {
         val assembly = Assembler.assemble(lines.joinToString("\n") { it.first })

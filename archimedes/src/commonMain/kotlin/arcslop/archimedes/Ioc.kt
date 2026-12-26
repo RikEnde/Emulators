@@ -3,6 +3,9 @@
 
 package arcslop.archimedes
 
+import arcslop.cpu.StateReader
+import arcslop.cpu.StateWriter
+
 /** A device on IOC's peripheral bus. [offset] is the address within its 64 KiB bank. */
 interface IocPeripheral {
     fun read(offset: Int): Int
@@ -307,6 +310,50 @@ class Ioc(private val clock: ArcClock, private val keyboard: Keyboard, private v
 
     private fun setStatusB(bit: Int, on: Boolean) {
         irqStatusB = if (on) irqStatusB or bit else irqStatusB and bit.inv()
+        updateLines()
+    }
+
+    /** The registers, the timers and the keyboard link; times are machine ticks, saved with the clock. */
+    internal fun save(out: StateWriter) {
+        for (value in intArrayOf(irqStatusA, irqMaskA, irqStatusB, irqMaskB, fiqStatus, fiqMask, control, controlInputs)) out.int(value)
+        out.ints(timerInputLatch)
+        out.ints(timerReload)
+        for (time in timerStart) out.long(time)
+        out.ints(timerOutput)
+        for (time in timerNextFire) out.long(time)
+        out.int(kartReceived)
+        out.int(transmitting)
+        out.long(transmitDone)
+        out.int(receiving)
+        out.long(receiveDone)
+        out.boolean(irLine)
+        out.boolean(ifLine)
+    }
+
+    internal fun restore(input: StateReader) {
+        irqStatusA = input.int()
+        irqMaskA = input.int()
+        irqStatusB = input.int()
+        irqMaskB = input.int()
+        fiqStatus = input.int()
+        fiqMask = input.int()
+        control = input.int(0..0xFF)
+        controlInputs = input.int(0..0xFF)
+        for (array in listOf(timerInputLatch, timerReload)) {
+            val saved = input.ints()
+            require(saved.size == array.size) { "The save state is damaged" }
+            saved.copyInto(array)
+        }
+        for (i in timerStart.indices) timerStart[i] = input.long()
+        input.ints().also { require(it.size == timerOutput.size) { "The save state is damaged" } }.copyInto(timerOutput)
+        for (i in timerNextFire.indices) timerNextFire[i] = input.long()
+        kartReceived = input.int(0..0xFF)
+        transmitting = input.int(-1..0xFF)
+        transmitDone = input.long()
+        receiving = input.int(-1..0xFF)
+        receiveDone = input.long()
+        irLine = input.boolean()
+        ifLine = input.boolean()
         updateLines()
     }
 

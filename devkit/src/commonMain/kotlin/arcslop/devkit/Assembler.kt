@@ -4,8 +4,21 @@
 
 package arcslop.devkit
 
-/** Machine code from [Assembler.assemble]: [code] runs from [start]. [symbols] are its labels and constants. */
-class Assembly(val start: Int, val code: ByteArray, val symbols: Map<String, Int>) {
+/** One instruction of an [Assembly]: its [address] and [size] in bytes, and the source [line] (from 1) it is on. */
+data class AssembledLine(val address: Int, val size: Int, val line: Int)
+
+/**
+ * Machine code from [Assembler.assemble]: [code] runs from [start]. [symbols]
+ * are its labels and constants, and [labels] the names of the labels among them.
+ * [lines] has every instruction in source order, for a debugger; data has none.
+ */
+class Assembly(
+    val start: Int,
+    val code: ByteArray,
+    val symbols: Map<String, Int>,
+    val labels: Set<String> = emptySet(),
+    val lines: List<AssembledLine> = emptyList(),
+) {
     /** The address after the last byte. */
     val end: Int get() = start + code.size
 }
@@ -180,6 +193,8 @@ object Assembler {
             private set
 
         private val memory = HashMap<Int, Int>()
+        private val labels = mutableSetOf<String>()
+        private val lines = mutableListOf<AssembledLine>()
         private var line = 0
 
         fun run(statements: List<Statement>) {
@@ -198,7 +213,7 @@ object Assembler {
             val start = memory.keys.min()
             val end = memory.keys.max() + 1
             val code = ByteArray(end - start) { (memory[start + it] ?: 0).toByte() }
-            return Assembly(start, code, names.filterKeys { it != "P%" })
+            return Assembly(start, code, names.filterKeys { it != "P%" }, labels, lines)
         }
 
         private fun statement(text: String) {
@@ -208,6 +223,7 @@ object Assembler {
                     .let { if (rest.getOrNull(it.length + 1) == '%') "$it%" else it }
                 if (name.isEmpty() || !Expression.isNameStart(name[0])) throw IllegalArgumentException("Bad label name after '.'")
                 define(name, pc, resolved = true)
+                labels += name
                 rest = rest.drop(1 + name.length).trimStart()
             }
             if (rest.isEmpty()) return
@@ -231,7 +247,9 @@ object Assembler {
                 else -> {
                     val decoded = decode(word) ?: throw IllegalArgumentException("Not an instruction: $rest")
                     if (pc and 3 != 0) throw IllegalArgumentException("An instruction at ${hex(pc)}, which isn't a word boundary: put ALIGN before it")
+                    val at = pc
                     emitWord(instruction(decoded, operand))
+                    lines += AssembledLine(at, 4, line)
                 }
             }
         }

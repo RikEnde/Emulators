@@ -52,4 +52,17 @@ class DevkitCommandTest {
         assertEquals(0x9000, program.file.load)
         assertEquals(0x9000, program.file.exec)
     }
+
+    @Test
+    fun binaryCodeGoesOnWithItsLoadAddress() {
+        val code = File(directory, "code.bin").apply { writeBytes(byteArrayOf(0x0E, 0xF0.toByte(), 0xA0.toByte(), 0xE1.toByte())) }
+        val high = Devkit.build(File("${code.path}@9000"))
+        assertEquals("code", high.file.name)
+        assertEquals(0x9000, high.file.load)
+        assertEquals(0x9000, high.file.exec)
+        assertEquals(4, high.file.data.size)
+        assertEquals(Adfs.TYPE_ABSOLUTE, Devkit.build(File("${code.path}@8000")).file.type)
+        assertTrue(Devkit.canBuild(File("${code.path}@8000")))
+        assertFailsWith<BuildError> { Devkit.build(code) }
+    }
 }

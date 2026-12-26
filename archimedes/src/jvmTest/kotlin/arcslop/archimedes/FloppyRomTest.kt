@@ -3,7 +3,6 @@
 
 package arcslop.archimedes
 
-import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
@@ -46,17 +45,5 @@ class FloppyRomTest {
         }.fold(ByteArray(0)) { all, data -> all + data }
         val found = (0..logical.size - rom.size step 256).any { logical.copyOfRange(it, it + rom.size).contentEquals(rom) }
         assertTrue(found, "the saved file isn't on the disc")
-    }
-
-    /** Not a check: shows *Cat of a disc image at the command line. Run with PROBE_DISC=file. */
-    @Test
-    fun catalogue() {
-        val path = System.getenv("PROBE_DISC") ?: return
-        val machine = freshMachine()
-        machine.fdc.drives[0] = FloppyDisc.fromImage(File(path).readBytes())
-        commandLine(machine)
-        machine.type(System.getenv("PROBE_TYPE") ?: "cat :0\n")
-        machine.runForSeconds((System.getenv("PROBE_WAIT") ?: "6").toDouble())
-        println("Saved " + machine.savePicture("catalogue").absolutePath)
     }
 }

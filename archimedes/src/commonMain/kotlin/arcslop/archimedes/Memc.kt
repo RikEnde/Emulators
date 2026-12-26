@@ -3,6 +3,9 @@
 
 package arcslop.archimedes
 
+import arcslop.cpu.StateReader
+import arcslop.cpu.StateWriter
+
 import arcslop.cpu.ArmBus
 
 /**
@@ -430,6 +433,57 @@ class Memc(ramSize: Int, rom: ByteArray, private val clock: ArcClock) : ArmBus {
             soundEndCurrent = soundEnd
             setSoundInterrupt(true)
         }
+    }
+
+    /** RAM, the page table and every register and DMA pointer; the ROM is not saved. */
+    internal fun save(out: StateWriter) {
+        out.ints(ram)
+        out.boolean(romAtZero)
+        out.int(pageSize)
+        out.boolean(osMode)
+        out.boolean(videoDma)
+        out.boolean(soundDma)
+        out.ints(pages)
+        out.ints(protection)
+        out.ints(logicalOf)
+        for (value in intArrayOf(
+            videoInit, videoStart, videoEnd, cursorInit, soundStart, soundEnd, soundPointer, soundEndCurrent,
+            videoPointer, cursorPointer,
+        )) out.int(value)
+        out.boolean(soundInterrupt)
+        out.boolean(privileged)
+    }
+
+    /** Puts back what [save] wrote, on a MEMC with as much RAM. IOC's copy of the sound interrupt is IOC's to restore. */
+    internal fun restore(input: StateReader) {
+        fun into(array: IntArray) {
+            val saved = input.ints()
+            require(saved.size == array.size) { "The save state is damaged" }
+            saved.copyInto(array)
+        }
+        into(ram)
+        romAtZero = input.boolean()
+        pageSize = input.int(0..3)
+        osMode = input.boolean()
+        videoDma = input.boolean()
+        soundDma = input.boolean()
+        into(pages)
+        into(protection)
+        into(logicalOf)
+        videoInit = input.int()
+        videoStart = input.int()
+        videoEnd = input.int()
+        cursorInit = input.int()
+        soundStart = input.int()
+        soundEnd = input.int()
+        soundPointer = input.int()
+        soundEndCurrent = input.int()
+        videoPointer = input.int()
+        cursorPointer = input.int()
+        soundInterrupt = input.boolean()
+        privileged = input.boolean()
+        aborted = false
+        buildRowColumnTables()
     }
 
     private fun setSoundInterrupt(on: Boolean) {

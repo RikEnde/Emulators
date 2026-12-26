@@ -8,6 +8,9 @@ package arcslop.debugger
 import arcslop.cpu.ArmState
 import arcslop.cpu.ArmStep
 
+/** What stopped the machine. */
+enum class DebugStop { BREAKPOINT, STEP, RUN_TO, PAUSE, ERROR }
+
 /**
  * The machine as the debugger window shows it, copied on the emulation thread
  * so the window can read it at leisure without touching the live machine.
@@ -29,6 +32,8 @@ class DebugSnapshot(
     val paused: Boolean,
     /** Why the machine is stopped, or null while it runs. */
     val stopReason: String?,
+    /** The kind of stop [stopReason] describes, or null while it runs. */
+    val stop: DebugStop? = null,
 ) {
     /** The word at [address], rounded down to a word. */
     fun peekWord(address: Int): Int = memory(address and 0x3FFFFFC)

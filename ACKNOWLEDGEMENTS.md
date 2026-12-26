@@ -19,6 +19,7 @@ operating system Arcslop runs.
   MEMC, IOC and VIDC devices were read as a reference for behaviour, such as
   the RAM row mirroring on 512K and 1M machines. No code was copied. Its ROM
   hashes confirmed our RISC OS 3.11 image.
-- **Elkslop and Beebslop**: the project layout, the desktop front end's shape
-  and the test style.
+- **Elkslop and Beebslop**: the project layout, the host and desktop front
+  end's shape, the debugger and its Debug Adapter Protocol server, the save
+  state format, and the test style.
 - The Philips **PCF8583** and Western Digital **WD1772** data sheets.

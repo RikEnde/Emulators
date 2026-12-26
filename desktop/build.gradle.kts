@@ -5,38 +5,17 @@ plugins {
     kotlin("multiplatform")
 }
 
-// The desktop front end is JVM-only (Swing). All emulation lives
-// in the platform-independent :archimedes and :cpu modules.
+// The desktop front end is JVM-only (Swing). It is only the window: :host runs the
+// machine, and all emulation lives in the platform-independent :archimedes and :cpu.
 kotlin {
     jvm()
 
     sourceSets {
         jvmMain.dependencies {
-            implementation(project(":archimedes"))
-            implementation(project(":debugger"))
-            implementation(project(":devkit"))
+            implementation(project(":host"))
         }
-        jvmTest.dependencies { implementation(kotlin("test")) }
     }
 }
-
-// The tests draw images but open no windows; headless AWT needs no display.
-tasks.withType<Test>().configureEach {
-    systemProperty("java.awt.headless", "true")
-    systemProperty("arcslop.romDirectory", rootProject.file("roms").absolutePath)
-    testLogging { events("passed", "skipped", "failed") }
-}
-
-// The ROM goes in the jar, so the emulator runs from any directory (--roms DIR
-// still overrides it).
-val romResources = tasks.register<Sync>("romResources") {
-    from(rootProject.file("roms")) {
-        include("riscos311.rom")
-        into("arcslop/roms")
-    }
-    into(layout.buildDirectory.dir("generated/romResources"))
-}
-kotlin.sourceSets.getByName("jvmMain").resources.srcDir(romResources)
 
 val mainCompilation = kotlin.jvm().compilations.getByName("main")
 val mainClassName = "arcslop.desktop.MainKt"

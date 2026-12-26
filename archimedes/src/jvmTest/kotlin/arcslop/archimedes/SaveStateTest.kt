@@ -1,0 +1,44 @@
+// SPDX-FileCopyrightText: 2026 The Arcslop contributors
+// SPDX-License-Identifier: BSD-3-Clause
+
+package arcslop.archimedes
+
+import kotlin.test.Test
+import kotlin.test.assertContentEquals
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+
+/** A machine restored from a save state carries on exactly as the one it was saved from. */
+class SaveStateTest {
+    @Test
+    fun aRestoredMachineCarriesOnAsTheOriginal() {
+        val original = freshMachine()
+        original.fdc.drives[0] = FloppyDisc.blank()
+        original.boot(20.0)
+        original.tap(ArcKey.F12)
+        original.finishDiscCommand()
+        val snapshot = ArcSnapshot.parse(ArcSnapshot.of(original, ArcModel.A310, original.fdc.drives.toList()).toBytes())
+
+        val copy = ArcMachine(loadRom(), ArcModel.A310)
+        for (drive in 0 until 4) copy.fdc.drives[drive] = snapshot.floppies[drive]
+        snapshot.restoreInto(copy)
+        assertContentEquals(original.saveState(), copy.saveState())
+
+        for (machine in listOf(original, copy)) {
+            machine.type("echo saved\n")
+            machine.runForSeconds(0.5)
+        }
+        assertContentEquals(original.vidc.pixels, copy.vidc.pixels)
+        assertContentEquals(original.saveState(), copy.saveState())
+    }
+
+    @Test
+    fun aStateOnlyFitsAMachineLikeItsOwn() {
+        val a310 = ArcMachine(loadRom(), ArcModel.A310)
+        a310.runForSeconds(0.1)
+        val state = a310.saveState()
+        val error = assertFailsWith<IllegalArgumentException> { ArcMachine(loadRom(), ArcModel.A410_1).restoreState(state) }
+        assertEquals("The saved state is for a machine without a hard disc controller", error.message)
+        assertFailsWith<IllegalArgumentException> { ArcSnapshot.parse(state) }
+    }
+}

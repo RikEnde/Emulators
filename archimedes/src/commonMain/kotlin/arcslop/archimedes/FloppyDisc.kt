@@ -3,6 +3,9 @@
 
 package arcslop.archimedes
 
+import arcslop.cpu.StateReader
+import arcslop.cpu.StateWriter
+
 /**
  * A floppy disc as tracks of sectors with ID fields, as the 1772 sees it.
  * Formatting a track replaces its sectors with whatever the format wrote.
@@ -43,6 +46,25 @@ class FloppyDisc(val tracks: Int, val sides: Int) {
         changes++
     }
 
+    /** Every sector as it is, formatted or not, and the write protection, for [restoreState]. */
+    fun saveState(out: StateWriter) {
+        out.int(tracks)
+        out.int(sides)
+        out.boolean(writeProtected)
+        for (side in 0 until sides) {
+            for (track in 0 until tracks) {
+                out.int(layout[side][track].size)
+                for (sector in layout[side][track]) {
+                    out.int(sector.track)
+                    out.int(sector.side)
+                    out.int(sector.number)
+                    out.int(sector.sizeCode)
+                    out.bytes(sector.data)
+                }
+            }
+        }
+    }
+
     /** The disc as a sector dump, in the layout it was made with (sectors in ID order). */
     fun toImage(): ByteArray {
         val out = ArrayList<Byte>()
@@ -69,6 +91,20 @@ class FloppyDisc(val tracks: Int, val sides: Int) {
                         Sector(track, side, number, format.sizeCode, data)
                     }
                     disc.layout[side][track].addAll(sectors)
+                }
+            }
+            return disc
+        }
+
+        /** Reads what [saveState] wrote. */
+        fun restoreState(input: StateReader): FloppyDisc {
+            val disc = FloppyDisc(input.int(1..90), input.int(1..2))
+            disc.writeProtected = input.boolean()
+            for (side in 0 until disc.sides) {
+                for (track in 0 until disc.tracks) {
+                    repeat(input.int(0..64)) {
+                        disc.layout[side][track] += Sector(input.int(), input.int(), input.int(), input.int(0..3), input.bytes())
+                    }
                 }
             }
             return disc

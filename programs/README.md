@@ -57,6 +57,15 @@ Code that starts at &8000 becomes an Absolute file, which `*Run` loads at
 elsewhere keeps its load and execution addresses (`--exec` names where it
 starts).
 
+## Machine code from other tools
+
+Code built by another assembler or compiler goes on the disc as it is. The file
+holds only the code, so give its load address after an `@`: `code.bin@8000`
+loads `code.bin` at &8000, as an Absolute file; `code.bin@9000` keeps &9000 as
+its load and execution address (`--exec` names another start). It works
+wherever a source does: `./run.sh --run code.bin@8000`, `--disc`, Insert Disc,
+Run Program and the devkit command.
+
 ## The devkit command
 
 ```
@@ -71,17 +80,18 @@ Usage: devkit [options] FILE...
   --zip FILE      Put the contents of a zip made on RISC OS (such as by SparkFS)
                   on the disc, keeping file types, dates and directories
   --name NAME     The name on disc, up to 10 characters (one file only)
-  --exec ADDR     Where machine code starts: a label or hex address
+  --exec ADDR     Where machine code starts: a label or hex address (one source
+                  or .bin only; default: its first byte)
   --title NAME    The disc's name (default: Arcslop)
   --boot N        The boot option, as *Opt 4,N (default: 0)
   --symbols       Print the labels and constants of each assembled source
-  --all DIR       Put every source in DIR on one disc
+  --all DIR       Put every source in DIR on one disc (default -o: DIR/build/programs.adl)
   --list FILE     List the files on a disc image
 ```
 
 Files that aren't sources go on the disc as they are: `NAME,xxx` gets file
-type `xxx`, as RISC OS names files on other systems; `.txt` is Text and
-anything else Data. The discs are L format (640K) by default, which RISC OS
+type `xxx`, as RISC OS names files on other systems; `.txt` is Text,
+`code.bin@ADDR` is machine code loaded at ADDR, and anything else Data. The discs are L format (640K) by default, which RISC OS
 3.11 reads and writes, in `.adl` images with the sides interleaved track by
 track. `--format E` makes 800K discs with the new map, in `.adf` images, for
 more than fits on an L disc.

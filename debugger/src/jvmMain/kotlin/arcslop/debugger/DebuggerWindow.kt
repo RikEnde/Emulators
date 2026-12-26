@@ -116,13 +116,17 @@ class DebuggerWindow(
     private var shownCenter = -1
 
     private val latest = AtomicReference<DebugSnapshot?>()
+    private var watch: AutoCloseable? = null
     private val updateScheduled = AtomicBoolean(false)
 
     init {
         frame.defaultCloseOperation = WindowConstants.HIDE_ON_CLOSE
         frame.addWindowListener(object : WindowAdapter() {
             // No snapshots while nobody looks at them; breakpoints stay set.
-            override fun windowClosing(e: WindowEvent) = target.watch(null)
+            override fun windowClosing(e: WindowEvent) {
+                watch?.close()
+                watch = null
+            }
         })
 
         val toolbar = JToolBar().apply {
@@ -264,7 +268,7 @@ class DebuggerWindow(
 
     /** Shows the window and starts receiving snapshots. */
     fun show() {
-        target.watch(::receive)
+        if (watch == null) watch = target.watch(::receive)
         if (!frame.isVisible) frame.isVisible = true
         frame.toFront()
     }

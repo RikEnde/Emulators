@@ -3,6 +3,9 @@
 
 package arcslop.archimedes
 
+import arcslop.cpu.StateReader
+import arcslop.cpu.StateWriter
+
 /**
  * VIDC, the video and sound controller. It has no address of its own: a word
  * written anywhere in `&3400000-&35FFFFF` carries the register in bits 24-31
@@ -229,7 +232,8 @@ class Vidc(private val clock: ArcClock, private val memc: Memc, private val ioc:
                 val value = if (byteIndex < lineBytes.size) (lineBytes[byteIndex] ushr ((p % perByte) * bits)) and mask else 0
                 colour = if (bits == 8) rgb8(value) else rgb(palette[value])
             }
-            if (cursor && x >= hCursorStart && x < hCursorStart + 32) {
+            // The pointer only shows over the display area: not in the border, nor while the display is off.
+            if (cursor && display && x >= hCursorStart && x < hCursorStart + 32 && x >= displayStart && x < displayEnd) {
                 val p = x - hCursorStart
                 val value = (cursorBytes[p ushr 2] ushr ((p and 3) * 2)) and 3
                 if (value != 0) colour = rgb(cursorColours[value - 1])
@@ -255,6 +259,83 @@ class Vidc(private val clock: ArcClock, private val memc: Memc, private val ioc:
         } else {
             pixels.fill(0)
         }
+    }
+
+    // ---------------------------------------------------------------- save states
+
+    /**
+     * The registers, where the beam is, the sound FIFO, and the last whole
+     * picture, so a restored machine shows it at once. Sampling for the host
+     * is the host's to start again.
+     */
+    internal fun save(out: StateWriter) {
+        out.ints(palette)
+        out.int(border)
+        out.ints(cursorColours)
+        out.ints(stereo)
+        out.int(soundPeriod)
+        out.int(control)
+        out.ints(rawHorizontal)
+        for (value in intArrayOf(
+            hTotal, hBorderStart, hBorderEnd, hCursorStart, vTotal, vBorderStart, vDisplayStart, vDisplayEnd,
+            vBorderEnd, vCursorStart, vCursorEnd, frameWidth, frameHeight, displayLeft, displayTop, displayWidth,
+            displayHeight, line,
+        )) out.int(value)
+        out.long(frames)
+        out.long(nextLine)
+        out.ints(fifo)
+        out.int(fifoCount)
+        out.ints(soundWords)
+        out.int(channel)
+        out.long(nextByteTime)
+        out.int(lastLeft.toRawBits())
+        out.int(lastRight.toRawBits())
+        out.ints(pixels)
+    }
+
+    internal fun restore(input: StateReader) {
+        fun into(array: IntArray) {
+            val saved = input.ints()
+            require(saved.size == array.size) { "The save state is damaged" }
+            saved.copyInto(array)
+        }
+        into(palette)
+        border = input.int()
+        into(cursorColours)
+        into(stereo)
+        soundPeriod = input.int()
+        control = input.int()
+        into(rawHorizontal)
+        hTotal = input.int()
+        hBorderStart = input.int()
+        hBorderEnd = input.int()
+        hCursorStart = input.int()
+        vTotal = input.int()
+        vBorderStart = input.int()
+        vDisplayStart = input.int()
+        vDisplayEnd = input.int()
+        vBorderEnd = input.int()
+        vCursorStart = input.int()
+        vCursorEnd = input.int()
+        frameWidth = input.int(0..WIDTH)
+        frameHeight = input.int(0..HEIGHT)
+        displayLeft = input.int()
+        displayTop = input.int()
+        displayWidth = input.int()
+        displayHeight = input.int()
+        line = input.int()
+        frames = input.long()
+        nextLine = input.long()
+        into(fifo)
+        fifoCount = input.int(0..fifo.size)
+        into(soundWords)
+        channel = input.int()
+        nextByteTime = input.long()
+        lastLeft = Float.fromBits(input.int())
+        lastRight = Float.fromBits(input.int())
+        into(pixels)
+        // The lines of this frame drawn before the save look as they did in the last.
+        pixels.copyInto(drawing)
     }
 
     // ---------------------------------------------------------------- sound

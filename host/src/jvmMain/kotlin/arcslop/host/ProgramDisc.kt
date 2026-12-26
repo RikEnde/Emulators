@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 The Arcslop contributors
 // SPDX-License-Identifier: BSD-3-Clause
 
-package arcslop.desktop
+package arcslop.host
 
 import arcslop.archimedes.FloppyDisc
 import arcslop.devkit.Adfs
@@ -34,7 +34,7 @@ object ProgramDisc {
     /** Where RISC OS loads and runs an Absolute file. */
     const val ABSOLUTE_START = 0x8000
 
-    fun isSource(file: File): Boolean = file.extension.lowercase() in Devkit.SOURCE_EXTENSIONS
+    fun isSource(file: File): Boolean = Devkit.canBuild(file)
 
     /** Builds [file] onto a disc. @throws arcslop.devkit.BuildError if it can't be built. */
     fun build(file: File): Built {
