@@ -112,7 +112,8 @@ class EmulatorWindow(private val roms: Roms, private val options: Options) {
                     JOptionPane.showMessageDialog(frame, "Couldn't save drive $drive to ${file.path}: ${error.message}", TITLE, JOptionPane.ERROR_MESSAGE)
                 }
                 override fun debuggerStopped() {
-                    SwingUtilities.invokeLater { debuggerWindow.show() }
+                    // With --debug-port the editor shows the stop.
+                    if (options.debugPort == null) SwingUtilities.invokeLater { debuggerWindow.show() }
                 }
                 override fun pausedChanged(paused: Boolean) {
                     this@EmulatorWindow.paused = paused
