@@ -33,6 +33,18 @@ SPDX-License-Identifier = "MIT"
 
 [[annotations]]
 path = [
+    "cpu/z80/src/jvmTest/resources/reference/zexdoc.com",
+    "cpu/z80/src/jvmTest/resources/reference/zexdoc.z80",
+    "cpu/z80/src/jvmTest/resources/reference/zexall.com",
+    "cpu/z80/src/jvmTest/resources/reference/zexall.z80",
+    "cpu/z80/src/jvmTest/resources/reference/zex-LICENSE.txt",
+]
+precedence = "override"
+SPDX-FileCopyrightText = "1994 Frank D. Cringle"
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = [
     "cpu/6502/src/jvmTest/resources/reference/6502_functional_test.bin",
     "cpu/6502/src/jvmTest/resources/reference/6502_functional_test.a65",
     "cpu/6502/src/jvmTest/resources/reference/65c02_extended_opcodes_test.bin",
