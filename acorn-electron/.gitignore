@@ -27,6 +27,7 @@ discs/*
 # Third-party ROM source reconstructions: no licence, so kept locally for
 # reference and never published. Only our README about them is tracked.
 docs/rom-sources/*
+docs/*.pdf
 !docs/rom-sources/README.md
 !docs/rom-sources/fetch.sh
 

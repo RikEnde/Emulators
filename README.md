@@ -18,12 +18,21 @@ saved states and settings are kept in still have older names: `elkslop`
 (Electron), `arcslop` (Archimedes), `beebslop` (BBC Micro), `c64slop`
 (Commodore 64) and `appleiislop` (Apple II).
 
+To start an emulator, or run a program, tape or disc on it:
+
 ```sh
-acorn-electron/run.sh    # the Electron
-acorn-archimedes/run.sh  # the Archimedes
-bbc-micro/run.sh         # the BBC Micro
-commodore-64/run.sh      # the Commodore 64
-appleII/run.sh           # the Apple II
+./run.sh electron                                    # just the Electron
+./run.sh electron acorn-electron/programs/hello.bas  # a BASIC program
+./run.sh bbc bbc-micro/discs/welcome.ssd             # a disc
+./run.sh c64 commodore-64/disks/trex64.d64           # a disk
+./run.sh --help                                      # the emulators and the files each takes
+```
+
+`run.sh` picks the emulator's options from the file's extension and passes on any
+others, such as `--scale 2`. It uses the `run.sh` in each emulator's folder,
+which works on its own too.
+
+```sh
 ./gradlew jvmTest        # test everything
 ./gradlew fatJar         # a runnable jar of each emulator, in its desktop/build/libs
 ./gradlew packageApp     # a standalone app of each, in its desktop/build/jpackage
