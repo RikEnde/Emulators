@@ -34,32 +34,35 @@ internal enum class Z80Operation {
     OUTI, OUTD, OTIR, OTDR,
 }
 
-/** What an instruction works on. An `AT_` is the memory at that address: what assemblers write in brackets. */
-internal enum class Z80Operand {
-    NONE,
+/**
+ * What an instruction works on. An `AT_` is the memory at that address, which
+ * assemblers write in brackets. [text] is the way an assembler has it.
+ */
+internal enum class Z80Operand(val text: String) {
+    NONE(""),
 
-    A, F, B, C, D, E, H, L, I, R,
-    AF, BC, DE, HL, SP,
+    A("A"), F("F"), B("B"), C("C"), D("D"), E("E"), H("H"), L("L"), I("I"), R("R"),
+    AF("AF"), BC("BC"), DE("DE"), HL("HL"), SP("SP"),
 
-    /** AF', in the second register set. */
-    AF2,
+    /** The one in the second register set. */
+    AF2("AF'"),
 
-    AT_BC, AT_DE, AT_HL, AT_SP,
+    AT_BC("(BC)"), AT_DE("(DE)"), AT_HL("(HL)"), AT_SP("(SP)"),
 
     /** The byte after the opcode, and the word there. */
-    N, NN,
+    N("n"), NN("nn"),
 
     /** The memory at the address after the opcode. */
-    AT_NN,
+    AT_NN("(nn)"),
 
-    /** The port with the number after the opcode, and the port in BC, which assemblers write as `(C)`. */
-    AT_N, AT_C,
+    /** The port with the number after the opcode, and the port in BC, in spite of its name. */
+    AT_N("(n)"), AT_C("(C)"),
 
     /** The byte after the opcode, as a distance to jump, counted from the next instruction. */
-    RELATIVE,
+    RELATIVE("e"),
 
     /** Conditions: the zero, carry, parity and sign flags being off or on. */
-    IF_NZ, IF_Z, IF_NC, IF_C, IF_PO, IF_PE, IF_P, IF_M,
+    IF_NZ("NZ"), IF_Z("Z"), IF_NC("NC"), IF_C("C"), IF_PO("PO"), IF_PE("PE"), IF_P("P"), IF_M("M"),
 }
 
 /** One instruction, with its operands in the order an assembler has them: [first] is where the result goes. */
