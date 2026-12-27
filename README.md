@@ -32,3 +32,7 @@ Each folder is a Gradle build of its own, and has its own README and licence
 files. The build in this folder only ties them together: open this folder in an
 IDE to work on everything at once. The Gradle wrapper is only here; run it as
 `../gradlew` in a folder to build just that one.
+
+The versions are the same everywhere: Gradle's is in
+`gradle/wrapper/gradle-wrapper.properties`, and `build-logic` sets Kotlin's and
+the oldest Java the jars run on, 17.

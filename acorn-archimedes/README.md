@@ -30,8 +30,7 @@ A440/1: 4MB of RAM and a 20MB hard disc.
 
 `run.sh` builds `desktop/build/libs/arcslop.jar` with Gradle if needed, then
 runs it. It needs a JDK 17 or newer: `$JAVA_HOME`, else `.tools/jdk`, else
-`java` on the `PATH`. The ROM is built into the jar. To run the jar elsewhere,
-use a Java at least as new as the JDK that built it.
+`java` on the `PATH`. The ROM is built into the jar.
 
 | Option | Meaning |
 |---|---|

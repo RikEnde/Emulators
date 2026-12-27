@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 plugins {
-    kotlin("multiplatform")
+    id("slop.kotlin")
 }
 
 // Runs an Apple II on the host without a window: the emulation thread, sound,

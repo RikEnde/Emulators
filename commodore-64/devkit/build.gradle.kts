@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 plugins {
-    kotlin("multiplatform")
+    id("slop.kotlin")
 }
 
 // Cross-development for the C64: a BASIC V2 tokeniser, a 6502 assembler in the
@@ -9,13 +9,7 @@ plugins {
 // load. It knows the CPU's opcodes (slop:6502) and nothing of the emulator; the tests
 // use :c64 to read back the disks it writes.
 kotlin {
-    jvm {
-        // Java 17 bytecode and API, whichever JDK runs the build, so the jar runs on 17+.
-        compilerOptions {
-            jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
-            freeCompilerArgs.add("-Xjdk-release=17")
-        }
-    }
+    jvm()
 
     sourceSets {
         commonMain.dependencies { implementation("slop:6502") }

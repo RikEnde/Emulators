@@ -1,19 +1,13 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 plugins {
-    kotlin("multiplatform")
+    id("slop.kotlin")
 }
 
 // The desktop front end is JVM-only (Swing). It is only the window: :host runs the
 // machine, and all emulation lives in the platform-independent :electron and slop:6502.
 kotlin {
-    jvm {
-        // Java 17 bytecode and API, whichever JDK runs the build, so the jar runs on 17+.
-        compilerOptions {
-            jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
-            freeCompilerArgs.add("-Xjdk-release=17")
-        }
-    }
+    jvm()
 
     sourceSets {
         jvmMain.dependencies {

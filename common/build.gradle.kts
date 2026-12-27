@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 plugins {
-    kotlin("multiplatform") version "2.4.21" apply false
+    id("slop.kotlin") apply false
 }
 
 // The emulators ask for these modules as slop:6502 and so on, and Gradle builds

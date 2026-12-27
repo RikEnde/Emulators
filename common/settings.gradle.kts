@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 pluginManagement {
+    includeBuild("../build-logic")
     repositories {
         gradlePluginPortal()
         mavenCentral()

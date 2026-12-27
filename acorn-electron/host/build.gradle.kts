@@ -1,20 +1,14 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 plugins {
-    kotlin("multiplatform")
+    id("slop.kotlin")
 }
 
 // Runs an Electron on the host without a window: the emulation thread, sound,
 // typing, media and state files, options, headless runs and debugging from an
 // editor. A front end such as :desktop adds the window. No AWT or Swing here.
 kotlin {
-    jvm {
-        // Java 17 bytecode and API, whichever JDK runs the build, so the jar runs on 17+.
-        compilerOptions {
-            jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
-            freeCompilerArgs.add("-Xjdk-release=17")
-        }
-    }
+    jvm()
 
     sourceSets {
         commonMain.dependencies { api(project(":electron")) }
