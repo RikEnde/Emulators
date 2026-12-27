@@ -20,7 +20,7 @@ import c64slop.c64.Program as Prg
  * It builds them with the devkit and runs them as `--run` does, with the
  * program on a disk in the drive. To save the 1541's ten seconds or so, the
  * program goes straight into memory, as `LOAD"NAME",8,1` would put it, and
- * `SYS` starts it. Adapted from Elkslop's `EditorHost`, which loads from tape.
+ * `SYS` starts it.
  *
  * @param inserted called with each source whose disk goes in the drive.
  */

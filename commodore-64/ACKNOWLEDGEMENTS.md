@@ -35,8 +35,8 @@ SID. Its BASIC V2 came from Microsoft's 6502 BASIC; the KERNAL is Commodore's.
 - **[MAME](https://github.com/mamedev/mame)**, BSD-3-Clause: the C64 driver
   (`c64.cpp`), the 6526 CIA (`mos6526.cpp`) and the 1541 (`c1541.cpp`), by
   Curt Coder, for the chips' wiring and register behavior, and the 6522 VIA
-  (`6522via.cpp`), by Peter Trauner and Mathis Rosenhauer, through the BBC
-  Micro emulator. No MAME code is used. Its ROM hashes confirmed our 1541 ROM.
+  (`6522via.cpp`), by Peter Trauner and Mathis Rosenhauer. No MAME code is
+  used. Its ROM hashes confirmed our 1541 ROM.
 - **[reSID](https://en.wikipedia.org/wiki/ReSID)**, by Dag Lem: the SID's
   envelope rate periods and exponential decay, as its documentation describes
   them. reSID is GPL, and none of its code is used here.
@@ -55,9 +55,7 @@ SID. Its BASIC V2 came from Microsoft's 6502 BASIC; the KERNAL is Commodore's.
 
 ## 6502 tests and references
 
-The CPU comes from the [BBC Micro emulator](../bbc-micro/README.md), which took it
-from the [Electron emulator](../acorn-electron/README.md), and with it the work it
-was checked against:
+The CPU was checked against this work:
 
 - **Thomas Harte and contributors**:
   [SingleStepTests 65x02](https://github.com/SingleStepTests/65x02) (MIT), whose

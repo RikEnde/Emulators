@@ -7,7 +7,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
-/** UEF reading is adapted from Elkslop's `UefTapeTest`; recording and writing are new. */
 class TapeTest {
     private val header = "UEF File!".encodeToByteArray() + byteArrayOf(0, 10, 0)
 

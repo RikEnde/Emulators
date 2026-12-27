@@ -6,7 +6,7 @@ import javax.sound.sampled.AudioFormat
 import javax.sound.sampled.AudioSystem
 import javax.sound.sampled.SourceDataLine
 
-/** 16-bit mono PCM output. [write] blocks when the device buffer is full. Copied from Beebslop, which copied it from Elkslop. */
+/** 16-bit mono PCM output. [write] blocks when the device buffer is full. */
 class AudioOutput private constructor(private val line: SourceDataLine, sampleRate: Int) {
     private var bytes = ByteArray(0)
     private val fade = SoundFade(delay = sampleRate / 50, ramp = sampleRate / 200)

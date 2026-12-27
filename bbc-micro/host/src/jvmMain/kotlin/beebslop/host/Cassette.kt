@@ -9,7 +9,7 @@ import slop.devkit.Program
 import java.io.File
 import java.io.IOException
 
-/** A tape to put in the recorder, and what to type to run the program on it. Adapted from Elkslop's `Cassette`. */
+/** A tape to put in the recorder, and what to type to run the program on it. */
 class Cassette(val tape: Tape, val runCommand: String) {
     companion object {
         /**

@@ -13,7 +13,6 @@ import java.util.zip.GZIPOutputStream
 /**
  * Save states on disk: a [C64Snapshot], gzipped. The one C64slop saves
  * on quitting and resumes from is [resumeFile]; others are named by the user.
- * Adapted from Elkslop's `StateFile`.
  */
 object StateFile {
     const val EXTENSION = "c64state"

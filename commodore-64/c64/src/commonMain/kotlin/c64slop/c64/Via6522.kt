@@ -20,7 +20,7 @@ interface ViaPorts {
  * A 6522 Versatile Interface Adapter, clocked by the 1541's 1 MHz clock. The
  * drive has two: one for the serial bus, one for the disk mechanism.
  *
- * Copied from Beebslop, where register behavior follows the BBC Micro's
+ * Register behavior follows the BBC Micro's
  * *Advanced User Guide* (chapter 22) and MAME's `6522via.cpp`. Each [tick] is
  * one 1 MHz cycle:
  *

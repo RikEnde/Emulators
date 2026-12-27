@@ -14,8 +14,6 @@ import beebslop.bbc.KeyboardMatrix.Key
  * In a chord, the modifiers go down a frame before the last key, as a person
  * would press them. For lower case the typist first turns CAPS LOCK off, and it
  * turns SHIFT LOCK off before anything else, reading both from the LEDs.
- *
- * Adapted from Elkslop's `TextTyper`.
  */
 class Typist {
     private sealed interface Item {

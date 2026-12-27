@@ -13,7 +13,6 @@ path = [
     "gradle.properties",
 ]
 precedence = "aggregate"
-SPDX-FileCopyrightText = "2026 The AppleIIslop contributors"
 SPDX-License-Identifier = "BSD-3-Clause"
 
 # BASIC sources can't hold a comment that isn't part of the program, and
@@ -21,7 +20,6 @@ SPDX-License-Identifier = "BSD-3-Clause"
 [[annotations]]
 path = ["programs/*.bas", "programs/greeting.asm"]
 precedence = "aggregate"
-SPDX-FileCopyrightText = "2026 The AppleIIslop contributors"
 SPDX-License-Identifier = "BSD-3-Clause"
 
 [[annotations]]

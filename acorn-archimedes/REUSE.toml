@@ -13,14 +13,12 @@ path = [
     "gradle.properties",
 ]
 precedence = "aggregate"
-SPDX-FileCopyrightText = "2026 The Arcslop contributors"
 SPDX-License-Identifier = "BSD-3-Clause"
 
 # Program sources can't hold a comment that isn't part of the program.
 [[annotations]]
 path = ["programs/*.bas", "programs/*.asm"]
 precedence = "aggregate"
-SPDX-FileCopyrightText = "2026 The Arcslop contributors"
 SPDX-License-Identifier = "BSD-3-Clause"
 
 [[annotations]]

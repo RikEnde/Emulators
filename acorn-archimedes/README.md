@@ -323,8 +323,7 @@ describes them. The Archimedes' side of the server is `EditorHost.kt` in `host`.
 ## Devkit module
 
 `devkit/src/commonMain/kotlin/arcslop/devkit` builds programs for the
-Archimedes on the host. It knows nothing of the emulator. It follows
-the BBC Micro's devkit, rewritten for BASIC V, the ARM and ADFS.
+Archimedes on the host. It knows nothing of the emulator.
 
 - `BasicTokeniser.kt`, `BasicKeywords.kt`: BASIC V source to the tokenised
   program BASIC keeps at PAGE (&8F00). The keyword table, with its two-byte

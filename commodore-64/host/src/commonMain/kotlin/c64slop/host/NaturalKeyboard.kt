@@ -8,7 +8,6 @@ import c64slop.c64.KeyboardMatrix.Key
 /**
  * The Natural keyboard layout: each host key presses whatever the C64 needs to
  * type the character the host produced. Runs on the emulation thread.
- * Adapted from Beebslop's `NaturalKeyboard`.
  *
  * The two keyboards disagree about SHIFT: on a US keyboard " is Shift+' but on
  * the C64 it is SHIFT+2, and : is shifted on the host but not on the C64. So a

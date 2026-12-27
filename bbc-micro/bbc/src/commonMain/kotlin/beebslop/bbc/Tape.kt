@@ -34,8 +34,6 @@ interface CassettePort {
  * don't change the signal this model can represent and are skipped. [toUef]
  * writes the tape back out as a UEF image. Images are usually gzipped; the host
  * unpacks and packs them.
- *
- * Adapted from Elkslop's `UefTape`.
  */
 class Tape private constructor(private var cells: ByteArray, size: Int) : CassettePort {
     /** Cells recorded, from the start of the tape. */

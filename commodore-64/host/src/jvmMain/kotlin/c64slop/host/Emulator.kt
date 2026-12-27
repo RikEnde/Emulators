@@ -26,7 +26,7 @@ import java.util.zip.CRC32
 
 /**
  * Runs one C64 on a dedicated thread in real time, one VIC-II frame (a 50th of
- * a second, or a 60th on NTSC) at a time. Adapted from Beebslop's `Emulator`.
+ * a second, or a 60th on NTSC) at a time.
  * [createMachine] builds a machine for a [VideoStandard]; [powerCycle] can
  * switch to the other one.
  *

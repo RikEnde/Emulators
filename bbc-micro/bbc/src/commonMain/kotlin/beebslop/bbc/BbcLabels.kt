@@ -7,12 +7,12 @@ package beebslop.bbc
  * entry points at the top of memory, the OS vectors in page 2, and the
  * registers of the chips in SHEILA. A debugger or disassembler can show
  * `JSR OSWRCH` instead of `JSR $FFEE`, and `STA SYSVIA_ORB` instead of
- * `STA $FE40`. Adapted from Elkslop's `ElectronLabels`.
+ * `STA $FE40`.
  *
  * The OS entry point and vector names are Acorn's, as given in the Advanced
  * User Guide (see ACKNOWLEDGEMENTS.md). The 6522 and 6845 register names are
  * the chip makers' (`ORB`, `T1C_L`, `IFR`, and so on); the prefixes that say
- * which chip, such as `SYSVIA_` and `CRTC_`, are Beebslop's own. Where a
+ * which chip, such as `SYSVIA_` and `CRTC_`, are our own. Where a
  * write and a read reach different registers, the name gives both, as in
  * `FDC_COMMAND_STATUS`. Only each register's first address is named, not the
  * copies above it in its region.

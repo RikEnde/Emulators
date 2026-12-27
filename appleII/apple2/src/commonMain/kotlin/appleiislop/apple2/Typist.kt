@@ -12,8 +12,6 @@ package appleiislop.apple2
  * lose what follows. It also waits while a disk drive is turning: DOS doesn't
  * read the keyboard while it loads, and the monitor throws a waiting key away
  * when it starts.
- *
- * Adapted from Beebslop's `Typist`, which came from Elkslop's `TextTyper`.
  */
 class Typist {
     /** Characters to type, or key codes for [enqueueKey], as negative numbers. */

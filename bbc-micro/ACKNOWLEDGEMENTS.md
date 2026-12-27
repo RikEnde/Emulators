@@ -88,8 +88,7 @@ the ROM credits Sophie Wilson under her former name.
 
 ## 6502 tests and references
 
-The CPU comes from the [Electron emulator](../acorn-electron/README.md), and with
-it the work it was checked against:
+The CPU was checked against this work:
 
 - **Thomas Harte and contributors**:
   [SingleStepTests 65x02](https://github.com/SingleStepTests/65x02) (MIT), whose
@@ -118,8 +117,8 @@ Licenses and pinned versions for the test fixtures are in
   devices run at 1 MHz.
 - **J.G. Harston**: the BBC BASIC II source reconstruction at
   [mdfs.net](https://mdfs.net/Software/BBCBasic/BBC/). The devkit's BASIC
-  tokeniser, from the Electron emulator, follows its rules; its keyword table is checked
-  against the BASIC ROM itself.
+  tokeniser follows its rules; its keyword table is checked against the BASIC
+  ROM itself.
 - The Acorn community, especially the [StarDot forums](https://stardot.org.uk)
   and [BeebWiki](https://beebwiki.mdfs.net/), where much of this knowledge is
   kept alive.

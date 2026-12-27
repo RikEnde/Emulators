@@ -23,7 +23,7 @@ import javax.swing.JFrame
  * rounded square. The A is a white right-angled triangle with a stripe down
  * its sloping side and a bar down its upright, filled red at the top and
  * yellow below, the two parted by a white band with curved edges. Drawn as
- * shapes at each size, so it stays sharp. Adapted from Beebslop's `AppIcon`.
+ * shapes at each size, so it stays sharp.
  *
  * The shapes are in the logo's own units: the A is [A_WIDTH] x [A_HEIGHT],
  * y down.

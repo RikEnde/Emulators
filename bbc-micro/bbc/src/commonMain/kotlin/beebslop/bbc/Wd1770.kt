@@ -38,7 +38,7 @@ import slop.cpu.StateWriter
  *
  * Commands and status bits are from the WD177x datasheet; MAME's `wd_fdc.cpp`
  * and its B+ and Master drivers, and b2's notes on the latches, were consulted
- * for the order of events and the wiring. Adapted from Arcslop's WD1772.
+ * for the order of events and the wiring.
  */
 class Wd1770(private val board: Board) : DiscController {
     enum class Board { B_PLUS, MASTER }

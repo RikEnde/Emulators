@@ -17,8 +17,7 @@ import javax.swing.JPanel
 
 /**
  * Shows the latest picture, cropped to the [view] for the machine's
- * [standard], scaled to fit with its shape and letterboxed in black. Adapted
- * from Beebslop's `ScreenPanel`.
+ * [standard], scaled to fit with its shape and letterboxed in black.
  */
 class ScreenPanel(private val emulator: Emulator) : JPanel() {
     private val image = BufferedImage(VicII.WIDTH, VicII.HEIGHT, BufferedImage.TYPE_INT_RGB)

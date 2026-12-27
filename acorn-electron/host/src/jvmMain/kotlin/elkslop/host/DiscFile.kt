@@ -10,7 +10,7 @@ import java.nio.file.StandardCopyOption
 
 /**
  * ADFS disc images on disk. An `.adl` file is double-sided (ADFS L); anything
- * else, usually `.adf`, is single-sided (ADFS S or M). Adapted from Beebslop's.
+ * else, usually `.adf`, is single-sided (ADFS S or M).
  */
 object DiscFile {
     fun sides(file: File): Int = if (file.extension.equals("adl", ignoreCase = true)) 2 else 1

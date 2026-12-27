@@ -1,18 +1,9 @@
 Beebslop
-Copyright 2026 The Beebslop contributors
 
 Licensed under the BSD 3-Clause License (see LICENSE). Files listed in
 REUSE.toml as third-party keep their own licenses; see LICENSES/.
 
 The shared modules in ../common have a NOTICE of their own.
-
-bbc/.../BbcLabels.kt is adapted from ElectronLabels.kt in Elkslop (https://github.com/RikEnde/elkslop), Copyright
-2026 The Elkslop contributors, under the same BSD 3-Clause License.
-These files are adapted from Elkslop's desktop front end, under the same
-license: bbc/.../Typist.kt (from TextTyper.kt), bbc/.../Tape.kt (from
-UefTape.kt and UlaCassette.kt), desktop/.../TapeFile.kt, desktop/.../KeyMapping.kt,
-desktop/.../NaturalKeyboard.kt, desktop/.../AudioOutput.kt and
-desktop/.../AppIcon.kt (the icon file code).
 
 The BBC Microcomputer ROM images (roms/os.rom, roms/basic.rom, roms/dnfs.rom,
 roms/bplus/*.rom, roms/master/*.rom) are copyright
@@ -23,18 +14,6 @@ The cassette images (tapes/*.uef) and the Welcome disc image
 (discs/welcome.ssd) are copyright Acorn Computers Ltd and are included on the
 same terms. See tapes/README.md and discs/README.md. The blank disc images
 (discs/blank-*) are made by Beebslop, under its BSD 3-Clause License.
-
-bbc/.../Wd1770.kt is adapted from the WD1772 disc controller of Arcslop
-(https://github.com/RikEnde/arcslop), Copyright 2026 The Arcslop contributors,
-under the same BSD 3-Clause License. The --model and --cmos options and the
-Restart As menu follow Arcslop's.
-
-bbc/src/jvmTest/.../TapeLoadTest.kt is adapted from Elkslop's TapeLoadTest.kt,
-desktop/.../IconExport.kt and desktop/src/jvmTest/.../DisassembleOptionsTest.kt
-from the Elkslop files of the same names, and the --disassemble, --origin and --break
-options and the debugger hooks in desktop/.../Main.kt, Emulator.kt and
-EmulatorWindow.kt from Elkslop's, all under the same BSD 3-Clause
-License.
 
 ------------------------------------------------------------------------------
 MAME

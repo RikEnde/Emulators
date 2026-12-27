@@ -15,8 +15,6 @@ import c64slop.c64.KeyboardMatrix.Key
  * In a chord, the modifiers go down a frame before the last key, as a person
  * would press them. SHIFT LOCK is released before typing, since it would turn
  * letters into graphics characters.
- *
- * Adapted from Beebslop's `Typist`.
  */
 class Typist {
     private sealed interface Item {

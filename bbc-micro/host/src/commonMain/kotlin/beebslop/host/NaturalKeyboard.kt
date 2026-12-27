@@ -8,7 +8,6 @@ import beebslop.bbc.KeyboardMatrix.Key
 /**
  * The Natural keyboard layout: each host key presses whatever the BBC needs to
  * type the character the host produced. Runs on the emulation thread.
- * Adapted from Elkslop's `NaturalKeyboard`.
  *
  * The two keyboards disagree about SHIFT: on a US keyboard = is unshifted but
  * needs SHIFT on the BBC, and : is the reverse. So a key can override the

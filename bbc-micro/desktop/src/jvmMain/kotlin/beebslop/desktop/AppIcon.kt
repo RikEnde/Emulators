@@ -22,7 +22,6 @@ import javax.swing.JFrame
  * the Model B was made for, as white dots on a black rounded square. The dots sit on a diagonal
  * lattice; each is a square with its corners cut, like the original's. Drawn
  * as shapes at each size rather than scaled from a bitmap, so it stays sharp.
- * The icon file code is adapted from Elkslop's `AppIcon`.
  */
 object AppIcon {
     /** The owl, one character per lattice point: 'o' is a dot. Dots sit where row + column is even. */
@@ -56,7 +55,7 @@ object AppIcon {
 
     /**
      * The icon at [size] x [size] pixels: the owl on a black rounded square,
-     * shaped and sized like Elkslop's icon, so they sit alike in the Dock.
+     * shaped and sized like the other emulators' icons, so they sit alike in the Dock.
      */
     fun render(size: Int): BufferedImage {
         val image = BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB)

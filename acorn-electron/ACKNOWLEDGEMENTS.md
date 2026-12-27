@@ -42,9 +42,6 @@ written by Sophie Wilson.
   and the Plus 1 Expansion ROM, ADFS 1.00 and the Plus 3 Welcome disc from its
   Linux distribution. The two ROMs match the ones MAME expects (CRC32
   `ac30b0ed` and `3289bdc6`).
-- The **[BBC Micro emulator](../bbc-micro/README.md)** and **Arcslop**: the WD1770
-  disc controller and the disc model came from the BBC Micro emulator, which took
-  its controller from Arcslop's WD1772.
 
 ## ROM disassemblies
 

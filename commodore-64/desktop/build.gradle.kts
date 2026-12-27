@@ -108,7 +108,6 @@ fun registerPackage(name: String, type: String, what: String) = tasks.register<E
         "--type", type,
         "--name", appName,
         "--app-version", "1.0.0",
-        "--vendor", "The C64slop contributors",
         "--description", "Commodore 64 emulator",
         "--input", packageInput.get().asFile.path,
         "--main-jar", fatJar.get().archiveFileName.get(),

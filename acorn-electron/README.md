@@ -99,7 +99,7 @@ Options:
 ROM or the OS), reading it without side effects. Run a program first with
 `--type`, and raise `--frames` for one that loads from tape. Addresses take an
 optional `$`, `&` or `0x`. The listing uses `$` hex, marks undocumented opcodes
-with `*`, and follows the format of the Commodore 64 emulator's:
+with `*`:
 
 ```sh
 ./run.sh --disassemble FFE3-FFF9

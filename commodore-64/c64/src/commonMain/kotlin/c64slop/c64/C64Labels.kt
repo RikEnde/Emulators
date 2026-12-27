@@ -6,13 +6,12 @@ package c64slop.c64
  * Names for the addresses C64 software calls and pokes most: the KERNAL jump
  * table at the top of memory, the 6510's port, the KERNAL's RAM vectors in page
  * 3, and the I/O chips. A debugger or disassembler can show `JSR CHROUT`
- * instead of `JSR $FFD2`, and `STA CIA1_PRA` instead of `STA $DC00`. Adapted
- * from Beebslop's `BbcLabels`.
+ * instead of `JSR $FFD2`, and `STA CIA1_PRA` instead of `STA $DC00`.
  *
  * The KERNAL routine, port and vector names are Commodore's, as given in the
  * Commodore 64 Programmer's Reference Guide (see ACKNOWLEDGEMENTS.md). The
  * 6526 register names are the chip maker's (`PRA`, `TA_LO`, `ICR`, and so
- * on); the `CIA1_` and `CIA2_` prefixes that say which chip are C64slop's own.
+ * on); the `CIA1_` and `CIA2_` prefixes that say which chip are our own.
  * The VIC-II, SID and colour RAM are named only at their base. Only each
  * register's first address is named, not the copies above it in its block.
  */

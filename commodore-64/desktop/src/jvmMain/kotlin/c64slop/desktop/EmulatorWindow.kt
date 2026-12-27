@@ -56,7 +56,7 @@ import javax.swing.SwingUtilities
 import javax.swing.WindowConstants
 import kotlin.system.exitProcess
 
-/** The emulator window: the picture, the keyboard and the menus. Adapted from Beebslop's `EmulatorWindow`. */
+/** The emulator window: the picture, the keyboard and the menus. */
 class EmulatorWindow(private val roms: Roms, private val options: Options) : Emulator.Listener {
     /** The datasette's keys, as the Tape menu last set them. */
     private enum class TapeKeys { STOP, PLAY, RECORD }
