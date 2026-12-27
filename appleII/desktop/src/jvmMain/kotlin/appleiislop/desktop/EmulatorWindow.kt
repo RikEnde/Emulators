@@ -196,7 +196,8 @@ class EmulatorWindow(private val roms: Roms, private val options: Options) : Emu
     }
 
     override fun debuggerStopped() {
-        SwingUtilities.invokeLater { debuggerWindow.show() }
+        // With --debug-port the editor shows the stop.
+        if (options.debugPort == null) SwingUtilities.invokeLater { debuggerWindow.show() }
     }
 
     override fun diskSaveFailed(drive: Int, file: File, error: IOException) {
