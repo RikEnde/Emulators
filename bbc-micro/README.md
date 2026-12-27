@@ -2,10 +2,8 @@
 
 An emulator of the Acorn BBC Microcomputer, in Kotlin Multiplatform: the
 Model A, Model B, B+64, B+128 and Master 128. By default it is a Model B with
-Acorn's disc interface. It is built the same way as its sibling,
-the [Acorn Electron emulator](../acorn-electron/README.md): a
-platform-free emulation core, a Swing desktop front end, and headless tests that
-run the real ROMs. It has three modules:
+Acorn's disc interface. It has a platform-free emulation core, a Swing desktop
+front end, and headless tests that run the real ROMs, in three modules:
 
 - `bbc`: the chips, memory map and machine clock of each model, and a headless
   `BbcMachine` that boots the real ROMs.
@@ -112,7 +110,7 @@ Tube on any model.
 ROM or the OS), reading it without side effects. Run a program first with
 `--type` or `--boot`, and raise `--frames` for one that loads from tape. Addresses
 take an optional `$`, `&` or `0x`. The listing uses `$` hex, marks undocumented
-opcodes with `*`, and has the same format as the Electron emulator's:
+opcodes with `*`:
 
 ```sh
 ./run.sh --disassemble FFE3-FFF9
@@ -142,8 +140,7 @@ FFEE  6C 0E 02  JMP ($020E)
 Insert Disc) opens a window on the running machine. It shows the code around
 the PC, the registers and flags, the stack, the breakpoints and a memory dump.
 While the machine runs they update ten times a second. When it stops, the code
-view jumps to the next instruction to run, marked `▶`. The window is
-the Electron emulator's, and works the same way.
+view jumps to the next instruction to run, marked `▶`.
 
 | Key | Button | |
 |---|---|---|

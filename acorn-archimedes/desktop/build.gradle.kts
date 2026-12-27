@@ -43,7 +43,7 @@ tasks.register<Jar>("fatJar") {
 // Native packages built by jpackage, with a trimmed Java runtime inside, so they
 // run on machines without Java. jpackage builds only for the OS it runs on:
 // packageApp works everywhere; packageDmg needs macOS. jpackage comes with
-// JDK 17+; this uses the JDK that runs Gradle (JAVA_HOME). Adapted from Beebslop.
+// JDK 17+; this uses the JDK that runs Gradle (JAVA_HOME).
 val fatJar = tasks.named<Jar>("fatJar")
 val packageInput = layout.buildDirectory.dir("jpackage/input")
 val packageOutput = layout.buildDirectory.dir("jpackage")
@@ -99,7 +99,6 @@ fun registerPackage(name: String, type: String, what: String) = tasks.register<E
         "--type", type,
         "--name", appName,
         "--app-version", "1.0.0",
-        "--vendor", "The Arcslop contributors",
         "--description", "Acorn Archimedes emulator",
         "--input", packageInput.get().asFile.path,
         "--main-jar", fatJar.get().archiveFileName.get(),

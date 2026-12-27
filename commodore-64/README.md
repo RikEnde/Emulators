@@ -79,8 +79,7 @@ the arrow keys work; **Debug** opens the debugger; **View** sets the size;
 Insert Disk) opens a window on the running machine. It shows the code around
 the PC, the registers and flags, the stack, the breakpoints and a memory dump.
 While the machine runs they update ten times a second. When it stops, the code
-view jumps to the next instruction to run, marked `▶`. The window is the same
-as the Electron and BBC Micro emulators', and works the same way.
+view jumps to the next instruction to run, marked `▶`.
 
 | Key | Button | |
 |---|---|---|
@@ -140,8 +139,7 @@ FFD2  6C 26 03  JMP ($0326)
 With `--debug-port`, an editor that speaks the
 [Debug Adapter Protocol](https://microsoft.github.io/debug-adapter-protocol/)
 can debug an `.asm` source on the C64: breakpoints in the source, stepping by
-line, and the registers, labels and constants when it stops. It works as in
-the Electron and BBC Micro emulators.
+line, and the registers, labels and constants when it stops.
 
 To set up IntelliJ, once:
 
@@ -441,7 +439,7 @@ The production code is in `c64/src/commonMain/kotlin/c64slop/c64`.
 | `Program.kt` | PRG files, and loading one into memory |
 | `SerialBus.kt` | The IEC serial bus: ATN, CLK and DATA, wired-AND between the C64 and its devices |
 | `Drive1541.kt` | The 1541 disk drive: its 6502, RAM, DOS ROM, two VIAs, head and serial port |
-| `Via6522.kt` | The 6522 VIA, copied from the BBC Micro emulator, used twice in the 1541 |
+| `Via6522.kt` | The 6522 VIA, used twice in the 1541 |
 | `Disk.kt` | A disk as rings of GCR bytes, made from and saved to D64 images |
 | `C64Labels.kt` | Names for the KERNAL's jump table and RAM vectors, the 6510's port and the I/O chips, for the debugger |
 | `C64Snapshot.kt` | A save state: the machine's state with its tape, disk and the host's notes |
@@ -508,9 +506,8 @@ The [host module](#host-module) tests the same ROMs running in real time.
 ## Devkit module
 
 `devkit/src/commonMain/kotlin/c64slop/devkit` builds programs for the C64 on
-the host. It is the Electron emulator's devkit, with the C64's BASIC, assembler syntax and
-disk format in place of the Electron's. It depends on the shared `cpu:6502`, for the
-opcode table, and nothing else.
+the host. It depends on the shared `cpu:6502`, for the opcode table, and nothing
+else.
 
 - `BasicTokeniser.kt`, `BasicKeywords.kt`: turn BASIC source into the
   tokenised program BASIC V2 keeps from `$0801`, with each line's link to the
@@ -522,8 +519,8 @@ opcode table, and nothing else.
 - `Petscii.kt`: source text as the C64's characters, as the typist types them:
   letters in either case are the C64's capitals, and `\`, `^` and `_` stand for
   `£`, `↑` and `←`.
-- `Assembler.kt`, `Expression.kt`: the Electron emulator's two-pass 6502 assembler, in the
-  syntax of C64 listings: labels at the start of a line, `$` hex, `%` binary,
+- `Assembler.kt`, `Expression.kt`: a two-pass 6502 assembler, in the syntax of C64
+  listings: labels at the start of a line, `$` hex, `%` binary,
   `* =` for where code goes, `#<label` and `#>label`, `.byte`, `.word` and
   `.text`, and `;` comments. It looks up opcodes in the `cpu:6502` module's
   `Opcodes`, the same table the CPU and the disassembler use. An `Assembly` also

@@ -1,16 +1,7 @@
-AppleIIslop — Copyright 2026 The AppleIIslop contributors.
+AppleIIslop
 
-Reuses and adapts Beebslop, Copyright 2026 The Beebslop contributors,
-and code inherited from Elkslop, Copyright 2026 The Elkslop contributors,
-under the BSD 3-Clause License (LICENSE).
-
-The CPU, disassembler, debugger and Debug Adapter Protocol server are in
-../common, which has a NOTICE of its own. The host module (emulation
-thread, audio, frame publication, media persistence, save states, CLI) and the
-desktop menus, icon encoders and packaging are adapted from those projects.
-Speaker resampling and the queued typist also follow their implementations.
-The devkit's assembler and expression reader are adapted from C64slop,
-Copyright 2026 The C64slop contributors, under the same licence.
+Licensed under the BSD 3-Clause License (see LICENSE). The shared modules in
+../common have a NOTICE of their own.
 
 Apple ROMs and disk operating systems are third-party binary inputs, outside
 the BSD licence. Their presence does not grant redistribution rights. See

@@ -8,7 +8,7 @@ import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 
-/** D64 disk images on disk. Adapted from Beebslop's `DiscFile`. */
+/** D64 disk images on disk. */
 object DiskFile {
     /**
      * Reads a D64 image. A file the host won't let us write is inserted write-protected.

@@ -3,10 +3,9 @@
 ; The Mandelbrot set in all 16 of the C64's colours, in multicolour bitmap
 ; mode, in 16-bit fixed point (4.12). Real -2.55 to 1.02, imaginary -1.2 to
 ; 1.2, 32 iterations; the top half is calculated and mirrored to the bottom.
-; Press a key when it is done to go back to BASIC. Adapted from Beebslop's
-; MODE 2 version.
+; Press a key when it is done to go back to BASIC.
 ;
-; Multicolour bitmap mode is 160 x 200, as wide as MODE 2. Each pixel is 2
+; Multicolour bitmap mode is 160 x 200. Each pixel is 2
 ; bits: 00 is the background colour ($D021, black here), 01 and 10 the high
 ; and low nybbles of the cell's byte in screen memory, 11 its byte in colour
 ; RAM. So each cell of 4 x 8 pixels shows black and 3 colours of its own.

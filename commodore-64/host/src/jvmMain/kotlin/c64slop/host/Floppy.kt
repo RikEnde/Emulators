@@ -11,7 +11,7 @@ import java.io.IOException
 /**
  * A disk to put in the drive, and what to type to run the program on it.
  * [built] is true for a disk built from a program, which has no image file of
- * its own to save changes to. Adapted from Elkslop's `Cassette`.
+ * its own to save changes to.
  */
 class Floppy(val disk: Disk, val runCommand: String, val built: Boolean) {
     companion object {

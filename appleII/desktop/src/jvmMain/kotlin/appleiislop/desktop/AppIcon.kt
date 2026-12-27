@@ -18,9 +18,8 @@ import javax.swing.JFrame
 
 /**
  * The application icon: the Apple II's six-colour apple, in square pixels on a
- * dark rounded square, shaped and sized like Elkslop's and Beebslop's icons so
- * they sit alike in the Dock. The logo is Apple's trademark (see NOTICE). The
- * native icon encoders are Beebslop's.
+ * dark rounded square, shaped and sized like the other emulators' icons so
+ * they sit alike in the Dock. The logo is Apple's trademark (see NOTICE).
  */
 object AppIcon {
     private val APPLE = arrayOf(

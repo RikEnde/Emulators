@@ -20,7 +20,7 @@ import java.util.concurrent.ConcurrentLinkedQueue
 
 /**
  * Runs one Apple II on a dedicated thread in real time, one frame (a 60th of a
- * second) at a time. Adapted from Beebslop's.
+ * second) at a time.
  *
  * Only the emulation thread touches the machine. Other threads talk to it
  * through [post] and read the picture through [copyFrame]. With sound on, the

@@ -335,7 +335,7 @@ class Sid6581(
         private enum class State { ATTACK, DECAY_SUSTAIN, RELEASE }
     }
 
-    // Host-rate resampling, as in Beebslop's SN76489: each sample is the mean
+    // Host-rate resampling: each sample is the mean
     // level over the cycles it covers, then a DC-blocking high-pass filter.
     private var sampleRate = 0
     private var samples = FloatArray(0)

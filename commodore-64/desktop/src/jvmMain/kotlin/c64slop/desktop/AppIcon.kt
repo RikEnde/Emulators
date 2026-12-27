@@ -30,8 +30,7 @@ import javax.swing.JFrame
  * are measured from the badge, in units of the C's outer radius: the C is a
  * ring with an inner radius of 0.53, cut off by a vertical line 0.24 right of
  * its centre; two flags sit in its opening, their slanted ends pointing apart,
- * with a thin gap between them on the centre line. Adapted from Beebslop's
- * `AppIcon`, which drew its computer from a grid of pixels instead.
+ * with a thin gap between them on the centre line.
  */
 object AppIcon {
     /** The badge's grey-brown, behind the logo. */

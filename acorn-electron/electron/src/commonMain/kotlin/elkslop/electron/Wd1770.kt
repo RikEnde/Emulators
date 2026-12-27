@@ -40,8 +40,7 @@ class DiscDrive {
  *
  * Commands and status bits are from the WD177x datasheet; MAME's `wd_fdc.cpp`
  * and its Plus 3 driver (`src/devices/bus/electron/plus3.cpp`) were consulted
- * for the order of events and the wiring. Adapted from Beebslop's WD1770,
- * itself adapted from Arcslop's WD1772.
+ * for the order of events and the wiring.
  */
 class Wd1770 {
     val drives = arrayOf(DiscDrive(), DiscDrive())

@@ -8,7 +8,7 @@ import beebslop.host.NaturalStroke
 import java.awt.event.KeyEvent
 
 /**
- * Host keyboard to BBC keyboard. Adapted from Elkslop's `KeyMapping`.
+ * Host keyboard to BBC keyboard.
  *
  * In the Physical layout keys map by position, following MAME's `bbc_kbd.cpp`,
  * so shifted symbols are the BBC's own: Shift+2 is ", Shift+' is * (the : key),

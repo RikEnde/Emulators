@@ -6,7 +6,7 @@ import c64slop.c64.Tape
 import java.io.File
 import java.io.IOException
 
-/** TAP cassette images on disk. Adapted from Beebslop's `TapeFile`. */
+/** TAP cassette images on disk. */
 object TapeFile {
     /**
      * Reads a TAP image.

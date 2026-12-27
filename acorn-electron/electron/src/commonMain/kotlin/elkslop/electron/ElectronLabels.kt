@@ -10,9 +10,8 @@ package elkslop.electron
  * of `JSR $FFEE`, and `STA FDC_COMMAND_STATUS` instead of `STA $FCC4`.
  *
  * The OS entry point and vector names are Acorn's, as given in the Advanced
- * User Guide (see ACKNOWLEDGEMENTS.md). The register names are Elkslop's own;
- * the WD1770's follow Beebslop's names for its disc controller. The expansion
- * names apply on every model: nothing else answers at those addresses.
+ * User Guide (see ACKNOWLEDGEMENTS.md). The register names are our own. The
+ * expansion names apply on every model: nothing else answers at those addresses.
  */
 object ElectronLabels {
     val names: Map<Int, String> = mapOf(

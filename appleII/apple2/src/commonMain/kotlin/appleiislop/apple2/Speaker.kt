@@ -13,7 +13,6 @@ import slop.cpu.StateWriter
  * [startSampling] resamples the output for the host. Each sample is the mean
  * level over the ticks it covers, a simple anti-alias filter, followed by a
  * DC-blocking high-pass filter, like the capacitor in series with the speaker.
- * The resampling is Beebslop's, from its `Sn76489`.
  */
 class Speaker {
     /** The flip-flop: false or true, for the cone in or out. */

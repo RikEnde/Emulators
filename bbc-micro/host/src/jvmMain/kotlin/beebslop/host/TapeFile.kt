@@ -9,7 +9,7 @@ import java.io.IOException
 import java.util.zip.GZIPInputStream
 import java.util.zip.GZIPOutputStream
 
-/** UEF files on disk. Adapted from Elkslop's `TapeFile`. */
+/** UEF files on disk. */
 object TapeFile {
     /**
      * Reads a UEF image, gzipped (as they usually are) or plain.

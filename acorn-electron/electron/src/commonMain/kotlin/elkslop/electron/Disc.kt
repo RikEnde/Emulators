@@ -22,8 +22,6 @@ import slop.cpu.StateWriter
  * same track of side 1. A short image is padded with zeros. [toImage] writes
  * the standard sectors back, so a disc formatted another way can't be saved
  * as an image.
- *
- * Adapted from Beebslop's `Disc.kt`, which models single-density DFS discs.
  */
 class Disc private constructor(val sides: Int, val trackCount: Int, private val tracks: Array<Array<Track>>) {
     /** Set by the user; the drive's sensor reports it and writes fail. */

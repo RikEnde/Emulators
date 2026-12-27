@@ -12,7 +12,7 @@ import kotlin.test.assertFalse
 /**
  * Loads programs from the real Welcome cassette images through MOS's own tape
  * filing system, comparing RAM against the file as stored on the tape. Skips
- * without the ROMs. Adapted from Elkslop's `TapeLoadTest`.
+ * without the ROMs.
  */
 class TapeLoadTest {
     private val romDirectory = File(System.getProperty("beebslop.romDirectory") ?: "roms")

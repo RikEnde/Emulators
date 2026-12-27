@@ -21,7 +21,7 @@ import kotlin.test.assertTrue
 /**
  * Discs that live in files, through the [Emulator] running in real time: what
  * the machine writes must reach the file, and the state to resume from leaves
- * the disc in its file and reads it back from there. Adapted from Beebslop's.
+ * the disc in its file and reads it back from there.
  */
 class EmulatorDiscTest {
     private val roms = Roms.load(null, ElectronModel.PLUS_3)

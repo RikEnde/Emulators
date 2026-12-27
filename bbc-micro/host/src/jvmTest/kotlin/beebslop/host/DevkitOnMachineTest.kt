@@ -14,7 +14,7 @@ import kotlin.test.assertNull
 /**
  * The devkit against the real machine: what it builds must be what the
  * BBC Micro's own BASIC makes, and its tapes must load and run, with the disc
- * interface fitted, as Beebslop runs by default. Adapted from Elkslop's test.
+ * interface fitted, as Beebslop runs by default.
  */
 class DevkitOnMachineTest {
     private val roms = Roms.load(null)

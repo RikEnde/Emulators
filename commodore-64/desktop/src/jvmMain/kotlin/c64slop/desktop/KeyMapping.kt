@@ -9,7 +9,7 @@ import c64slop.host.NaturalStroke
 import java.awt.event.KeyEvent
 
 /**
- * Host keyboard to C64 keyboard. Adapted from Beebslop's `KeyMapping`.
+ * Host keyboard to C64 keyboard.
  *
  * In the Physical layout keys map by position, so shifted symbols are the
  * C64's own (Shift+2 is "). The rows of symbols follow the C64's: - and = are
