@@ -3,24 +3,9 @@
 package slop.cpu
 
 /**
- * Breakpoints and stepping for an [Arm2], independent of any machine.
- *
- * The debugger never runs the CPU. The machine's own loop asks it before
- * every step, and tells it after:
- *
- * ```
- * while (...) {
- *     if (debugger.active && debugger.shouldStop(cpu)) { pause; break }
- *     machine.step()
- *     if (debugger.active) debugger.stepped(cpu)
- * }
- * ```
- *
- * That leaves timing, interrupt lines and the rest of the machine to the
- * machine. It reads memory through [peek], a word at a time, which must not
- * have side effects, and only to see which instruction is next. "Stopped at X"
- * means the CPU is about to execute X: a breakpoint stops before its
- * instruction runs.
+ * Breakpoints and stepping for an [Arm2]; [CpuDebugger] says how to use it.
+ * It reads memory through [peek], a word at a time, which must not have side
+ * effects, and only to see which instruction is next.
  *
  * The ARM has no call or return instructions as such, so stepping goes by the
  * usual idioms:
@@ -37,25 +22,8 @@ package slop.cpu
  * Interrupts taken during a step over run to their return without stopping.
  * Code that returns some other way, such as through a jump table, can make
  * step out run on to the next breakpoint.
- *
- * Commands such as [stepOver] take effect when the machine runs again. After
- * any stop, or any command, the instruction at the PC runs before breakpoints
- * are checked again, so continuing from a breakpoint doesn't stop on it at once.
- *
- * Not thread safe: use it from the thread that runs the CPU.
  */
-class Debugger(private val peek: (address: Int) -> Int) {
-    enum class StopReason {
-        /** The PC reached a breakpoint. */
-        BREAKPOINT,
-
-        /** A step into, over or out finished. */
-        STEP,
-
-        /** The PC reached the address of [runTo]. */
-        RUN_TO,
-    }
-
+class Debugger(private val peek: (address: Int) -> Int) : CpuDebugger<Arm2> {
     private enum class Mode { RUN, STEP_INTO, STEP_OVER, STEP_OUT, RETURN_TO, RUN_TO }
 
     private val breaks = HashSet<Int>()
@@ -85,44 +53,41 @@ class Debugger(private val peek: (address: Int) -> Int) {
     private var instructionBefore = 0
     private var callMarkBefore = false
 
-    /** Why the last stop happened. */
-    var stopReason: StopReason? = null
+    override val kind get() = Arm2View.KIND
+
+    override var stopReason: StopReason? = null
         private set
 
-    /** False when there is nothing to check, so the machine can skip the calls. */
-    val active: Boolean get() = mode != Mode.RUN || breaks.isNotEmpty()
+    override val active: Boolean get() = mode != Mode.RUN || breaks.isNotEmpty()
 
-    /** The breakpoint addresses, lowest first. */
-    val breakpoints: List<Int> get() = breaks.sortedBy { it.toUInt() }
+    override val breakpoints: List<Int> get() = breaks.sortedBy { it.toUInt() }
 
     fun isBreakpoint(address: Int): Boolean = (address and Arm2.PC_MASK) in breaks
 
-    fun setBreakpoint(address: Int, on: Boolean = true) {
+    override fun setBreakpoint(address: Int, on: Boolean) {
         val a = address and Arm2.PC_MASK
         if (on) breaks += a else breaks -= a
     }
 
-    /** Sets a breakpoint at [address] or removes the one there; returns whether there is one now. */
-    fun toggleBreakpoint(address: Int): Boolean {
+    override fun toggleBreakpoint(address: Int): Boolean {
         val on = !isBreakpoint(address)
         setBreakpoint(address, on)
         return on
     }
 
-    fun clearBreakpoints() = breaks.clear()
+    override fun clearBreakpoints() = breaks.clear()
 
-    /** Run until a breakpoint. */
-    fun resume() = start(Mode.RUN)
+    override fun resume() = start(Mode.RUN)
 
     /** Execute one instruction, or take one exception and stop at the first instruction of its handler. */
-    fun stepInto() = start(Mode.STEP_INTO)
+    override fun stepInto() = start(Mode.STEP_INTO)
 
     /**
      * Execute one instruction, treating a call (see the class notes) as one
      * instruction. An interrupt taken on the way runs to its return without
      * stopping.
      */
-    fun stepOver(cpu: Arm2) {
+    override fun stepOver(cpu: Arm2) {
         val pc = cpu.pc
         if (isCall(peek(pc), peek((pc - 4) and Arm2.PC_MASK))) {
             returnTo((pc + 4) and Arm2.PC_MASK, cpu.mode, cpu.register(13))
@@ -132,12 +97,11 @@ class Debugger(private val peek: (address: Int) -> Int) {
     }
 
     /** Run until the current routine or exception handler returns: see the class notes for what counts. */
-    fun stepOut() {
+    override fun stepOut(cpu: Arm2) {
         start(Mode.STEP_OUT)
     }
 
-    /** Run until the PC reaches [address], or a breakpoint. */
-    fun runTo(address: Int) {
+    override fun runTo(address: Int) {
         start(Mode.RUN_TO)
         target = address and Arm2.PC_MASK
     }
@@ -157,11 +121,7 @@ class Debugger(private val peek: (address: Int) -> Int) {
         stackLevel = r13
     }
 
-    /**
-     * Call before each step. True means stop: don't step, and see [stopReason].
-     * False means go ahead and step, then call [stepped].
-     */
-    fun shouldStop(cpu: Arm2): Boolean {
+    override fun shouldStop(cpu: Arm2): Boolean {
         val pc = cpu.pc
         val reason = when {
             armed && pc in breaks -> StopReason.BREAKPOINT
@@ -199,8 +159,7 @@ class Debugger(private val peek: (address: Int) -> Int) {
         return false
     }
 
-    /** Call after each step that [shouldStop] allowed. */
-    fun stepped(cpu: Arm2) {
+    override fun stepped(cpu: Arm2) {
         val kind = cpu.lastStep
         when (mode) {
             Mode.RUN, Mode.RETURN_TO, Mode.RUN_TO -> {}
@@ -237,6 +196,25 @@ class Debugger(private val peek: (address: Int) -> Int) {
 
     /** R13 of [mode] now: the banked copy, if the CPU has since changed mode. */
     private fun stackLevelOf(cpu: Arm2, mode: Int): Int = cpu.bankedRegister(mode, 13)
+
+    override fun describeStop(cpu: Arm2): String {
+        val pc = "&" + cpu.pc.toString(16).uppercase()
+        return when (stopReason) {
+            StopReason.BREAKPOINT -> "Breakpoint at $pc"
+            StopReason.RUN_TO -> "Ran to $pc"
+            else -> when (cpu.lastStep) {
+                ArmStep.INSTRUCTION -> "Stepped"
+                ArmStep.IRQ -> "Stepped into the IRQ handler"
+                ArmStep.FIQ -> "Stepped into the FIQ handler"
+                ArmStep.SWI -> "Stepped into the SWI handler"
+                ArmStep.UNDEFINED -> "Stepped into the undefined instruction handler"
+                ArmStep.PREFETCH_ABORT -> "Stepped into the prefetch abort handler"
+                ArmStep.DATA_ABORT -> "Stepped into the data abort handler"
+                ArmStep.ADDRESS_EXCEPTION -> "Stepped into the address exception handler"
+                ArmStep.RESET -> "Reset"
+            }
+        }
+    }
 
     companion object {
         /** Whether condition field [condition] passes with the flags in [psr]. */

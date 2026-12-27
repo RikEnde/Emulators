@@ -23,7 +23,7 @@ object BbcLabels {
         "T2C_L", "T2C_H", "SR", "ACR", "PCR", "IFR", "IER", "ORA_NH",
     )
 
-    private val names: Map<Int, String> = buildMap {
+    val names: Map<Int, String> = buildMap {
         // OS entry points.
         putAll(mapOf(
             0xFFB9 to "OSRDRM", 0xFFBC to "VDUCHR", 0xFFBF to "OSEVEN",

@@ -10,6 +10,8 @@ import appleiislop.apple2.KeyboardText
 import appleiislop.apple2.Tape
 import appleiislop.apple2.Typist
 import appleiislop.apple2.Video
+import slop.cpu.Cpu6502View
+import slop.cpu.Debugger
 import slop.debugger.DebugSession
 import slop.debugger.DebugTarget
 import java.io.File
@@ -69,7 +71,7 @@ class Emulator(
     private var diskMotor = false
 
     /** Breakpoints, stepping and snapshots; only the emulation thread touches it. */
-    private val debug = DebugSession({ machine.bus.peek(it) })
+    private val debug = DebugSession(Debugger { machine.bus.peek(it) }) { Cpu6502View(it, machine.bus::peek) }
 
     /** The frame under way, if the debugger stopped the machine partway through it. */
     private var unfinished: Frame? = null

@@ -2,6 +2,8 @@
 
 package elkslop.host
 
+import slop.cpu.Cpu6502View
+import slop.cpu.Debugger
 import slop.debugger.DebugSession
 import slop.debugger.DebugTarget
 import elkslop.electron.Cartridge
@@ -95,7 +97,7 @@ class Emulator(
     private var discMotor = false
 
     /** Breakpoints, stepping and snapshots; only the emulation thread touches it. */
-    private val debug = DebugSession({ machine.bus.peek(it) })
+    private val debug = DebugSession(Debugger { machine.bus.peek(it) }) { Cpu6502View(it, machine.bus::peek) }
 
     /** The frame whose once-a-frame work (typing, keys) is done, so stopping mid-frame doesn't repeat it. */
     private var preparedFrame = -1L

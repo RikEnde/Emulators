@@ -3,7 +3,7 @@
 package arcslop.host
 
 import arcslop.archimedes.ArcModel
-import arcslop.dap.DapServer
+import slop.dap.DapServer
 import java.io.DataInputStream
 import java.io.File
 import java.net.Socket

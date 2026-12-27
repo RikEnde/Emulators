@@ -85,7 +85,7 @@ class EmulatorWindow(private val roms: Roms, private val options: Options) : Emu
     /** Where Save State As and Load State last looked. */
     private var stateDirectory: File? = null
     private val debuggerWindow by lazy {
-        DebuggerWindow(emulator.debugTarget, "Beebslop Debugger", BbcLabels::forAddress, AppIcon::install)
+        DebuggerWindow(emulator.debugTarget, "Beebslop Debugger", BbcLabels.names, configureFrame = AppIcon::install)
     }
 
     fun show() {

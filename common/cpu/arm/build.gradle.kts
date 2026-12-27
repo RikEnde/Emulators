@@ -15,5 +15,6 @@ kotlin {
     sourceSets {
         commonMain.dependencies { api(project(":cpu:core")) }
         commonTest.dependencies { implementation(kotlin("test")) }
+        jvmTest.dependencies { implementation(project(":debugger")) }
     }
 }

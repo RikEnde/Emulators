@@ -94,7 +94,7 @@ class EmulatorWindow(private val roms: Roms, private val options: Options) : Emu
     /** Joystick 1 from the arrow keys and Space, when [joystickItem] is on: the keys held now. */
     private val joystickKeys = HashSet<Int>()
     private val debuggerWindow by lazy {
-        DebuggerWindow(emulator.debugTarget, "Elkslop Debugger", ElectronLabels::forAddress, AppIcon::install)
+        DebuggerWindow(emulator.debugTarget, "Elkslop Debugger", ElectronLabels.names, configureFrame = AppIcon::install)
     }
 
     fun show() {

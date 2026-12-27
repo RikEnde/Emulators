@@ -3,42 +3,11 @@
 package slop.cpu
 
 /**
- * Breakpoints and stepping for a [Cpu6502], independent of any machine.
- *
- * The debugger never runs the CPU. The machine's own loop asks it before
- * every step, and tells it after:
- *
- * ```
- * while (...) {
- *     if (debugger.active && debugger.shouldStop(cpu)) { pause; break }
- *     machine.step()
- *     if (debugger.active) debugger.stepped(cpu)
- * }
- * ```
- *
- * That leaves timing, interrupt lines and the rest of the machine to the
- * machine. It reads memory through [peek], which must not have side effects,
- * and only to see which instruction is next. "Stopped at X" means the CPU is
- * about to execute X: a breakpoint stops before its instruction runs.
- *
- * Commands such as [stepOver] take effect when the machine runs again. After
- * any stop, or any command, the instruction at the PC runs before breakpoints
- * are checked again, so continuing from a breakpoint doesn't stop on it at once.
- *
- * Not thread safe: use it from the thread that runs the CPU.
+ * Breakpoints and stepping for a [Cpu6502]; [CpuDebugger] says how to use it.
+ * It reads memory through [peek], which must not have side effects, and only
+ * to see which instruction is next.
  */
-class Debugger(private val peek: (address: Int) -> Int) {
-    enum class StopReason {
-        /** The PC reached a breakpoint. */
-        BREAKPOINT,
-
-        /** A step into, over or out finished. */
-        STEP,
-
-        /** The PC reached the address of [runTo]. */
-        RUN_TO,
-    }
-
+class Debugger(private val peek: (address: Int) -> Int) : CpuDebugger<Cpu6502> {
     private enum class Mode { RUN, STEP_INTO, STEP_OVER, STEP_OUT, RETURN_TO, RUN_TO }
 
     private val breaks = BooleanArray(0x10000)
@@ -57,19 +26,18 @@ class Debugger(private val peek: (address: Int) -> Int) {
     private var depth = 0
     private var opcodeBefore = 0
 
-    /** Why the last stop happened. */
-    var stopReason: StopReason? = null
+    override val kind get() = Cpu6502View.KIND
+
+    override var stopReason: StopReason? = null
         private set
 
-    /** False when there is nothing to check, so the machine can skip the calls. */
-    val active: Boolean get() = mode != Mode.RUN || breakCount > 0
+    override val active: Boolean get() = mode != Mode.RUN || breakCount > 0
 
-    /** The breakpoint addresses, lowest first. */
-    val breakpoints: List<Int> get() = (0..0xFFFF).filter { breaks[it] }
+    override val breakpoints: List<Int> get() = (0..0xFFFF).filter { breaks[it] }
 
     fun isBreakpoint(address: Int): Boolean = breaks[address and 0xFFFF]
 
-    fun setBreakpoint(address: Int, on: Boolean = true) {
+    override fun setBreakpoint(address: Int, on: Boolean) {
         val a = address and 0xFFFF
         if (breaks[a] != on) {
             breaks[a] = on
@@ -77,23 +45,20 @@ class Debugger(private val peek: (address: Int) -> Int) {
         }
     }
 
-    /** Sets a breakpoint at [address] or removes the one there; returns whether there is one now. */
-    fun toggleBreakpoint(address: Int): Boolean {
+    override fun toggleBreakpoint(address: Int): Boolean {
         val on = !isBreakpoint(address)
         setBreakpoint(address, on)
         return on
     }
 
-    fun clearBreakpoints() {
+    override fun clearBreakpoints() {
         breaks.fill(false)
         breakCount = 0
     }
 
-    /** Run until a breakpoint. */
-    fun resume() = start(Mode.RUN)
+    override fun resume() = start(Mode.RUN)
 
-    /** Execute one instruction, or take one interrupt and stop at the first instruction of its handler. */
-    fun stepInto() = start(Mode.STEP_INTO)
+    override fun stepInto() = start(Mode.STEP_INTO)
 
     /**
      * Execute one instruction, treating a subroutine call as one instruction:
@@ -105,7 +70,7 @@ class Debugger(private val peek: (address: Int) -> Int) {
      * after its JSR and returns past it, never comes back to that instruction,
      * so this runs on to the next breakpoint. [stepOut] handles that case.
      */
-    fun stepOver(cpu: Cpu6502) {
+    override fun stepOver(cpu: Cpu6502) {
         if (peek(cpu.programCounter) == JSR) {
             start(Mode.RETURN_TO)
             target = (cpu.programCounter + 3) and 0xFFFF
@@ -119,13 +84,12 @@ class Debugger(private val peek: (address: Int) -> Int) {
      * Run until the current subroutine or interrupt handler returns: stop
      * after the RTS or RTI that takes the stack above where it is now.
      */
-    fun stepOut(cpu: Cpu6502) {
+    override fun stepOut(cpu: Cpu6502) {
         start(Mode.STEP_OUT)
         stackLevel = cpu.stackPointer
     }
 
-    /** Run until the PC reaches [address], or a breakpoint. */
-    fun runTo(address: Int) {
+    override fun runTo(address: Int) {
         start(Mode.RUN_TO)
         target = address and 0xFFFF
     }
@@ -137,11 +101,7 @@ class Debugger(private val peek: (address: Int) -> Int) {
         depth = 0
     }
 
-    /**
-     * Call before each step. True means stop: don't step, and see [stopReason].
-     * False means go ahead and step, then call [stepped].
-     */
-    fun shouldStop(cpu: Cpu6502): Boolean {
+    override fun shouldStop(cpu: Cpu6502): Boolean {
         val pc = cpu.programCounter
         val reason = when {
             armed && breaks[pc] -> StopReason.BREAKPOINT
@@ -163,8 +123,7 @@ class Debugger(private val peek: (address: Int) -> Int) {
         return false
     }
 
-    /** Call after each step that [shouldStop] allowed. */
-    fun stepped(cpu: Cpu6502) {
+    override fun stepped(cpu: Cpu6502) {
         val kind = cpu.lastStep
         when (mode) {
             Mode.RUN, Mode.RETURN_TO, Mode.RUN_TO -> {}
@@ -184,6 +143,15 @@ class Debugger(private val peek: (address: Int) -> Int) {
             ) {
                 completed = true
             }
+        }
+    }
+
+    override fun describeStop(cpu: Cpu6502): String = when (stopReason) {
+        StopReason.BREAKPOINT -> "Breakpoint at $" + hex4(cpu.programCounter)
+        StopReason.RUN_TO -> "Ran to $" + hex4(cpu.programCounter)
+        else -> when (cpu.lastStep) {
+            StepKind.IRQ, StepKind.NMI -> "Stepped into the ${cpu.lastStep} handler"
+            else -> "Stepped"
         }
     }
 

@@ -10,9 +10,8 @@ the code they share:
 - [`commodore-64`](commodore-64/README.md): the Commodore 64, PAL and NTSC, with a 1541 disk drive.
 - [`appleII`](appleII/README.md): the Apple II, II Plus and IIe, with Disk II drives.
 - [`common`](common/README.md): the CPUs, 6502 and ARM2; the debugger and editor
-  debugging server used by the four 6502 machines; and the devkit for the
-  Electron and BBC Micro. The Archimedes still has its own debugger, debugging
-  server and devkit.
+  debugging server that all five use; and the devkit for the Electron and BBC
+  Micro.
 
 The apps, their jars and the Kotlin packages have names of their own: Elkslop
 (Electron), Arcslop (Archimedes), Beebslop (BBC Micro), C64slop (Commodore 64)

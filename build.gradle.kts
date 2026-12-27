@@ -6,7 +6,7 @@ tasks.register("jvmTest") {
     val modules = mapOf(
         "common" to listOf("cpu:core", "cpu:6502", "cpu:arm", "debugger", "dap", "devkit"),
         "acorn-electron" to listOf("electron", "host", "desktop"),
-        "acorn-archimedes" to listOf("archimedes", "debugger", "dap", "devkit", "host", "desktop"),
+        "acorn-archimedes" to listOf("archimedes", "devkit", "host", "desktop"),
         "bbc-micro" to listOf("bbc", "host", "desktop"),
         "commodore-64" to listOf("c64", "devkit", "host", "desktop"),
         "appleII" to listOf("apple2", "devkit", "host", "desktop"),

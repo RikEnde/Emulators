@@ -2,10 +2,10 @@
 
 package arcslop.host
 
-import arcslop.dap.DapHost
-import arcslop.dap.DebugProgram
-import arcslop.dap.SourceLine
-import arcslop.debugger.DebugTarget
+import slop.dap.DapHost
+import slop.dap.DebugProgram
+import slop.dap.SourceLine
+import slop.debugger.DebugTarget
 import arcslop.devkit.Adfs
 import arcslop.devkit.BuildError
 import java.io.File

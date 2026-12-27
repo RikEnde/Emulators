@@ -15,7 +15,7 @@ package elkslop.electron
  * names apply on every model: nothing else answers at those addresses.
  */
 object ElectronLabels {
-    private val names: Map<Int, String> = mapOf(
+    val names: Map<Int, String> = mapOf(
         // OS entry points.
         0xFFC2 to "GSINIT", 0xFFC5 to "GSREAD", 0xFFC8 to "NVRDCH", 0xFFCB to "NVWRCH",
         0xFFCE to "OSFIND", 0xFFD1 to "OSGBPB", 0xFFD4 to "OSBPUT", 0xFFD7 to "OSBGET",

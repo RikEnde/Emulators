@@ -13,7 +13,7 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "arcslop"
-include(":archimedes", ":debugger", ":dap", ":devkit", ":host", ":desktop")
+include(":archimedes", ":devkit", ":host", ":desktop")
 
-// The modules shared with the other emulators; so far only the CPU, slop:arm, comes from there.
+// The modules shared with the other emulators: slop:arm, slop:debugger and slop:dap.
 includeBuild("../common")

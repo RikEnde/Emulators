@@ -2,8 +2,7 @@
 
 package slop.debugger
 
-import slop.cpu.CpuState
-import slop.cpu.StepKind
+import slop.cpu.CpuView
 
 /** What stopped the machine. */
 enum class DebugStop { BREAKPOINT, STEP, RUN_TO, PAUSE, ERROR }
@@ -14,25 +13,14 @@ enum class DebugStop { BREAKPOINT, STEP, RUN_TO, PAUSE, ERROR }
  * [DebugSession] makes them.
  */
 class DebugSnapshot(
-    val state: CpuState,
-    val lastStep: StepKind,
-    val halted: Boolean,
-    /** CPU cycles since power on, without any wait states the machine adds. */
-    val cycles: Long,
+    /** The CPU and the memory it sees. */
+    val cpu: CpuView,
     /** Video frames since power on, as the machine counts them. */
     val frame: Long,
-    /** All 64 KiB as the CPU sees it now (RAM, ROM, I/O), read without side effects. */
-    val memory: IntArray,
     val breakpoints: List<Int>,
     val paused: Boolean,
     /** Why the machine is stopped, or null while it runs. */
     val stopReason: String?,
-    /** The CPU is a 65C12, whose code disassembles differently. */
-    val cmos: Boolean = false,
     /** The kind of stop [stopReason] describes, or null while it runs. */
     val stop: DebugStop? = null,
-) {
-    val cpu: CpuView = Cpu6502View(state, ::peek)
-
-    fun peek(address: Int): Int = memory[address and 0xFFFF]
-}
+)

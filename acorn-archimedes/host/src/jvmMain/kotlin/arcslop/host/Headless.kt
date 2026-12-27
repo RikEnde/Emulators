@@ -8,7 +8,6 @@ import arcslop.archimedes.ArcMachine
 import arcslop.archimedes.HardDisc
 import arcslop.archimedes.Typist
 import slop.cpu.Debugger
-import arcslop.debugger.DebugSession
 import arcslop.devkit.AdfsHardDisc
 import arcslop.devkit.Program
 
@@ -91,7 +90,7 @@ fun runHeadlessToBreakpoint(roms: Roms, options: Options): HeadlessRun {
         }
         val finished = Emulator.runFrame(machine, Emulator.Frame(machine.clock.ticks), { debugger.active && debugger.shouldStop(cpu) })
         if (!finished) {
-            stop = DebugSession.describeStop(debugger.stopReason, cpu)
+            stop = debugger.describeStop(cpu)
             break
         }
         if (fresh && machine.clock.ticks > 3 * ArcClock.TICKS_PER_SECOND && machine.keyboard.isHeld(ArcKey.DELETE)) {

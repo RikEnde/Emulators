@@ -3,7 +3,9 @@
 package slop.debugger
 
 import slop.cpu.Cpu6502
+import slop.cpu.Cpu6502View
 import slop.cpu.CpuState
+import slop.cpu.Debugger
 import slop.cpu.MemoryBus
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -18,7 +20,7 @@ class DebugSessionTest {
         override fun read(address: Int) = memory[address]
         override fun write(address: Int, value: Int) { memory[address] = value }
     })
-    private val session = DebugSession({ memory[it] }, framesPerSnapshot = 2)
+    private val session = DebugSession(Debugger { memory[it] }, framesPerSnapshot = 2) { cpu -> Cpu6502View(cpu) { memory[it] } }
     private val queue = ArrayDeque<() -> Unit>()
     private var paused = false
     private var wasPaused = false
@@ -91,9 +93,18 @@ class DebugSessionTest {
         assertTrue(last.paused)
         assertEquals("Breakpoint at \$3000", last.stopReason)
         assertEquals(DebugStop.BREAKPOINT, last.stop)
-        assertEquals(0x3000, last.state.programCounter)
+        assertEquals(0x3000, last.cpu.pc)
         assertEquals(listOf(0x3000), last.breakpoints)
-        assertEquals(0xC8, last.peek(0x3000))
+        assertEquals(0xC8, last.cpu.peek(0x3000))
+    }
+
+    @Test
+    fun snapshotsKeepTheMemoryTheyWereMadeWith() {
+        target.watch { snapshots += it }
+        target.debugPause()
+        loop(2)
+        memory[0x3000] = 0
+        assertEquals(0xC8, snapshots.last().cpu.peek(0x3000))
     }
 
     @Test

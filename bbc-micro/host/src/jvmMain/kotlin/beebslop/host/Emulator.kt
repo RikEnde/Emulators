@@ -12,6 +12,8 @@ import beebslop.bbc.SerialUla
 import beebslop.bbc.Tape
 import beebslop.bbc.Typist
 import beebslop.bbc.Video
+import slop.cpu.Cpu6502View
+import slop.cpu.Debugger
 import slop.debugger.DebugSession
 import slop.debugger.DebugTarget
 import java.io.File
@@ -93,7 +95,7 @@ class Emulator(
     private var discMotor = false
 
     /** Breakpoints, stepping and snapshots; only the emulation thread touches it. */
-    private val debug = DebugSession({ machine.bus.peek(it) })
+    private val debug = DebugSession(Debugger { machine.bus.peek(it) }) { Cpu6502View(it, machine.bus::peek) }
 
     /** The frame under way, if the debugger stopped the machine partway through it. */
     private var unfinished: Frame? = null

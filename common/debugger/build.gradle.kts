@@ -4,14 +4,18 @@ plugins {
     id("slop.kotlin")
 }
 
-// A Swing debugger for any 6502 machine. It knows the CPU (:cpu:6502) and nothing
-// else: a machine plugs in through DebugSession and DebugTarget, and passes in
-// its own names for addresses. JVM-only, like :desktop.
+// A Swing debugger for any machine. It knows no CPU itself, only what each CPU's
+// module tells it through :cpu:core's CpuDebugger and CpuView. A machine plugs in
+// through DebugSession and DebugTarget, and passes in its own names for
+// addresses. The tests debug a 6502. JVM-only, like :desktop.
 kotlin {
     jvm()
 
     sourceSets {
-        jvmMain.dependencies { api(project(":cpu:6502")) }
-        jvmTest.dependencies { implementation(kotlin("test")) }
+        jvmMain.dependencies { api(project(":cpu:core")) }
+        jvmTest.dependencies {
+            implementation(kotlin("test"))
+            implementation(project(":cpu:6502"))
+        }
     }
 }

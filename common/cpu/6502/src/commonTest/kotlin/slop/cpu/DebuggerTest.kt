@@ -57,7 +57,7 @@ class DebuggerTest {
         load()
         debugger.setBreakpoint(0x3100)
         assertEquals(0x3100, run())
-        assertEquals(Debugger.StopReason.BREAKPOINT, debugger.stopReason)
+        assertEquals(StopReason.BREAKPOINT, debugger.stopReason)
         assertEquals(0, cpu.y) // INY hasn't run.
     }
 
@@ -68,7 +68,7 @@ class DebuggerTest {
         assertEquals(0x2005, run())
         debugger.resume()
         assertEquals(0x2005, run()) // Once round the loop, then stops again.
-        assertEquals(Debugger.StopReason.BREAKPOINT, debugger.stopReason)
+        assertEquals(StopReason.BREAKPOINT, debugger.stopReason)
     }
 
     @Test
@@ -90,7 +90,7 @@ class DebuggerTest {
         load()
         debugger.stepInto()
         assertEquals(0x3000, run())
-        assertEquals(Debugger.StopReason.STEP, debugger.stopReason)
+        assertEquals(StopReason.STEP, debugger.stopReason)
         debugger.stepInto()
         assertEquals(0x3001, run())
         assertFalse(debugger.active) // Back to running, nothing to check.
@@ -114,7 +114,7 @@ class DebuggerTest {
         debugger.setBreakpoint(0x3100)
         debugger.stepOver(cpu)
         assertEquals(0x3100, run())
-        assertEquals(Debugger.StopReason.BREAKPOINT, debugger.stopReason)
+        assertEquals(StopReason.BREAKPOINT, debugger.stopReason)
     }
 
     @Test
@@ -190,7 +190,7 @@ class DebuggerTest {
         load()
         debugger.runTo(0x3101)
         assertEquals(0x3101, run())
-        assertEquals(Debugger.StopReason.RUN_TO, debugger.stopReason)
+        assertEquals(StopReason.RUN_TO, debugger.stopReason)
         assertEquals(1, cpu.y)
     }
 

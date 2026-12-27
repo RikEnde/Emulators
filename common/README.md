@@ -4,23 +4,22 @@ What the [Electron](../acorn-electron/README.md), [BBC Micro](../bbc-micro/READM
 [Commodore 64](../commodore-64/README.md), [Apple II](../appleII/README.md) and
 [Archimedes](../acorn-archimedes/README.md) emulators share:
 
-- `cpu:core`: what every CPU needs whatever its family; so far the reader and
-  writer of save states.
+- `cpu:core`: what every CPU needs whatever its family: the reader and writer of
+  save states, and what the `debugger` asks of a CPU.
 - `cpu:6502`: a standalone NMOS 6502 and 65C12, all 256 opcodes, with a disassembler
   and the core of a debugger.
-- `cpu:arm`: a standalone ARM2, with the same. Only the Archimedes uses it, and
-  so far it's all the Archimedes uses from here.
-- `debugger`: a Swing debugger window for any machine built on `cpu:6502`.
+- `cpu:arm`: a standalone ARM2, with the same. Only the Archimedes uses it.
+- `debugger`: a Swing debugger window for a machine with any of these CPUs.
 - `dap`: a Debug Adapter Protocol server, so editors can debug programs on any
   machine the `debugger` can.
 - `devkit`: cross-development: a BBC BASIC tokeniser, a 6502 assembler in the
   syntax of BASIC's inline assembler, and a writer for UEF tapes. Only the
-  Electron and BBC Micro use it; the Commodore 64 and Apple II have devkits of
-  their own, for their BASIC, assembler syntax and disks.
+  Electron and BBC Micro use it; the Commodore 64, Apple II and Archimedes have
+  devkits of their own, for their BASIC, assembler syntax and disks.
 
 This is a Gradle build of its own. Each emulator has `includeBuild("../common")`
-in its settings. The 6502 machines depend on `slop:6502`, `slop:debugger`, `slop:dap`
-and, for the Electron and BBC Micro, `slop:devkit`; the Archimedes on `slop:arm`.
+in its settings and depends on `slop:debugger`, `slop:dap`, its CPU (`slop:6502` or,
+for the Archimedes, `slop:arm`) and, for the Electron and BBC Micro, `slop:devkit`.
 Gradle builds those from the source here, so a change
 shows up in the next build of each emulator, with nothing to publish.
 
@@ -36,9 +35,23 @@ can use only one of the two.
 
 ## CPU core module
 
-`cpu/core/src/commonMain/kotlin/slop/cpu/StateData.kt` has `StateWriter` and
-`StateReader`, which write and read the values of a save state in order. The CPUs
-and the machines build their save states on them.
+The production code is in `cpu/core/src/commonMain/kotlin/slop/cpu`.
+
+- `StateData.kt`: `StateWriter` and `StateReader`, which write and read the values
+  of a save state in order. The CPUs and the machines build their save states on
+  them.
+- `CpuDebugger.kt`: breakpoints and stepping, which each CPU's `Debugger` does its
+  own way. It never runs the CPU: the machine's loop asks `shouldStop(cpu)` before
+  each step and calls `stepped(cpu)` after, so timing and interrupt lines stay the
+  machine's business. `active` is false with no breakpoints and no step under way,
+  so the loop can skip both calls.
+- `CpuView.kt`: a CPU and its memory at one moment, as the debugger window and an
+  editor show them: registers, stack, code, calls.
+- `CpuKind.kt`: what the debugger needs to know before that: the CPU's name, how
+  wide its addresses are, and how much room its registers and code take.
+
+To debug another CPU, its module implements the first two and makes a `CpuKind`;
+`debugger` and `dap` need no changes.
 
 ## 6502 module
 
@@ -59,10 +72,7 @@ The production code is in `cpu/6502/src/commonMain/kotlin/slop/cpu`.
   side-effect-free `peek`, with undocumented opcodes marked and optional names
   for addresses; for the NMOS 6502, or the 65C12 with `cmos = true`.
 - `Debugger.kt`: breakpoints, step into, over and out, and run to an address.
-  It never runs the CPU: the machine's loop asks `shouldStop(cpu)` before each
-  step and calls `stepped(cpu)` after, so timing and interrupt lines stay the
-  machine's business, and any 6502 machine can use it. `active` is false with no
-  breakpoints and no step under way, so the loop can skip both calls.
+- `Cpu6502View.kt`: the registers, stack, code and calls for the debugger.
 
 ### Connecting a machine
 
@@ -202,15 +212,17 @@ The production code is in `cpu/arm/src/commonMain/kotlin/slop/cpu`.
   aborts, with S/N/I cycle timing. No SWP or coprocessors, as on the ARM2.
 - `Disassembler.kt`: a listing in Acorn's syntax.
 - `Debugger.kt`: breakpoints and stepping, for any ARM2 machine.
+- `Arm2View.kt`: the registers of every mode, stack, code and calls for the
+  debugger.
 
 ## Debugger module
 
-`debugger/src/jvmMain/kotlin/slop/debugger` is a Swing debugger for any 6502
-machine. It depends on `cpu:6502` and nothing else.
+`debugger/src/jvmMain/kotlin/slop/debugger` is a Swing debugger for any machine.
+It depends on `cpu:core` and nothing else, so it knows no CPU itself.
 
 - `DebugSession.kt`: the machine's half, used only on the emulation thread. It
-  owns the `cpu:6502` module's `Debugger`, says in words why the machine stopped, and
-  copies the registers and all 64 KiB into a `DebugSnapshot` whenever the machine
+  drives the CPU module's `Debugger`, and has the machine copy the CPU and its
+  memory into a `CpuView`, for a `DebugSnapshot`, whenever the machine
   stops or a breakpoint changes, and ten times a second while it runs with a
   window watching. The machine loop calls `shouldStop`/`stepped` around each
   step, and `pausedChanged`/`tick` once per frame.
@@ -220,10 +232,12 @@ machine. It depends on `cpu:6502` and nothing else.
 - `DebugSnapshot.kt`: the machine as the window shows it.
 - `DebuggerWindow.kt`: the window. It draws only from snapshots and sends
   requests through its `DebugTarget`. The machine passes in a title, names for
-  addresses, and a hook for the frame (the emulators set their icon there).
+  addresses, where the memory dump starts, and a hook for the frame (the emulators
+  set their icon there).
   An editor's server (`dap`) can watch the same machine at the same time.
 
-Its tests drive a session with a bare `Cpu6502` on RAM and a fake command queue.
+Its tests drive a session with a bare `Cpu6502` on RAM and a fake command queue;
+`cpu:arm`'s do the same with an `Arm2`.
 
 ## DAP module
 
@@ -240,7 +254,7 @@ machine with a `DebugTarget`. It depends on `debugger` and nothing else.
 - `Json.kt`: a small JSON reader and writer.
 
 Each emulator's `host` tests play an editor's part over a socket, debugging
-`greeting.asm` on the real ROMs.
+`greeting.asm` (`hello.asm` on the Archimedes) on the real ROMs.
 
 ## Devkit module
 
