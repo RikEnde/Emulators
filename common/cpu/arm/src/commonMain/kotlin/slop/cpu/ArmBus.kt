@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
-package arcslop.cpu
+package slop.cpu
 
 /**
  * The ARM2's view of the machine: a 26-bit address bus and a 32-bit data bus.

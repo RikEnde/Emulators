@@ -36,7 +36,7 @@ class RunOptionTest {
         val cpu = run.machine.cpu
         assertEquals(0x8010, cpu.pc)
         assertEquals('1'.code, cpu.register(1))
-        assertEquals(arcslop.cpu.Arm2.USER, cpu.mode)
+        assertEquals(slop.cpu.Arm2.USER, cpu.mode)
     }
 
     @Test

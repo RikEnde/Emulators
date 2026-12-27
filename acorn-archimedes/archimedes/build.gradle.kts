@@ -13,7 +13,7 @@ kotlin {
     mingwX64()
 
     sourceSets {
-        commonMain.dependencies { api(project(":cpu")) }
+        commonMain.dependencies { api("slop:arm") }
         commonTest.dependencies { implementation(kotlin("test")) }
     }
 }

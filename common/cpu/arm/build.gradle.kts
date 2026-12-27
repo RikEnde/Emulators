@@ -13,6 +13,7 @@ kotlin {
     mingwX64()
 
     sourceSets {
+        commonMain.dependencies { api(project(":cpu:core")) }
         commonTest.dependencies { implementation(kotlin("test")) }
     }
 }

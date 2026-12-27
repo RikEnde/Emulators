@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
-package arcslop.cpu
+package slop.cpu
 
 /**
  * Breakpoints and stepping for an [Arm2], independent of any machine.

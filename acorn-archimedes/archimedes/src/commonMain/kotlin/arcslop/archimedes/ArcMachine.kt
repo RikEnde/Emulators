@@ -2,9 +2,9 @@
 
 package arcslop.archimedes
 
-import arcslop.cpu.Arm2
-import arcslop.cpu.StateReader
-import arcslop.cpu.StateWriter
+import slop.cpu.Arm2
+import slop.cpu.StateReader
+import slop.cpu.StateWriter
 
 /**
  * One ARM2 Archimedes: an 8 MHz ARM2 with MEMC, IOC and VIDC, [ramSize] bytes

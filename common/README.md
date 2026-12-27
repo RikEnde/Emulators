@@ -1,11 +1,15 @@
 # Common modules
 
 What the [Electron](../acorn-electron/README.md), [BBC Micro](../bbc-micro/README.md),
-[Commodore 64](../commodore-64/README.md) and [Apple II](../appleII/README.md)
-emulators share:
+[Commodore 64](../commodore-64/README.md), [Apple II](../appleII/README.md) and
+[Archimedes](../acorn-archimedes/README.md) emulators share:
 
+- `cpu:core`: what every CPU needs whatever its family; so far the reader and
+  writer of save states.
 - `cpu:6502`: a standalone NMOS 6502 and 65C12, all 256 opcodes, with a disassembler
   and the core of a debugger.
+- `cpu:arm`: a standalone ARM2, with the same. Only the Archimedes uses it, and
+  so far it's all the Archimedes uses from here.
 - `debugger`: a Swing debugger window for any machine built on `cpu:6502`.
 - `dap`: a Debug Adapter Protocol server, so editors can debug programs on any
   machine the `debugger` can.
@@ -15,8 +19,9 @@ emulators share:
   their own, for their BASIC, assembler syntax and disks.
 
 This is a Gradle build of its own. Each emulator has `includeBuild("../common")`
-in its settings and depends on `slop:6502`, `slop:debugger`, `slop:dap` and, for
-the Acorns, `slop:devkit`. Gradle builds those from the source here, so a change
+in its settings. The 6502 machines depend on `slop:6502`, `slop:debugger`, `slop:dap`
+and, for the Electron and BBC Micro, `slop:devkit`; the Archimedes on `slop:arm`.
+Gradle builds those from the source here, so a change
 shows up in the next build of each emulator, with nothing to publish.
 
 ```sh
@@ -24,6 +29,16 @@ shows up in the next build of each emulator, with nothing to publish.
 ```
 
 The `devkit` tests read the BASIC II ROM in `../acorn-electron/roms`.
+
+The CPU modules all use the package `slop.cpu`, and `cpu:6502` and `cpu:arm` both
+have a `Debugger`, a `Disassembler` and a `DisassembledInstruction`, so a program
+can use only one of the two.
+
+## CPU core module
+
+`cpu/core/src/commonMain/kotlin/slop/cpu/StateData.kt` has `StateWriter` and
+`StateReader`, which write and read the values of a save state in order. The CPUs
+and the machines build their save states on them.
 
 ## 6502 module
 
@@ -35,8 +50,6 @@ The production code is in `cpu/6502/src/commonMain/kotlin/slop/cpu`.
 - `Instruction.kt`: instruction and addressing-mode names.
 - `InstructionSet.kt`: explicit lookup table for all 256 opcodes, with the 105
   undocumented ones in a separate, marked section.
-- `StateData.kt`: `StateWriter` and `StateReader`, which write and read the
-  values of a save state in order.
 - `Cpu6502.kt`: instruction execution, address calculation, arithmetic, stack,
   and interrupt handling. Each instruction emits its actual read/write sequence;
   cycle counts are derived from those accesses rather than a separate table.
@@ -179,6 +192,16 @@ addition/subtraction cases.
 See `cpu/6502/src/jvmTest/resources/reference/README.md` for provenance and licenses.
 These tests establish the CPU behavior above; they do not establish
 complete compatibility with a machine or pin-level interrupt accuracy.
+
+## ARM module
+
+The production code is in `cpu/arm/src/commonMain/kotlin/slop/cpu`.
+
+- `ArmBus.kt`: the boundary between the CPU and the machine.
+- `Arm2.kt`: the ARM2: 26-bit, all four modes and banked registers, MUL/MLA and
+  aborts, with S/N/I cycle timing. No SWP or coprocessors, as on the ARM2.
+- `Disassembler.kt`: a listing in Acorn's syntax.
+- `Debugger.kt`: breakpoints and stepping, for any ARM2 machine.
 
 ## Debugger module
 

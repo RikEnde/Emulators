@@ -2,9 +2,9 @@
 
 package arcslop.debugger
 
-import arcslop.cpu.Arm2
-import arcslop.cpu.ArmStep
-import arcslop.cpu.Debugger
+import slop.cpu.Arm2
+import slop.cpu.ArmStep
+import slop.cpu.Debugger
 import java.util.concurrent.CopyOnWriteArrayList
 
 /**

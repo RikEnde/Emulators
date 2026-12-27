@@ -2,7 +2,7 @@
 
 package arcslop.devkit
 
-import arcslop.cpu.Disassembler
+import slop.cpu.Disassembler
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith

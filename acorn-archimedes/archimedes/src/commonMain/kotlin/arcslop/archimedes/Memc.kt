@@ -2,10 +2,10 @@
 
 package arcslop.archimedes
 
-import arcslop.cpu.StateReader
-import arcslop.cpu.StateWriter
+import slop.cpu.StateReader
+import slop.cpu.StateWriter
 
-import arcslop.cpu.ArmBus
+import slop.cpu.ArmBus
 
 /**
  * MEMC, the memory controller: it decodes the ARM's address bus for the whole

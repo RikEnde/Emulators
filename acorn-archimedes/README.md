@@ -277,9 +277,9 @@ double-click an application. At the F12 command line, start one with
 
 | Part | File | Notes |
 |---|---|---|
-| ARM2 | `cpu/.../Arm2.kt` | 26-bit, all four modes and banked registers, MUL/MLA, aborts; S/N/I cycle timing at 8 MHz. No SWP or coprocessors, as on the ARM2 |
-| Disassembler | `cpu/.../Disassembler.kt` | Acorn syntax |
-| Debugger | `cpu/.../Debugger.kt`, `debugger/` | Breakpoints and stepping for any ARM2 machine; the Swing window |
+| ARM2 | `../common/cpu/arm/.../Arm2.kt` | 26-bit, all four modes and banked registers, MUL/MLA, aborts; S/N/I cycle timing at 8 MHz. No SWP or coprocessors, as on the ARM2 |
+| Disassembler | `../common/cpu/arm/.../Disassembler.kt` | Acorn syntax |
+| Debugger | `../common/cpu/arm/.../Debugger.kt`, `debugger/` | Breakpoints and stepping for any ARM2 machine; the Swing window |
 | MEMC1a | `archimedes/.../Memc.kt` | Page table (CAM) and protection levels, 512K-4M RAM, ROM at 0 after reset, video, cursor and sound DMA |
 | IOC | `archimedes/.../Ioc.kt` | Timers, IRQ/FIQ, the keyboard serial link, I2C, the peripheral banks; no podules |
 | VIDC1a | `archimedes/.../Vidc.kt` | Line-based picture, 1-8 bpp, cursor, logarithmic stereo sound |
@@ -287,7 +287,7 @@ double-click an application. At the F12 command line, start one with
 | PCF8583 | `archimedes/.../Pcf8583.kt` | CMOS RAM and the real-time clock, on I2C |
 | WD1772 | `archimedes/.../Wd1772.kt` | Floppy controller with ADFS D/E (800K), L (640K), M and S images |
 | HD63463 | `archimedes/.../Hd63463.kt` | The A4x0/1's ST506 hard disc controller, at `&32D0000`, as RISC OS's ADFS drives it; commands finish at once |
-| Save states | `archimedes/.../ArcSnapshot.kt`, `cpu/.../StateData.kt` | Every chip's state, the CPU's and the discs', in a versioned binary format |
+| Save states | `archimedes/.../ArcSnapshot.kt`, `../common/cpu/core/.../StateData.kt` | Every chip's state, the CPU's and the discs', in a versioned binary format |
 
 The machine runs about eight times faster than real time (25 seconds in about 3) when
 nothing holds it back.

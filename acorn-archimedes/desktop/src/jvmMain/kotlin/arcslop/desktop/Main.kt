@@ -4,7 +4,7 @@ package arcslop.desktop
 
 import arcslop.archimedes.ArcMachine
 import arcslop.archimedes.Vidc
-import arcslop.cpu.Disassembler
+import slop.cpu.Disassembler
 import arcslop.devkit.BuildError
 import arcslop.devkit.Swis
 import arcslop.host.Options

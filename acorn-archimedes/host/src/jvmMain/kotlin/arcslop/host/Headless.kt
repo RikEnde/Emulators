@@ -7,7 +7,7 @@ import arcslop.archimedes.ArcKey
 import arcslop.archimedes.ArcMachine
 import arcslop.archimedes.HardDisc
 import arcslop.archimedes.Typist
-import arcslop.cpu.Debugger
+import slop.cpu.Debugger
 import arcslop.debugger.DebugSession
 import arcslop.devkit.AdfsHardDisc
 import arcslop.devkit.Program
