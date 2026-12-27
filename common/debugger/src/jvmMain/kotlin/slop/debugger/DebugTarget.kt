@@ -2,6 +2,8 @@
 
 package slop.debugger
 
+import slop.cpu.CpuKind
+
 /**
  * What a debugger window, or a server for an editor, asks of a running machine. Every method may be
  * called from any thread, and only asks: the machine carries it out on its own
@@ -9,6 +11,9 @@ package slop.debugger
  * [DebugSession.target] makes one for a machine.
  */
 interface DebugTarget {
+    /** The kind of CPU the machine has. */
+    val cpuKind: CpuKind
+
     /** Run on until a breakpoint. */
     fun debugContinue()
 
@@ -18,7 +23,7 @@ interface DebugTarget {
     /** Run one instruction, following calls and interrupts. */
     fun debugStepInto()
 
-    /** Run one instruction, or a whole subroutine call; interrupts run to their RTI. */
+    /** Run one instruction, or a whole subroutine call; interrupts run to their return. */
     fun debugStepOver()
 
     /** Run until the current subroutine or interrupt handler returns. */

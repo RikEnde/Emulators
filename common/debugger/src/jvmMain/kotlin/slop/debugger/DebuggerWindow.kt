@@ -2,9 +2,7 @@
 
 package slop.debugger
 
-import slop.cpu.DisassembledInstruction
-import slop.cpu.Disassembler
-import slop.cpu.StepKind
+import slop.cpu.CodeLine
 import java.awt.BorderLayout
 import java.awt.Color
 import java.awt.Component
@@ -46,14 +44,14 @@ import javax.swing.WindowConstants
 import javax.swing.text.DefaultCaret
 
 /**
- * A debugger window for any 6502 machine: the code around the PC with its
+ * A debugger window for any machine: the code around the PC with its
  * breakpoints, the registers, the stack, the breakpoint list and a memory
  * dump, with buttons to run, pause and step. It shows [DebugSnapshot]s from
  * [target] and sends it commands; it never touches the machine itself.
  *
  * @param title the window title.
- * @param labels names for addresses, such as a machine's OS entry points: the
- *   code view shows `JSR OSWRCH` for `JSR $FFEE`, and Go to accepts the name.
+ * @param labels the first [DebuggerWindow.labels].
+ * @param memoryAddress where the memory dump starts at first.
  * @param configureFrame a last word on the frame, such as setting its icon.
  *
  * Keys: F5 continue, F6 pause, F7 step into, F8 step over, Shift+F8 step out,
@@ -63,22 +61,35 @@ import javax.swing.text.DefaultCaret
 class DebuggerWindow(
     private val target: DebugTarget,
     title: String = "Debugger",
-    private val labels: (address: Int) -> String? = { null },
+    labels: Map<Int, String> = emptyMap(),
+    private var memoryAddress: Int = 0,
     configureFrame: (JFrame) -> Unit = {},
 ) {
+    /**
+     * Names for addresses, such as a machine's OS entry points or a program's
+     * labels: the code view shows `JSR OSWRCH` for `JSR $FFEE`, and Go to
+     * accepts the name. Set it from any thread.
+     */
+    @Volatile var labels: Map<Int, String> = labels
+        set(value) {
+            field = value
+            SwingUtilities.invokeLater { refresh() }
+        }
+
+    private val cpu = target.cpuKind
     private val frame = JFrame(title)
     private val mono = Font(Font.MONOSPACED, Font.PLAIN, 13)
 
-    private val codeModel = DefaultListModel<DisassembledInstruction>()
+    private val codeModel = DefaultListModel<CodeLine>()
     private val code = JList(codeModel)
     private val followPc = JToggleButton("Follow PC", true)
-    private val gotoField = JTextField(6)
+    private val gotoField = JTextField(cpu.addressDigits + 2)
     private val status = JLabel(" ")
-    private val registers = textArea(rows = 6, columns = 30)
-    private val stack = textArea(rows = 8, columns = 30)
+    private val registers = textArea(rows = cpu.registerRows + 3, columns = cpu.registerColumns)
+    private val stack = textArea(rows = 8, columns = cpu.registerColumns)
     private val breakpointModel = DefaultListModel<Int>()
     private val breakpointList = JList(breakpointModel)
-    private val memoryField = JTextField("0000", 6)
+    private val memoryField = JTextField(hex(memoryAddress), cpu.addressDigits + 2)
     private val memoryText = textArea(rows = MEMORY_ROWS, columns = 76)
 
     private val continueButton = button("Continue", "F5") { target.debugContinue() }
@@ -90,13 +101,8 @@ class DebuggerWindow(
     private var snapshot: DebugSnapshot? = null
     private var watch: AutoCloseable? = null
 
-    /** Every address [labels] names, by name in capitals, for Go to. */
-    private val named: Map<String, Int> =
-        (0..0xFFFF).mapNotNull { a -> labels(a)?.let { it.uppercase() to a } }.toMap()
-
     /** Where the code view starts when it isn't following the PC. */
     private var viewAddress = 0
-    private var memoryAddress = 0
 
     /** The address the code view last scrolled to, so it scrolls only when that changes. */
     private var shownCenter = -1
@@ -120,7 +126,7 @@ class DebuggerWindow(
             addSeparator()
             add(JLabel("Go to "))
             gotoField.maximumSize = gotoField.preferredSize
-            gotoField.toolTipText = "A hex address, as in 3FB6, or a name the machine gives one"
+            gotoField.toolTipText = "A hex address, as in 3FB6, a label, or a register such as PC"
             gotoField.addActionListener { goTo(gotoField.text) }
             add(gotoField)
             followPc.toolTipText = "Keep the code view on the instruction about to run"
@@ -136,7 +142,7 @@ class DebuggerWindow(
         code.font = mono
         // Fixed cell sizes: the list's preferred size never depends on what it shows.
         code.fixedCellHeight = code.getFontMetrics(mono).height + 2
-        code.fixedCellWidth = code.getFontMetrics(mono).charWidth('0') * CODE_COLUMNS + GUTTER_WIDTH
+        code.fixedCellWidth = code.getFontMetrics(mono).charWidth('0') * cpu.codeColumns + GUTTER_WIDTH
         code.selectionMode = ListSelectionModel.SINGLE_SELECTION
         code.cellRenderer = CodeRenderer()
         code.addMouseListener(object : MouseAdapter() {
@@ -162,6 +168,18 @@ class DebuggerWindow(
                 codeMenu(codeModel[row]).show(code, e.x, e.y)
             }
         })
+        code.addMouseWheelListener { e ->
+            // Past the ends of the list, scroll the address instead.
+            val up = e.wheelRotation < 0 && code.firstVisibleIndex == 0
+            val down = e.wheelRotation > 0 && code.lastVisibleIndex == codeModel.size() - 1
+            if ((up || down) && !followPc.isSelected && !codeModel.isEmpty) {
+                val center = codeModel.elements().toList().indexOfFirst { it.address == viewAddress }
+                showCode(codeModel[(center + if (up) -ROWS_BEFORE else ROWS_BEFORE).coerceIn(0, codeModel.size() - 1)].address)
+            } else {
+                // A listener here keeps the event from the scroll pane, so pass it on.
+                code.parent.dispatchEvent(SwingUtilities.convertMouseEvent(code, e, code.parent))
+            }
+        }
 
         breakpointList.font = mono
         breakpointList.cellRenderer = object : DefaultListCellRenderer() {
@@ -169,8 +187,7 @@ class DebuggerWindow(
                 list: JList<*>, value: Any?, index: Int, selected: Boolean, focus: Boolean,
             ): Component {
                 val address = value as Int
-                val text = snapshot?.let { "%04X  %s".format(address, disassembler(it).instruction(address).text) }
-                    ?: "%04X".format(address)
+                val text = snapshot?.let { "${hex(address)}  ${it.cpu.instruction(address, ::nameOf).text}" } ?: hex(address)
                 return super.getListCellRendererComponent(list, text, index, selected, focus)
             }
         }
@@ -197,18 +214,18 @@ class DebuggerWindow(
         val side = JPanel().apply {
             layout = BoxLayout(this, BoxLayout.Y_AXIS)
             add(titled("Registers", registers))
-            add(titled("Stack", JScrollPane(stack)))
+            add(titled(cpu.stackTitle, JScrollPane(stack)))
             add(titled("Breakpoints", breakpointPanel))
         }
 
         memoryField.addActionListener {
             parseAddress(memoryField.text)?.let {
-                memoryAddress = it
+                memoryAddress = it and -cpu.instructionAlignment
                 refresh()
             }
         }
         memoryText.addMouseWheelListener { e ->
-            memoryAddress = (memoryAddress + 16 * e.wheelRotation) and 0xFFFF
+            memoryAddress = (memoryAddress + 16 * e.wheelRotation) and cpu.addressMask
             refresh()
         }
         val memoryPanel = JPanel(BorderLayout()).apply {
@@ -216,6 +233,7 @@ class DebuggerWindow(
                 layout = BoxLayout(this, BoxLayout.X_AXIS)
                 add(JLabel("Address "))
                 memoryField.maximumSize = memoryField.preferredSize
+                memoryField.toolTipText = "A hex address, a label, or a register such as PC"
                 add(memoryField)
                 add(Box.createHorizontalGlue())
             }, BorderLayout.NORTH)
@@ -225,13 +243,18 @@ class DebuggerWindow(
         // Continuous layout: the panes follow the divider as it is dragged, rather than a
         // drag outline that the snapshots' repaints would draw over.
         val top = JSplitPane(JSplitPane.HORIZONTAL_SPLIT, true, JScrollPane(code), side).apply { resizeWeight = 1.0 }
-        val main = JSplitPane(JSplitPane.VERTICAL_SPLIT, true, top, titled("Memory", memoryPanel)).apply { resizeWeight = 1.0 }
+        val memoryBox = titled("Memory", memoryPanel)
+        val main = JSplitPane(JSplitPane.VERTICAL_SPLIT, true, top, memoryBox).apply { resizeWeight = 1.0 }
 
         frame.contentPane.add(toolbar, BorderLayout.NORTH)
         frame.contentPane.add(main, BorderLayout.CENTER)
         bindKeys(frame.rootPane)
-        frame.preferredSize = Dimension(980, 760)
+        // A CPU with many registers needs more room, but the window should fit a laptop's screen.
+        val natural = frame.preferredSize
+        frame.preferredSize = Dimension(maxOf(980, natural.width + SCROLL_BARS), natural.height.coerceIn(760, MAX_HEIGHT))
         frame.pack()
+        // Without that room, the side panels would take the memory's rows: give it all of them.
+        if (natural.height > MAX_HEIGHT) main.dividerLocation = main.height - main.dividerSize - memoryBox.preferredSize.height
         configureFrame(frame)
         updateButtons(paused = false)
     }
@@ -267,15 +290,12 @@ class DebuggerWindow(
 
     private fun refresh() {
         val s = snapshot ?: return
-        val state = s.state
         status.setTextIfChanged(s.stopReason ?: "Running")
 
         // Code.
-        val pc = state.programCounter
-        val center = if (followPc.isSelected) pc else viewAddress
+        val center = if (followPc.isSelected) s.cpu.pc else viewAddress
         val selected = code.selectedValue?.address
-        val disassembler = disassembler(s)
-        val rows = disassembler.before(center, ROWS_BEFORE) + disassembler.instructions(center, ROWS_AFTER)
+        val rows = s.cpu.code(center, ROWS_BEFORE, ROWS_AFTER, ::nameOf)
         if (codeModel.elements().toList() != rows) {
             codeModel.clear()
             codeModel.addAll(rows)
@@ -289,30 +309,11 @@ class DebuggerWindow(
             code.ensureIndexIsVisible((centerRow - 4).coerceAtLeast(0))
         }
 
-        // Registers.
-        val last = when (s.lastStep) {
-            StepKind.INSTRUCTION -> "instruction"
-            StepKind.IRQ -> "took IRQ"
-            StepKind.NMI -> "took NMI"
-            StepKind.HALTED -> "halted"
-        }
-        registers.setTextIfChanged("""
-            PC %04X   A %02X   X %02X   Y %02X
-            SP %02X     P %02X   %s
-            Last step  %s%s
-            Cycles     %,d
-            Frame      %,d
-        """.trimIndent().format(
-            pc, state.accumulator, state.x, state.y,
-            state.stackPointer, state.status, state.flags,
-            last, if (s.halted) " (JAM)" else "",
-            s.cycles, s.frame,
-        ))
+        registers.setTextIfChanged(
+            s.cpu.registerText + "\nLast step  ${s.cpu.lastStep}\nCycles     %,d\nFrame      %,d".format(s.cpu.cycles, s.frame),
+        )
 
-        // Stack: what the next pulls would get, nearest first.
-        stack.setTextIfChanged((state.stackPointer + 1..minOf(state.stackPointer + STACK_ROWS, 0xFF))
-            .joinToString("\n") { "01%02X  %02X".format(it, s.peek(0x100 + it)) }
-            .ifEmpty { "(empty)" })
+        stack.setTextIfChanged(s.cpu.stackText(STACK_ROWS))
 
         // Breakpoints.
         if (breakpointModel.elements().toList() != s.breakpoints) {
@@ -322,13 +323,10 @@ class DebuggerWindow(
 
         // Memory.
         memoryText.setTextIfChanged((0 until MEMORY_ROWS).joinToString("\n") { row ->
-            val address = (memoryAddress + 16 * row) and 0xFFFF
-            val bytes = (0 until 16).map { s.peek(address + it) }
-            "%04X  %s  %s".format(
-                address,
-                bytes.chunked(8).joinToString("  ") { half -> half.joinToString(" ") { "%02X".format(it) } },
-                bytes.joinToString("") { if (it in 0x20..0x7E) it.toChar().toString() else "." },
-            )
+            val address = (memoryAddress + 16 * row) and cpu.addressMask
+            val text = (0 until 16).map { s.cpu.peek(address + it) }
+                .joinToString("") { if (it in 0x20..0x7E) it.toChar().toString() else "." }
+            "${hex(address)}  ${s.cpu.memoryRow(address)}  $text"
         })
         code.repaint()
     }
@@ -343,7 +341,7 @@ class DebuggerWindow(
 
     /** Shows the code at [address] and stops following the PC. */
     private fun showCode(address: Int) {
-        viewAddress = address and 0xFFFF
+        viewAddress = address and cpu.addressMask and -cpu.instructionAlignment
         followPc.isSelected = false
         shownCenter = -1
         refresh()
@@ -357,32 +355,35 @@ class DebuggerWindow(
             return
         }
         showCode(address)
-        memoryAddress = address and 0xFFF0
+        showMemory(address)
+    }
+
+    private fun showMemory(address: Int) {
+        memoryAddress = address and cpu.addressMask and -16
         refresh()
     }
 
+    /** A label, a hex address, or a register as it is now. */
     private fun parseAddress(text: String): Int? {
-        val trimmed = text.trim()
-        named[trimmed.uppercase()]?.let { return it }
-        return trimmed.removePrefix("$").removePrefix("&").removePrefix("0x")
-            .toIntOrNull(16)?.takeIf { it in 0..0xFFFF }
+        val name = text.trim().uppercase()
+        labels.entries.find { it.value.uppercase() == name }?.let { return it.key }
+        name.removePrefix("$").removePrefix("&").removePrefix("0X")
+            .toIntOrNull(16)?.takeIf { it in 0..cpu.addressMask }?.let { return it }
+        return snapshot?.cpu?.register(name)?.let { (it.address ?: it.value) and cpu.addressMask }
     }
 
     private fun removeSelectedBreakpoints() {
         for (address in breakpointList.selectedValuesList) target.setBreakpoint(address, false)
     }
 
-    private fun codeMenu(line: DisassembledInstruction) = JPopupMenu().apply {
+    private fun codeMenu(line: CodeLine) = JPopupMenu().apply {
         add(menuItem("Toggle Breakpoint") { target.toggleBreakpoint(line.address) })
         add(menuItem("Run to Here") { target.debugRunTo(line.address) }.apply {
             isEnabled = snapshot?.paused == true
         })
         line.target?.let { target ->
-            add(menuItem("Show Code at %04X".format(target)) { showCode(target) })
-            add(menuItem("Show Memory at %04X".format(target)) {
-                memoryAddress = target and 0xFFF0
-                refresh()
-            })
+            add(menuItem("Show Code at ${hex(target)}") { showCode(target) })
+            add(menuItem("Show Memory at ${hex(target)}") { showMemory(target) })
         }
     }
 
@@ -399,19 +400,20 @@ class DebuggerWindow(
         bind(KeyEvent.VK_F9, 0, "toggle") { code.selectedValue?.let { target.toggleBreakpoint(it.address) } }
     }
 
-    private fun disassembler(s: DebugSnapshot) = Disassembler(s::peek, labels, cmos = s.cmos)
+    private fun nameOf(address: Int): String? = labels[address]
+
+    private fun hex(address: Int) = "%0${cpu.addressDigits}X".format(address)
 
     private inner class CodeRenderer : DefaultListCellRenderer() {
         override fun getListCellRendererComponent(
             list: JList<*>, value: Any?, index: Int, selected: Boolean, focus: Boolean,
         ): Component {
-            val line = value as DisassembledInstruction
+            val line = value as CodeLine
             val s = snapshot
-            val isPc = s != null && line.address == s.state.programCounter
+            val isPc = s != null && line.address == s.cpu.pc
             val isBreak = s != null && line.address in s.breakpoints
             val gutter = (if (isBreak) "●" else " ") + (if (isPc) "▶" else " ")
-            val name = labels(line.address)?.let { "  ; $it" } ?: ""
-            super.getListCellRendererComponent(list, "$gutter $line$name", index, selected, focus)
+            super.getListCellRendererComponent(list, "$gutter ${line.listing}", index, selected, focus)
             if (isBreak && !selected) foreground = BREAK_COLOR
             if (isPc && !selected) {
                 background = PC_BACKGROUND
@@ -459,7 +461,10 @@ class DebuggerWindow(
         const val STACK_ROWS = 32
         const val MEMORY_ROWS = 8
         const val GUTTER_WIDTH = 24
-        const val CODE_COLUMNS = 48
+
+        /** The width of the code's and the stack's. */
+        const val SCROLL_BARS = 40
+        const val MAX_HEIGHT = 820
 
         val BREAK_COLOR = Color(0xC0, 0x20, 0x20)
         val PC_BACKGROUND = Color(0xFF, 0xF0, 0xA0)

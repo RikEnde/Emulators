@@ -2,14 +2,14 @@
 
 package slop.debugger
 
-import slop.cpu.Cpu6502
-import slop.cpu.Debugger
-import slop.cpu.StepKind
+import slop.cpu.CpuDebugger
+import slop.cpu.CpuView
+import slop.cpu.StopReason
 import java.util.concurrent.CopyOnWriteArrayList
 
 /**
- * The machine's half of the debugger: it owns the [Debugger], decides when to
- * make a [DebugSnapshot], and says in words why the machine stopped. Use it
+ * The machine's half of the debugger, for a CPU of class [C]: it drives the
+ * [debugger], and decides when to make a [DebugSnapshot]. Use it
  * only on the thread that runs the machine; the window talks to it through
  * [target], which hops threads with the machine's own command queue.
  *
@@ -25,17 +25,17 @@ import java.util.concurrent.CopyOnWriteArrayList
  * session.stepped(cpu)
  * ```
  *
- * @param peek reads memory as the CPU sees it, without side effects.
+ * @property debugger breakpoints and stepping. Change it only on the machine's thread.
+ * @param view copies the CPU and its memory as they are now, for a snapshot:
+ *   the window reads the copy on its own thread while the machine runs on.
  * @param framesPerSnapshot how many [tick]s apart the snapshots are while the
  *   machine runs; 5 frames at 50 Hz is ten a second.
  */
-class DebugSession(
-    private val peek: (address: Int) -> Int,
+class DebugSession<C>(
+    val debugger: CpuDebugger<C>,
     private val framesPerSnapshot: Int = 5,
+    private val view: (C) -> CpuView,
 ) {
-    /** Breakpoints and stepping. Change it only on the machine's thread. */
-    val debugger = Debugger(peek)
-
     private class Watcher(val receive: (DebugSnapshot) -> Unit)
 
     private val watchers = CopyOnWriteArrayList<Watcher>()
@@ -51,8 +51,9 @@ class DebugSession(
      * @param cpu the machine's CPU now (a power cycle may replace it).
      * @param setPaused pauses or resumes the machine; called on the machine's thread.
      */
-    fun target(post: (() -> Unit) -> Unit, cpu: () -> Cpu6502, setPaused: (Boolean) -> Unit): DebugTarget =
+    fun target(post: (() -> Unit) -> Unit, cpu: () -> C, setPaused: (Boolean) -> Unit): DebugTarget =
         object : DebugTarget {
+            override val cpuKind get() = debugger.kind
             override fun debugContinue() = resume { debugger.resume() }
             override fun debugPause() = post { setPaused(true) }
             override fun debugStepInto() = resume { debugger.stepInto() }
@@ -85,27 +86,19 @@ class DebugSession(
      * step, pause the machine. Cheap when there are no breakpoints and no step
      * under way.
      */
-    fun shouldStop(cpu: Cpu6502): Boolean {
+    fun shouldStop(cpu: C): Boolean {
         if (!debugger.active || !debugger.shouldStop(cpu)) return false
-        val pc = cpu.programCounter
         stop = when (debugger.stopReason) {
-            Debugger.StopReason.BREAKPOINT -> DebugStop.BREAKPOINT
-            Debugger.StopReason.RUN_TO -> DebugStop.RUN_TO
+            StopReason.BREAKPOINT -> DebugStop.BREAKPOINT
+            StopReason.RUN_TO -> DebugStop.RUN_TO
             else -> DebugStop.STEP
         }
-        stopReason = when (debugger.stopReason) {
-            Debugger.StopReason.BREAKPOINT -> "Breakpoint at $%04X".format(pc)
-            Debugger.StopReason.RUN_TO -> "Ran to $%04X".format(pc)
-            else -> when (cpu.lastStep) {
-                StepKind.IRQ, StepKind.NMI -> "Stepped into the ${cpu.lastStep} handler"
-                else -> "Stepped"
-            }
-        }
+        stopReason = debugger.describeStop(cpu)
         return true
     }
 
     /** Call after each step. */
-    fun stepped(cpu: Cpu6502) {
+    fun stepped(cpu: C) {
         if (debugger.active) debugger.stepped(cpu)
     }
 
@@ -126,22 +119,17 @@ class DebugSession(
     }
 
     /** Call once per pass of the machine loop, paused or not: sends a snapshot when one is due. */
-    fun tick(cpu: Cpu6502, paused: Boolean, frame: Long) {
+    fun tick(cpu: C, paused: Boolean, frame: Long) {
         if (!snapshotDue && (paused || ++ticksSinceSnapshot < framesPerSnapshot)) return
         snapshotDue = false
         ticksSinceSnapshot = 0
         if (watchers.isEmpty()) return
         val snapshot = DebugSnapshot(
-            state = cpu.state(),
-            lastStep = cpu.lastStep,
-            halted = cpu.halted,
-            cycles = cpu.totalCycles,
+            cpu = view(cpu),
             frame = frame,
-            memory = IntArray(0x10000) { peek(it) },
             breakpoints = debugger.breakpoints,
             paused = paused,
             stopReason = if (paused) stopReason ?: "Paused" else null,
-            cmos = cpu.cmos,
             stop = if (paused) stop ?: DebugStop.PAUSE else null,
         )
         for (watcher in watchers) watcher.receive(snapshot)

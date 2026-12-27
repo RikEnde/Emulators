@@ -13,8 +13,8 @@ kotlin {
     sourceSets {
         commonMain.dependencies { api(project(":archimedes")) }
         jvmMain.dependencies {
-            api(project(":debugger"))
-            api(project(":dap"))
+            api("slop:debugger")
+            api("slop:dap")
             api(project(":devkit"))
         }
         commonTest.dependencies { implementation(kotlin("test")) }

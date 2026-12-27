@@ -279,7 +279,7 @@ double-click an application. At the F12 command line, start one with
 |---|---|---|
 | ARM2 | `../common/cpu/arm/.../Arm2.kt` | 26-bit, all four modes and banked registers, MUL/MLA, aborts; S/N/I cycle timing at 8 MHz. No SWP or coprocessors, as on the ARM2 |
 | Disassembler | `../common/cpu/arm/.../Disassembler.kt` | Acorn syntax |
-| Debugger | `../common/cpu/arm/.../Debugger.kt`, `debugger/` | Breakpoints and stepping for any ARM2 machine; the Swing window |
+| Debugger | `../common/cpu/arm/.../Debugger.kt`, `../common/debugger/` | Breakpoints and stepping for any ARM2 machine; the Swing window |
 | MEMC1a | `archimedes/.../Memc.kt` | Page table (CAM) and protection levels, 512K-4M RAM, ROM at 0 after reset, video, cursor and sound DMA |
 | IOC | `archimedes/.../Ioc.kt` | Timers, IRQ/FIQ, the keyboard serial link, I2C, the peripheral banks; no podules |
 | VIDC1a | `archimedes/.../Vidc.kt` | Line-based picture, 1-8 bpp, cursor, logarithmic stereo sound |
@@ -313,6 +313,12 @@ devkit hard disc, and loads and saves a file over several cylinders. A machine
 restored from a save state at the desktop carries on exactly as the one it was
 saved from, picture and state byte for byte. The ROM tests write pictures to
 `archimedes/build/test-frames/` and `devkit/build/test-frames/`.
+
+## Shared modules
+
+The CPU, the debugger window and the editor debugging server are shared with the
+other emulators. They are in `../common`, and [its README](../common/README.md)
+describes them. The Archimedes' side of the server is `EditorHost.kt` in `host`.
 
 ## Devkit module
 
@@ -355,23 +361,6 @@ the disassembler. Against the real ROM, they type a program that uses every
 tokeniser rule into BASIC and compare what BASIC stores with the tokeniser's
 output byte for byte. They also run BASIC and machine code from the devkit's
 discs (L and E format), and read back the files those programs write.
-
-## DAP module
-
-`dap/src/jvmMain/kotlin/arcslop/dap` is a Debug Adapter Protocol server for any
-machine with a `DebugTarget`, ported from the BBC Micro's, with ARM registers,
-stepping and call stack. It depends on `debugger` and nothing else.
-
-- `DapServer.kt`: listens on 127.0.0.1, for one editor at a time. It refuses
-  anything but the protocol's own headers, so a web page can't send it requests.
-- `DapSession.kt`: answers the editor's requests and turns snapshots into its
-  events, on a thread of its own.
-- `DapHost.kt`: what the emulator provides: building and running a source, and
-  its line table. The Archimedes' is `EditorHost.kt` in `host`.
-- `Json.kt`: a small JSON reader and writer.
-
-`host` tests play an editor's part over a socket, debugging `hello.asm` on the
-real ROM.
 
 ## Host module
 

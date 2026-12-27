@@ -12,8 +12,11 @@ import arcslop.archimedes.HardDisc
 import arcslop.archimedes.HostPointer
 import arcslop.archimedes.Typist
 import arcslop.archimedes.Vidc
-import arcslop.debugger.DebugSession
-import arcslop.debugger.DebugTarget
+import arcslop.devkit.Swis
+import slop.cpu.Arm2View
+import slop.cpu.Debugger
+import slop.debugger.DebugSession
+import slop.debugger.DebugTarget
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.ConcurrentLinkedQueue
@@ -93,7 +96,7 @@ class Emulator(
     private val typist = Typist()
 
     /** Breakpoints, stepping and snapshots; only the emulation thread touches it. */
-    private val debug = DebugSession({ machine.memc.peekWord(it) }, { machine.memc.frozenView() })
+    private val debug = DebugSession(Debugger { machine.memc.peekWord(it) }) { Arm2View(it, Swis::name, machine.memc.frozenView()) }
 
     /** The frame under way, if the debugger stopped the machine partway through it. */
     private var frameUnderWay: Frame? = null

@@ -90,7 +90,7 @@ class EmulatorWindow(private val roms: Roms, private val options: Options) : Emu
     /** Where Save State As and Load State last looked. */
     private var stateDirectory: File? = null
     private val debuggerWindow by lazy {
-        DebuggerWindow(emulator.debugTarget, "C64slop Debugger", C64Labels::forAddress, AppIcon::install)
+        DebuggerWindow(emulator.debugTarget, "C64slop Debugger", C64Labels.names, configureFrame = AppIcon::install)
     }
 
     fun show() {

@@ -7,10 +7,9 @@ import arcslop.archimedes.ArcModel
 import arcslop.archimedes.ArcSnapshot
 import arcslop.archimedes.FloppyDisc
 import arcslop.archimedes.HardDisc
-import arcslop.dap.DapServer
-import arcslop.debugger.DebuggerWindow
+import slop.dap.DapServer
+import slop.debugger.DebuggerWindow
 import arcslop.devkit.BuildError
-import arcslop.devkit.Swis
 import arcslop.host.EditorHost
 import arcslop.host.Emulator
 import arcslop.host.HardDiscFile
@@ -81,7 +80,8 @@ class EmulatorWindow(private val roms: Roms, private val options: Options) {
     private val shortcut = Toolkit.getDefaultToolkit().menuShortcutKeyMaskEx
     private val isMac = System.getProperty("os.name").lowercase().startsWith("mac")
     private val debuggerWindowLazy = lazy {
-        DebuggerWindow(emulator.debugTarget, "Arcslop Debugger", Swis::name, AppIcon::install).also { it.labels = labels }
+        // Applications run at &8000.
+        DebuggerWindow(emulator.debugTarget, "Arcslop Debugger", labels, memoryAddress = 0x8000, AppIcon::install)
     }
     private val debuggerWindow by debuggerWindowLazy
 

@@ -69,7 +69,7 @@ class DebuggerTest {
         load()
         debugger.setBreakpoint(0x9100)
         assertEquals(0x9100, run())
-        assertEquals(Debugger.StopReason.BREAKPOINT, debugger.stopReason)
+        assertEquals(StopReason.BREAKPOINT, debugger.stopReason)
         assertEquals(0, r(2)) // ADD R2 hasn't run.
     }
 
@@ -80,7 +80,7 @@ class DebuggerTest {
         assertEquals(0x8008, run())
         debugger.resume()
         assertEquals(0x8008, run()) // Once round the loop, then stops again.
-        assertEquals(Debugger.StopReason.BREAKPOINT, debugger.stopReason)
+        assertEquals(StopReason.BREAKPOINT, debugger.stopReason)
     }
 
     @Test
@@ -102,7 +102,7 @@ class DebuggerTest {
         load()
         debugger.stepInto()
         assertEquals(0x9000, run())
-        assertEquals(Debugger.StopReason.STEP, debugger.stopReason)
+        assertEquals(StopReason.STEP, debugger.stopReason)
         debugger.stepInto()
         assertEquals(0x9004, run())
         assertFalse(debugger.active) // Back to running, nothing to check.
@@ -126,7 +126,7 @@ class DebuggerTest {
         debugger.setBreakpoint(0x9100)
         debugger.stepOver(cpu)
         assertEquals(0x9100, run())
-        assertEquals(Debugger.StopReason.BREAKPOINT, debugger.stopReason)
+        assertEquals(StopReason.BREAKPOINT, debugger.stopReason)
     }
 
     @Test
@@ -184,9 +184,9 @@ class DebuggerTest {
         debugger.setBreakpoint(0x9100)
         run()
         debugger.setBreakpoint(0x9100, on = false)
-        debugger.stepOut()
+        debugger.stepOut(cpu)
         assertEquals(0x900C, run())
-        debugger.stepOut()
+        debugger.stepOut(cpu)
         assertEquals(0x8004, run())
     }
 
@@ -197,7 +197,7 @@ class DebuggerTest {
         run()
         debugger.stepInto()
         assertEquals(0x9004, run())
-        debugger.stepOut() // Over BL &9100 and its MOV PC,R14, out at LDMFD.
+        debugger.stepOut(cpu) // Over BL &9100 and its MOV PC,R14, out at LDMFD.
         assertEquals(0x8004, run())
         assertEquals(1, r(2))
     }
@@ -209,7 +209,7 @@ class DebuggerTest {
         debugger.stepInto()
         run()
         cpu.irqLine = false
-        debugger.stepOut()
+        debugger.stepOut(cpu)
         assertEquals(0x8000, run()) // Back where it was interrupted.
         assertEquals(1, r(3))
         assertEquals(Arm2.USER, cpu.mode)
@@ -220,7 +220,7 @@ class DebuggerTest {
         load()
         debugger.runTo(0x9104)
         assertEquals(0x9104, run())
-        assertEquals(Debugger.StopReason.RUN_TO, debugger.stopReason)
+        assertEquals(StopReason.RUN_TO, debugger.stopReason)
         assertEquals(1, r(2))
     }
 

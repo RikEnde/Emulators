@@ -2,6 +2,7 @@
 
 package appleiislop.host
 
+import slop.cpu.Cpu6502View
 import slop.cpu.Debugger
 import slop.debugger.DebugSession
 import slop.debugger.DebugSnapshot
@@ -82,12 +83,12 @@ class DebuggerIntegrationTest {
         machine.languageCard.write(0xD000, 0x42)
         machine.video.text = false
         val ticks = machine.clock.ticks
-        val session = DebugSession(machine.bus::peek)
+        val session = DebugSession(Debugger(machine.bus::peek)) { Cpu6502View(it, machine.bus::peek) }
         var snapshot: DebugSnapshot? = null
         session.target({ it() }, { machine.cpu }, {}).watch { snapshot = it }
         session.tick(machine.cpu, true, 0)
-        assertEquals(0x42, assertNotNull(snapshot).peek(0xD000))
-        assertEquals(0xC1, snapshot!!.peek(0xC000))
+        assertEquals(0x42, assertNotNull(snapshot).cpu.peek(0xD000))
+        assertEquals(0xC1, snapshot!!.cpu.peek(0xC000))
         assertTrue(machine.keyboard.strobe)
         assertEquals(0L, machine.speaker.toggles)
         assertFalse(machine.cassette.output)
@@ -114,9 +115,10 @@ class DebuggerIntegrationTest {
             while (true) {
                 val snapshot = snapshots.poll(maxOf(0, deadline - System.nanoTime()), TimeUnit.NANOSECONDS)
                     ?: fail("No paused snapshot at ${pc.toString(16)}; errors: $errors")
-                if (snapshot.paused && snapshot.state.programCounter == pc) return snapshot
+                if (snapshot.paused && snapshot.cpu.pc == pc) return snapshot
             }
         }
+        fun DebugSnapshot.register(name: String) = cpu.register(name)!!.value
         emulator.paused = true
         emulator.debugTarget.watch { snapshots.add(it) }
         emulator.setBreakpoint(0xD001, true)
@@ -125,25 +127,25 @@ class DebuggerIntegrationTest {
             stoppedAt(0xD000)
             emulator.debugTarget.debugContinue()
             val first = stoppedAt(0xD001)
-            assertEquals(1, first.state.x)
+            assertEquals(1, first.register("X"))
             assertEquals(0L, first.frame)
             emulator.debugTarget.debugStepOver()
             val over = stoppedAt(0xD004)
-            assertEquals(1, over.state.y)
-            assertEquals(first.state.stackPointer, over.state.stackPointer)
+            assertEquals(1, over.register("Y"))
+            assertEquals(first.register("SP"), over.register("SP"))
             emulator.debugTarget.debugStepInto()
             stoppedAt(0xD000)
             emulator.setBreakpoint(0xD001, false)
             emulator.debugTarget.debugRunTo(0xD010)
             stoppedAt(0xD010)
             emulator.debugTarget.debugStepOut()
-            assertEquals(2, stoppedAt(0xD004).state.y)
+            assertEquals(2, stoppedAt(0xD004).register("Y"))
             emulator.setBreakpoint(0xD001, true)
             emulator.powerCycle()
             val fresh = stoppedAt(0xD001)
-            assertEquals(1, fresh.state.x)
-            assertEquals(0, fresh.state.y)
-            assertEquals(first.cycles, fresh.cycles)
+            assertEquals(1, fresh.register("X"))
+            assertEquals(0, fresh.register("Y"))
+            assertEquals(first.cpu.cycles, fresh.cpu.cycles)
             assertEquals(listOf(0xD001), fresh.breakpoints)
             assertTrue(errors.isEmpty())
         } finally {

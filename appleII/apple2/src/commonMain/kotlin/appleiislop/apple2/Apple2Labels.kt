@@ -9,7 +9,7 @@ package appleiislop.apple2
  * routines are at the same addresses on every model.
  */
 object Apple2Labels {
-    private val names = mapOf(
+    val names = mapOf(
         0xC000 to "KBD", 0xC010 to "KBDSTRB", 0xC020 to "TAPEOUT", 0xC030 to "SPKR",
         0xC050 to "TXTCLR", 0xC051 to "TXTSET", 0xC052 to "MIXCLR", 0xC053 to "MIXSET",
         0xC054 to "LOWSCR", 0xC055 to "HISCR", 0xC056 to "LORES", 0xC057 to "HIRES",

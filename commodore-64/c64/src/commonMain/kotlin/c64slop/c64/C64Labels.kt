@@ -22,7 +22,7 @@ object C64Labels {
         "TOD_10THS", "TOD_SEC", "TOD_MIN", "TOD_HR", "SDR", "ICR", "CRA", "CRB",
     )
 
-    private val names: Map<Int, String> = buildMap {
+    val names: Map<Int, String> = buildMap {
         // The KERNAL jump table.
         putAll(mapOf(
             0xFF81 to "CINT", 0xFF84 to "IOINIT", 0xFF87 to "RAMTAS", 0xFF8A to "RESTOR",

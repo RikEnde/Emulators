@@ -2,9 +2,9 @@
 
 package slop.dap
 
+import slop.cpu.Register
 import slop.debugger.DebugSnapshot
 import slop.debugger.DebugStop
-import slop.debugger.Register
 import java.io.File
 import java.io.IOException
 import java.util.Base64
@@ -27,6 +27,9 @@ import java.util.concurrent.TimeUnit
 internal class DapSession(private val host: DapHost, private val send: (Map<String, Any?>) -> Unit) : AutoCloseable {
     private val worker = Executors.newSingleThreadExecutor { Thread(it, "dap-session").apply { isDaemon = true } }
     private val target = host.target
+
+    /** Addresses are shown as whole bytes: an ARM2's 26 bits as 8 digits, not 7. */
+    private val addressDigits = (target.cpuKind.addressDigits + 1) / 2 * 2
     private var sequence = 0
 
     private var program: DebugProgram? = null
@@ -105,7 +108,7 @@ internal class DapSession(private val host: DapHost, private val send: (Map<Stri
                 "setBreakpoints" -> return setBreakpoints(arguments)
                 "setExceptionBreakpoints" -> {}
                 "configurationDone" -> then = ::begin
-                "threads" -> return mapOf("threads" to listOf(mapOf("id" to THREAD, "name" to (snapshot?.cpu?.name ?: "CPU"))))
+                "threads" -> return mapOf("threads" to listOf(mapOf("id" to THREAD, "name" to target.cpuKind.name)))
                 "stackTrace" -> return stackTrace(arguments)
                 "scopes" -> return scopes()
                 "variables" -> return mapOf("variables" to variables(int(arguments, "variablesReference")))
@@ -293,7 +296,7 @@ internal class DapSession(private val host: DapHost, private val send: (Map<Stri
     private fun describe(address: Int): String {
         val label = program?.labelBefore(address)
         return when {
-            label == null -> host.nameOf(address) ?: hex4(address)
+            label == null -> host.nameOf(address) ?: hex(address)
             label.value == address -> label.key
             else -> "${label.key}+${address - label.value}"
         }
@@ -332,13 +335,13 @@ internal class DapSession(private val host: DapHost, private val send: (Map<Stri
         if (address != null) put("memoryReference", reference(address))
     }
 
-    /** `&41 (65) 'A'` for a general register, `&B1 Nv-BdizC` for the flags, and `&2010` for the others. */
+    /** `&41 (65) 'A'` for a general register, `&B1 Nv-BdizC` for the flags, and `&2010` for the others. Only a byte is a character. */
     private fun register(register: Register): Map<String, Any?> {
         val value = register.value
         val text = buildString {
             append(hex(value, register.digits))
             if (register.general) append(" ($value)")
-            if (register.general && value in 0x20..0x7E) append(" '${value.toChar()}'")
+            if (register.general && register.digits == 2 && value in 0x20..0x7E) append(" '${value.toChar()}'")
             if (register.summary.isNotEmpty()) append(" ${register.summary}")
         }
         return variable(register.name, text, if (register.flags.isEmpty()) 0 else FLAGS, register.address)
@@ -346,47 +349,47 @@ internal class DapSession(private val host: DapHost, private val send: (Map<Stri
 
     /** `&2010: 48 65 6C 6C 6F 20 66 72 "Hello fr"`. */
     private fun memory(now: DebugSnapshot, name: String, address: Int): Map<String, Any?> {
-        val bytes = List(SHOWN_BYTES) { now.peek(address + it) }
+        val bytes = List(SHOWN_BYTES) { now.cpu.peek(address + it) }
         val text = bytes.joinToString("") { if (it in 0x20..0x7E) it.toChar().toString() else "." }
-        return variable(name, hex4(address) + ": " + bytes.joinToString(" ") { "%02X".format(it) } + " \"$text\"", address = address)
+        return variable(name, hex(address) + ": " + bytes.joinToString(" ") { "%02X".format(it) } + " \"$text\"", address = address)
     }
 
     private fun constant(name: String, value: Int) =
-        if (value in 0..0xFFFF) variable(name, "${if (value > 0xFF) hex4(value) else hex2(value)} ($value)", address = value)
+        if (value in 0..target.cpuKind.addressMask) variable(name, "${hex(value, if (value > 0xFF) 4 else 2)} ($value)", address = value)
         else variable(name, value.toString())
 
     /** A register, a name from the program, or an address such as `&2010` for the memory there. */
     private fun evaluate(expression: String): Map<String, Any?> {
         val now = now()
         val name = expression.trim()
-        val address = ADDRESS.matchEntire(name)?.groupValues?.get(1)?.toInt(16)
+        val address = ADDRESS.matchEntire(name)?.groupValues?.get(1)?.toLong(16)?.takeIf { it <= target.cpuKind.addressMask }?.toInt()
         val found = program?.labels?.get(name)?.let { memory(now, name, it) }
             ?: program?.constants?.get(name)?.let { constant(name, it) }
-            ?: now.cpu.registers.find { it.name == name.uppercase() }?.let(::register)
+            ?: now.cpu.register(name.uppercase())?.let(::register)
             ?: address?.let { memory(now, name, it) }
-            ?: throw Failure("Not a register, label, constant or address such as ${hex4(0x2000)}: $name")
+            ?: throw Failure("Not a register, label, constant or address such as ${hex(0x2000, 4)}: $name")
         return found - "name" - "value" + ("result" to found["value"])
     }
 
     private fun readMemory(arguments: Map<*, *>): Map<String, Any?> {
         val now = snapshot ?: throw Failure("The machine hasn't started")
-        val base = (arguments["memoryReference"] as? String)?.removePrefix("0x")?.toIntOrNull(16) ?: throw Failure("Bad memory reference")
+        val base = (arguments["memoryReference"] as? String)?.removePrefix("0x")?.toLongOrNull(16) ?: throw Failure("Bad memory reference")
         val start = base + int(arguments, "offset", 0)
         val count = int(arguments, "count").coerceAtLeast(0)
-        // There is memory from 0 to FFFF; the rest of what was asked for is unreadable.
-        if (start !in 0..0xFFFF) return mapOf("address" to "0x%X".format(start.coerceAtLeast(0)), "unreadableBytes" to count)
-        val readable = minOf(count, 0x10000 - start)
-        val bytes = ByteArray(readable) { now.peek(start + it).toByte() }
+        // What was asked for past the last address is unreadable.
+        val last = target.cpuKind.addressMask.toLong()
+        if (start !in 0..last) return mapOf("address" to "0x%X".format(start.coerceAtLeast(0)), "unreadableBytes" to count)
+        val readable = minOf(count.toLong(), last + 1 - start).toInt()
+        val bytes = ByteArray(readable) { now.cpu.peek(start.toInt() + it).toByte() }
         return mapOf(
-            "address" to reference(start),
+            "address" to reference(start.toInt()),
             "data" to Base64.getEncoder().encodeToString(bytes),
             "unreadableBytes" to count - readable,
         )
     }
 
-    private fun hex(value: Int, digits: Int) = host.hexPrefix + "%0${digits}X".format(value)
-    private fun hex2(value: Int) = hex(value, 2)
-    private fun hex4(value: Int) = hex(value, 4)
+    private fun hex(value: Int, digits: Int = addressDigits) = host.hexPrefix + "%0${digits}X".format(value)
+    private fun reference(address: Int) = "0x%0${addressDigits}X".format(address)
 
     private companion object {
         const val THREAD = 1
@@ -396,7 +399,7 @@ internal class DapSession(private val host: DapHost, private val send: (Map<Stri
         const val CONSTANTS = 4
         const val MAX_FRAMES = 32
         const val SHOWN_BYTES = 8
-        val ADDRESS = Regex("(?:&|\\$|0x)([0-9A-Fa-f]{1,4})")
+        val ADDRESS = Regex("(?:&|\\$|0x)([0-9A-Fa-f]{1,8})")
         val CAPABILITIES = mapOf(
             "supportsConfigurationDoneRequest" to true,
             "supportsEvaluateForHovers" to true,
@@ -404,7 +407,5 @@ internal class DapSession(private val host: DapHost, private val send: (Map<Stri
             "supportsSteppingGranularity" to true,
             "supportTerminateDebuggee" to true,
         )
-
-        fun reference(address: Int) = "0x%04X".format(address)
     }
 }

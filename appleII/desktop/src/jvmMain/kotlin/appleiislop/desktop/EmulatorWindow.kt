@@ -82,7 +82,7 @@ class EmulatorWindow(private val roms: Roms, private val options: Options) : Emu
     /** Where Save State As and Load State last looked. */
     private var stateDirectory: File? = null
     private val debuggerWindow by lazy {
-        DebuggerWindow(emulator.debugTarget, "AppleIIslop Debugger", Apple2Labels::forAddress, AppIcon::install)
+        DebuggerWindow(emulator.debugTarget, "AppleIIslop Debugger", Apple2Labels.names, configureFrame = AppIcon::install)
     }
 
     fun show() {
