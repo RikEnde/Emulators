@@ -11,6 +11,8 @@ by tests and not included in any built library:
   Copyright (c) 2024 Thomas Harte et al. MIT License.
 - z80-vectors.jsonl.gz: SingleStepTests z80,
   Copyright (c) 2024 SingleStepTests. MIT License.
+- zexdoc.com, zexdoc.z80, zexall.com, zexall.z80: Z80 instruction set exerciser,
+  Copyright (C) 1994 Frank D. Cringle. GNU General Public License v2.0 or later.
 - 6502_functional_test.bin, 6502_functional_test.a65,
   65c02_extended_opcodes_test.bin, 65C02_extended_opcodes_test.a65c: Klaus
   Dormann's 6502 functional test and 65C02 extended opcodes test. GNU General

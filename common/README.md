@@ -261,6 +261,15 @@ from [SingleStepTests](https://github.com/SingleStepTests/z80) for each of 1,604
 opcodes; see `cpu/z80/src/jvmTest/resources/reference/README.md`. `commonTest` covers
 interrupts and whatever else takes more than one instruction.
 
+Those cases come from another emulator. Frank Cringle's exercisers compare with a
+real Z80 instead, `zexdoc` by the documented flags and `zexall` by all of them. They
+take about a minute each, so `jvmTest` leaves them out:
+
+```sh
+../gradlew -q :cpu:z80:zexdoc
+../gradlew -q :cpu:z80:zexall
+```
+
 ## Debugger module
 
 `debugger/src/jvmMain/kotlin/slop/debugger` is a Swing debugger for any machine.
