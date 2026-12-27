@@ -9,6 +9,8 @@ What the [Electron](../acorn-electron/README.md), [BBC Micro](../bbc-micro/READM
 - `cpu:6502`: a standalone NMOS 6502 and 65C12, all 256 opcodes, with a disassembler
   and the core of a debugger.
 - `cpu:arm`: a standalone ARM2, with the same. Only the Archimedes uses it.
+- `cpu:z80`: a standalone Z80. No emulator uses it yet, and it has no
+  disassembler or debugger yet.
 - `debugger`: a Swing debugger window for a machine with any of these CPUs.
 - `dap`: a Debug Adapter Protocol server, so editors can debug programs on any
   machine the `debugger` can.
@@ -31,7 +33,8 @@ The `devkit` tests read the BASIC II ROM in `../acorn-electron/roms`.
 
 The CPU modules all use the package `slop.cpu`, and `cpu:6502` and `cpu:arm` both
 have a `Debugger`, a `Disassembler` and a `DisassembledInstruction`, so a program
-can use only one of the two.
+can use only one of the two. The names in `cpu:z80` all start with `Z80`, so it
+goes together with either.
 
 ## CPU core module
 
@@ -214,6 +217,49 @@ The production code is in `cpu/arm/src/commonMain/kotlin/slop/cpu`.
 - `Debugger.kt`: breakpoints and stepping, for any ARM2 machine.
 - `Arm2View.kt`: the registers of every mode, stack, code and calls for the
   debugger.
+
+## Z80 module
+
+The production code is in `cpu/z80/src/commonMain/kotlin/slop/cpu`.
+
+- `Z80Bus.kt`: the boundary between the CPU and the machine: memory, the I/O
+  ports, and the cycles in between.
+- `Z80Instruction.kt`: the names of the operations and operands.
+- `Z80InstructionSet.kt`: the table of all opcodes, with one for the CB group and
+  one for ED. DD and FD have none: they turn HL into IX or IY in the main table.
+- `Z80.kt`: the CPU: every opcode of the NMOS Z80, documented or not, interrupt
+  modes 0, 1 and 2, NMI and `HALT`.
+- `Z80State.kt`: the register values, for inspection and initialization, and
+  what a step did.
+- `Z80Flag.kt`: the bits of F.
+
+`step()` runs one instruction or takes one interrupt and returns the number of
+cycles. Each of those cycles is in one of the calls to the bus, with the address
+that is on the bus at the time. The Spectrum needs that: its ULA holds the CPU up
+according to the address, even in cycles that don't use it. The machine adds such
+waits itself, and `totalCycles` leaves them out.
+
+- `interruptLine` is the INT input. It is level-sensitive, so the machine must
+  release it. `requestNmi()` is one edge on the NMI input.
+- `EI` holds interrupts off for one more instruction.
+- `HALT` moves the PC past itself and then runs four-cycle steps until an
+  interrupt.
+- `LDIR` and the other repeating instructions are one step for each round, as on
+  the chip, so interrupts can come in between.
+- A DD or FD prefix before another one is a step of its own, after which no
+  interrupt is taken.
+- In mode 0 the interrupting device can supply any instruction of one byte; the
+  operands of a longer one would be read from memory.
+
+The undocumented parts are there too: the X and Y flags with the hidden registers
+WZ (MEMPTR) and Q behind them, the halves of IX and IY, `SLL`, `OUT (C),0`, the DD CB
+instructions that also load a register, the flags of an interrupted `LDIR` or
+`INIR`, and the NMOS bug that clears P when an interrupt follows `LD A,I`.
+
+`jvmTest` compares registers, memory, ports and the bus in every cycle with cases
+from [SingleStepTests](https://github.com/SingleStepTests/z80) for each of 1,604
+opcodes; see `cpu/z80/src/jvmTest/resources/reference/README.md`. `commonTest` covers
+interrupts and whatever else takes more than one instruction.
 
 ## Debugger module
 
