@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
-package arcslop.cpu
+package slop.cpu
 
 /**
  * ARM2 disassembly in the syntax of Acorn's assemblers and BASIC V: `MOVS PC,R14`,

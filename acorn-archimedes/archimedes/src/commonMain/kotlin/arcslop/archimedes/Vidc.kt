@@ -2,8 +2,8 @@
 
 package arcslop.archimedes
 
-import arcslop.cpu.StateReader
-import arcslop.cpu.StateWriter
+import slop.cpu.StateReader
+import slop.cpu.StateWriter
 
 /**
  * VIDC, the video and sound controller. It has no address of its own: a word

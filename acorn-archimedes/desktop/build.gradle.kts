@@ -5,7 +5,7 @@ plugins {
 }
 
 // The desktop front end is JVM-only (Swing). It is only the window: :host runs the
-// machine, and all emulation lives in the platform-independent :archimedes and :cpu.
+// machine, and all emulation lives in the platform-independent :archimedes and slop:arm.
 kotlin {
     jvm()
 

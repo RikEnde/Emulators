@@ -2,8 +2,8 @@
 
 package arcslop.debugger
 
-import arcslop.cpu.Arm2
-import arcslop.cpu.ArmBus
+import slop.cpu.Arm2
+import slop.cpu.ArmBus
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse

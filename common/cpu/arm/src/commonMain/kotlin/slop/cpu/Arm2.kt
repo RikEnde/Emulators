@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
-package arcslop.cpu
+package slop.cpu
 
 /**
  * The ARM2: 26-bit addressing, with the processor status in R15 beside the PC.

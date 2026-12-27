@@ -2,8 +2,8 @@
 
 package arcslop.archimedes
 
-import arcslop.cpu.StateReader
-import arcslop.cpu.StateWriter
+import slop.cpu.StateReader
+import slop.cpu.StateWriter
 
 /**
  * A hard disc for the ST506 controller: [sectorsPerTrack] sectors of 256

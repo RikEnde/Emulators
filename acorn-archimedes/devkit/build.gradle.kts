@@ -7,7 +7,7 @@ plugins {
 // Cross-development for the Archimedes: a BBC BASIC V tokeniser, an ARM
 // assembler in BASIC V's inline assembler syntax, and a writer for ADFS
 // discs RISC OS can read. It knows nothing of the emulator; the tests use
-// :archimedes to run what it builds, and :cpu's disassembler to check the
+// :archimedes to run what it builds, and slop:arm's disassembler to check the
 // assembler.
 kotlin {
     jvm()
@@ -20,7 +20,7 @@ kotlin {
     sourceSets {
         commonTest.dependencies {
             implementation(kotlin("test"))
-            implementation(project(":cpu"))
+            implementation("slop:arm")
         }
         jvmTest.dependencies { implementation(project(":archimedes")) }
     }

@@ -2,11 +2,11 @@
 
 package arcslop.debugger
 
-import arcslop.cpu.Arm2
-import arcslop.cpu.ArmState
-import arcslop.cpu.ArmStep
-import arcslop.cpu.DisassembledInstruction
-import arcslop.cpu.Disassembler
+import slop.cpu.Arm2
+import slop.cpu.ArmState
+import slop.cpu.ArmStep
+import slop.cpu.DisassembledInstruction
+import slop.cpu.Disassembler
 import java.awt.BorderLayout
 import java.awt.Color
 import java.awt.Component

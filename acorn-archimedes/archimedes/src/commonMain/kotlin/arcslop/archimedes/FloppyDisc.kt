@@ -2,8 +2,8 @@
 
 package arcslop.archimedes
 
-import arcslop.cpu.StateReader
-import arcslop.cpu.StateWriter
+import slop.cpu.StateReader
+import slop.cpu.StateWriter
 
 /**
  * A floppy disc as tracks of sectors with ID fields, as the 1772 sees it.

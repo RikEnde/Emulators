@@ -2,8 +2,8 @@
 
 package arcslop.debugger
 
-import arcslop.cpu.ArmState
-import arcslop.cpu.ArmStep
+import slop.cpu.ArmState
+import slop.cpu.ArmStep
 
 /** What stopped the machine. */
 enum class DebugStop { BREAKPOINT, STEP, RUN_TO, PAUSE, ERROR }

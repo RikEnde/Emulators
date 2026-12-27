@@ -2,8 +2,8 @@
 
 package arcslop.archimedes
 
-import arcslop.cpu.StateReader
-import arcslop.cpu.StateWriter
+import slop.cpu.StateReader
+import slop.cpu.StateWriter
 
 /** A device on IOC's peripheral bus. [offset] is the address within its 64 KiB bank. */
 interface IocPeripheral {

@@ -2,8 +2,8 @@
 
 package arcslop.archimedes
 
-import arcslop.cpu.StateReader
-import arcslop.cpu.StateWriter
+import slop.cpu.StateReader
+import slop.cpu.StateWriter
 
 /**
  * Everything needed to carry on later where an Archimedes left off: its

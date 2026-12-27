@@ -11,7 +11,7 @@ path = [
     "gradle.properties",
 ]
 precedence = "aggregate"
-SPDX-FileCopyrightText = ["2026 The Elkslop contributors", "2026 The Beebslop contributors", "2026 The C64slop contributors", "2026 The AppleIIslop contributors"]
+SPDX-FileCopyrightText = ["2026 The Elkslop contributors", "2026 The Beebslop contributors", "2026 The C64slop contributors", "2026 The AppleIIslop contributors", "2026 The Arcslop contributors"]
 SPDX-License-Identifier = "BSD-3-Clause"
 
 [[annotations]]

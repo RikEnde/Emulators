@@ -2,8 +2,8 @@
 
 package arcslop.dap
 
-import arcslop.cpu.Arm2
-import arcslop.cpu.Debugger
+import slop.cpu.Arm2
+import slop.cpu.Debugger
 import arcslop.debugger.DebugSnapshot
 import arcslop.debugger.DebugStop
 import java.io.File

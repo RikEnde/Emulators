@@ -443,7 +443,7 @@ demodulate analog audio.
 
 `ElectronMachine.saveState` and `restoreState` save and restore the hardware:
 CPU, RAM, ULA, Plus 1 and Plus 3, built on `StateWriter` and `StateReader` in
-`cpu:6502`. `ElectronSnapshot` adds the tape, discs and cartridges and the host's
+`cpu:core`. `ElectronSnapshot` adds the tape, discs and cartridges and the host's
 notes, such as file names, in one byte array, so every host gets the same save
 states.
 

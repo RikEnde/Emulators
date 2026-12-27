@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
-package arcslop.cpu
+package slop.cpu
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
