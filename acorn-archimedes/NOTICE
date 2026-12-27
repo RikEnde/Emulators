@@ -31,7 +31,3 @@ shows; no code is copied from it.
 
 The app icon (desktop/.../AppIcon.kt) draws the A of the Archimedes logo, a
 trademark of Acorn Computers Ltd; Arcslop is not connected with its owners.
-
-------------------------------------------------------------------------------
-Gradle wrapper (gradlew, gradlew.bat, gradle/wrapper/):
-Copyright 2015-2021 the original authors. Apache License, Version 2.0.

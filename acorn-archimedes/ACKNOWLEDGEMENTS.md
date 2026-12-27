@@ -1,6 +1,6 @@
 # Acknowledgements
 
-Arcslop exists because many people worked out how the Archimedes behaves, and
+This emulator exists because many people worked out how the Archimedes behaves, and
 wrote it down. This is a record of the work it relies on.
 
 ## The machine
@@ -8,7 +8,7 @@ wrote it down. This is a record of the work it relies on.
 The Acorn Archimedes was launched in 1987. Sophie Wilson designed the ARM
 instruction set and Steve Furber its implementation; the ARM2, MEMC, IOC and
 VIDC chips were designed at Acorn by a small team. RISC OS 3.11 (1992) is the
-operating system Arcslop runs.
+operating system the emulator runs.
 
 ## Sources
 
@@ -19,7 +19,7 @@ operating system Arcslop runs.
   MEMC, IOC and VIDC devices were read as a reference for behaviour, such as
   the RAM row mirroring on 512K and 1M machines. No code was copied. Its ROM
   hashes confirmed our RISC OS 3.11 image.
-- **Elkslop and Beebslop**: the project layout, the host and desktop front
+- **The Electron and BBC Micro emulators**: the project layout, the host and desktop front
   end's shape, the debugger and its Debug Adapter Protocol server, the save
   state format, and the test style.
 - The Philips **PCF8583** and Western Digital **WD1772** data sheets.

@@ -13,7 +13,7 @@ Sources for the Archimedes, built by the devkit onto an ADFS disc.
 - `noise.bas`: writes random words straight into screen memory, found with
   `OS_ReadVduVariables`, until a key is pressed. `./run.sh --run programs/noise.bas`
 
-`./gradlew :devkit:buildPrograms` puts every `.bas` and `.asm` here on one
+`../gradlew :devkit:buildPrograms` puts every `.bas` and `.asm` here on one
 disc, `programs/build/programs.adl`.
 
 ## BASIC
@@ -69,7 +69,7 @@ Run Program and the devkit command.
 ## The devkit command
 
 ```
-./gradlew :devkit:run --args="--help"
+../gradlew :devkit:run --args="--help"
 ```
 
 ```

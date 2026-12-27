@@ -1,9 +1,10 @@
-# Arcslop
+# Acorn Archimedes emulator
 
 An emulator of the ARM2 Acorn Archimedes machines (the A305, A310, A3000 and
-the A400 series, the first ARM machines) in Kotlin Multiplatform. It is built the same way as its siblings
-[Elkslop](https://github.com/RikEnde/elkslop) (Acorn Electron) and Beebslop
-(BBC Micro): a platform-free emulation core, a host layer that runs it without
+the A400 series, the first ARM machines) in Kotlin Multiplatform. It is built
+the same way as its siblings, the [Acorn Electron](../acorn-electron/README.md)
+and [BBC Micro](../bbc-micro/README.md) emulators: a platform-free emulation
+core, a host layer that runs it without
 any UI, a Swing desktop front end, and headless tests that run the real ROM.
 
 It runs RISC OS 3.11 to the desktop, reads and writes ADFS floppy discs and
@@ -29,7 +30,8 @@ A440/1: 4MB of RAM and a 20MB hard disc.
 
 `run.sh` builds `desktop/build/libs/arcslop.jar` with Gradle if needed, then
 runs it. It needs a JDK 17 or newer: `$JAVA_HOME`, else `.tools/jdk`, else
-`java` on the `PATH`. The ROM is built into the jar.
+`java` on the `PATH`. The ROM is built into the jar. To run the jar elsewhere,
+use a Java at least as new as the JDK that built it.
 
 | Option | Meaning |
 |---|---|
@@ -65,7 +67,7 @@ back when the drive motor stops; Insert Disc also takes a source or a `.bin`); *
 opens the debugger; **Keys** has keys a host keyboard lacks; **View** sets the
 size.
 
-The first run starts with blank CMOS RAM, so Arcslop holds DELETE at power-on
+The first run starts with blank CMOS RAM, so the emulator holds DELETE at power-on
 and RISC OS writes its default configuration.
 
 ### Models
@@ -86,7 +88,7 @@ A440/1's.
 The hard disc is drive :4 (`HardDisc4` on the icon bar). Its image is the
 disc's 256-byte sectors in order, 32 to a track and 4 heads, so a 20MB disc
 (615 cylinders) is 20,152,320 bytes; it is saved back a couple of seconds
-after RISC OS last writes to it, and when Arcslop quits. A missing image is
+after RISC OS last writes to it, and when the emulator quits. A missing image is
 made blank, formatted as RISC OS 2 formatted hard discs (old map, new
 directories), which RISC OS 3.11 uses as it is. On a model with a hard disc,
 RISC OS is configured for one (`*Configure HardDiscs 1`) if the CMOS RAM
@@ -144,7 +146,7 @@ To set up IntelliJ, once:
 
 1. Install the LSP4IJ plugin (0.31 or later).
 2. In Settings | Build, Execution, Deployment | Debugger | Debug Adapter
-   Protocol, add a debug adapter named `Arcslop`. On its Server tab:
+   Protocol, add a debug adapter named `Archimedes`. On its Server tab:
    - Command: `./run.sh --debug-port 0` (0 picks any free port);
      add `--model A310` or another model to debug on that
    - Log pattern before proceeding:
@@ -152,17 +154,17 @@ To set up IntelliJ, once:
 3. On its Mappings tab, add the file name pattern `*.asm`, with language id
    `arm`. Without it, IntelliJ doesn't allow breakpoints in the source.
 4. Add a run configuration of the type Debug Adapter Protocol that uses the
-   `Arcslop` adapter. On its Configuration tab:
+   `Archimedes` adapter. On its Configuration tab:
    - Working directory: the root of this project
    - File: the source to debug, such as `programs/hello.asm`
    - Debug Mode: Launch
    - DAP parameters: `{"type": "arcslop", "request": "launch", "program": "${file}"}`
 
 Then click in the gutter of the source to set a breakpoint, and debug that
-configuration. It starts Arcslop, builds the source onto a disc in drive 0,
+configuration. It starts the emulator, builds the source onto a disc in drive 0,
 powers the machine on and, once the desktop is up (about 22 seconds), runs the
 program from the F12 command line. The breakpoints are set only then, as other
-Wimp tasks run at &8000 before it. IntelliJ's Console shows Arcslop's own
+Wimp tasks run at &8000 before it. IntelliJ's Console shows the emulator's own
 messages; what the program prints is on the Archimedes' screen.
 
 Other editors can start `./run.sh --debug-port 4711`, wait for the
@@ -172,7 +174,7 @@ first instruction.
 
 There is no VS Code support yet. VS Code speaks the protocol, but it only
 debugs with debugger types that an installed extension provides, and has no
-built-in way to set up another server by hand, as LSP4IJ has. Arcslop would need
+built-in way to set up another server by hand, as LSP4IJ has. The emulator would need
 a small extension that names the debugger, starts or connects to it, and allows
 breakpoints in `.asm` files. It would be kept outside this repository, which
 has no editor-specific files.
@@ -190,7 +192,7 @@ can't be changed.
 
 Write BBC BASIC V (`.bas`) or ARM assembler (`.asm`) on the host, and run it
 with `--run` or **Disc > Run Program**. The devkit builds it onto an ADFS disc
-in drive 0; once the desktop is up, Arcslop presses F12 and types
+in drive 0; once the desktop is up, the emulator presses F12 and types
 `Run ADFS::0.$.NAME`. BASIC runs in BASIC V; assembled code that starts at
 &8000 is an Absolute file, run as an application, and should end with
 `SWI "OS_Exit"`. Mistakes are reported with the file and line, as in
@@ -204,9 +206,9 @@ that address as its load and execution address.
 To make disc images to keep, or to use on another emulator or a real machine:
 
 ```sh
-./gradlew :devkit:buildPrograms   # every source in programs/ -> programs/build/programs.adl
-./gradlew :devkit:run --args="programs/hello.asm -o hello.adl"
-./gradlew :devkit:run --args="--list hello.adl"
+../gradlew :devkit:buildPrograms   # every source in programs/ -> programs/build/programs.adl
+../gradlew :devkit:run --args="programs/hello.asm -o hello.adl"
+../gradlew :devkit:run --args="--list hello.adl"
 ```
 
 [`programs/README.md`](programs/README.md) describes the BASIC and assembler
@@ -217,11 +219,11 @@ syntax and the devkit's own options.
 `discs/hello.adl` is a disc made by the devkit, with `programs/helloworld.bas`
 on it as `Hello`. Run `./run.sh --disc discs/hello.adl` and then, at the F12
 command line, `Run ADFS::0.Hello`, or double-click it in the filer. Rebuild it
-with `./gradlew :devkit:run --args="programs/helloworld.bas --name Hello --title Hello -o discs/hello.adl"`.
+with `../gradlew :devkit:run --args="programs/helloworld.bas --name Hello --title Hello -o discs/hello.adl"`.
 
 ## Save states
 
-Arcslop saves the machine when you quit and carries on from there the next time
+The emulator saves the machine when you quit and carries on from there the next time
 it starts: the model and its RAM, the desktop and the programs running on it,
 the screen mode, and the discs. The state is kept in
 `~/.arcslop/resume.arcstate`, beside the CMOS RAM and the hard disc. A floppy
@@ -263,9 +265,9 @@ mkdir -p build/riscos-apps && cd build/riscos-apps
 curl -O https://www.riscos.com/ftp_space/310/files/app1.zip \
      -O https://www.riscos.com/ftp_space/310/files/app2.zip
 cd ../..
-./gradlew :devkit:run --args="--zip build/riscos-apps/app1.zip --format E --title Apps1 -o discs/apps1.adf"
-./gradlew :devkit:run --args="--zip build/riscos-apps/app2.zip --format E --title Apps2 -o discs/apps2.adf"
-./gradlew :desktop:run --args="--disc discs/apps1.adf"
+../gradlew :devkit:run --args="--zip build/riscos-apps/app1.zip --format E --title Apps1 -o discs/apps1.adf"
+../gradlew :devkit:run --args="--zip build/riscos-apps/app2.zip --format E --title Apps2 -o discs/apps2.adf"
+../gradlew :desktop:run --args="--disc discs/apps1.adf"
 ```
 
 Apps 1 needs the 800K E format. Open the drive from the icon bar and
@@ -294,10 +296,10 @@ nothing holds it back.
 ## Build and test
 
 ```sh
-./gradlew :cpu:jvmTest :archimedes:jvmTest :debugger:jvmTest :dap:jvmTest :devkit:jvmTest :host:jvmTest
-./gradlew :desktop:fatJar     # build arcslop.jar
-./gradlew :desktop:packageDmg # macOS installer: desktop/build/jpackage/dmg/Arcslop-1.0.0.dmg
-./gradlew :desktop:packageApp # just the app (Arcslop.app on macOS), on any OS
+../gradlew jvmTest
+../gradlew :desktop:fatJar     # build arcslop.jar
+../gradlew :desktop:packageDmg # macOS installer: desktop/build/jpackage/dmg/Arcslop-1.0.0.dmg
+../gradlew :desktop:packageApp # just the app (Arcslop.app on macOS), on any OS
 ```
 
 The packages, built by jpackage from the JDK that runs Gradle, carry their own
@@ -317,7 +319,7 @@ saved from, picture and state byte for byte. The ROM tests write pictures to
 
 `devkit/src/commonMain/kotlin/arcslop/devkit` builds programs for the
 Archimedes on the host. It knows nothing of the emulator. It follows
-Beebslop's devkit, rewritten for BASIC V, the ARM and ADFS.
+the BBC Micro's devkit, rewritten for BASIC V, the ARM and ADFS.
 
 - `BasicTokeniser.kt`, `BasicKeywords.kt`: BASIC V source to the tokenised
   program BASIC keeps at PAGE (&8F00). The keyword table, with its two-byte
@@ -358,7 +360,7 @@ discs (L and E format), and read back the files those programs write.
 ## DAP module
 
 `dap/src/jvmMain/kotlin/arcslop/dap` is a Debug Adapter Protocol server for any
-machine with a `DebugTarget`, ported from Beebslop's, with ARM registers,
+machine with a `DebugTarget`, ported from the BBC Micro's, with ARM registers,
 stepping and call stack. It depends on `debugger` and nothing else.
 
 - `DapServer.kt`: listens on 127.0.0.1, for one editor at a time. It refuses
@@ -366,7 +368,7 @@ stepping and call stack. It depends on `debugger` and nothing else.
 - `DapSession.kt`: answers the editor's requests and turns snapshots into its
   events, on a thread of its own.
 - `DapHost.kt`: what the emulator provides: building and running a source, and
-  its line table. Arcslop's is `EditorHost.kt` in `host`.
+  its line table. The Archimedes' is `EditorHost.kt` in `host`.
 - `Json.kt`: a small JSON reader and writer.
 
 `host` tests play an editor's part over a socket, debugging `hello.asm` on the
@@ -407,4 +409,4 @@ app icon.
 
 BSD 3-Clause; see [LICENSE](LICENSE) and [NOTICE](NOTICE). The RISC OS ROM is
 Acorn's and is not covered by it. See [ACKNOWLEDGEMENTS](ACKNOWLEDGEMENTS.md)
-for the work Arcslop relies on.
+for the work the emulator relies on.
