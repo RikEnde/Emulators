@@ -18,7 +18,7 @@ class TapeFileTest {
         val tape = TapeFile.load(gzipped)
         assertTrue(tape.length > 1_000_000, "a whole cassette, was ${tape.length} bits")
 
-        val plain = File.createTempFile("elkslop", ".uef")
+        val plain = File.createTempFile("acorn-electron", ".uef")
         try {
             plain.writeBytes(GZIPInputStream(gzipped.inputStream()).use { it.readBytes() })
             assertEquals(tape.length, TapeFile.load(plain).length)
@@ -30,7 +30,7 @@ class TapeFileTest {
     @Test
     fun savesGzippedImagesThatLoadBack() {
         val tape = TapeFile.load(gzipped)
-        val saved = File.createTempFile("elkslop", ".uef")
+        val saved = File.createTempFile("acorn-electron", ".uef")
         try {
             TapeFile.save(tape, saved)
             val bytes = saved.readBytes()
@@ -45,7 +45,7 @@ class TapeFileTest {
 
     @Test
     fun reportsFilesThatAreNotTapes() {
-        val junk = File.createTempFile("elkslop", ".uef")
+        val junk = File.createTempFile("acorn-electron", ".uef")
         try {
             junk.writeText("not a tape, but long enough to have a header")
             assertFailsWith<IOException> { TapeFile.load(junk) }

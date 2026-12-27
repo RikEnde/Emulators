@@ -40,7 +40,7 @@ fun useSystemLookAndFeel() {
 }
 
 fun main(args: Array<String>) {
-    System.setProperty("apple.awt.application.name", "Arcslop")
+    System.setProperty("apple.awt.application.name", "Acorn Archimedes")
     System.setProperty("apple.laf.useScreenMenuBar", "true")
     useSystemLookAndFeel()
     val options = try {
@@ -53,10 +53,10 @@ fun main(args: Array<String>) {
     val roms = try {
         Roms.load(options.romDirectory)
     } catch (e: IOException) {
-        val message = "${e.message}\n\nArcslop needs RISC OS 3.11 as ${Roms.NAME}: pass --roms DIR with the 2 MiB image."
+        val message = "${e.message}\n\nThe emulator needs RISC OS 3.11 as ${Roms.NAME}: pass --roms DIR with the 2 MiB image."
         System.err.println(message)
         if (!options.headless && !GraphicsEnvironment.isHeadless()) {
-            JOptionPane.showMessageDialog(null, message, "Arcslop", JOptionPane.ERROR_MESSAGE)
+            JOptionPane.showMessageDialog(null, message, "Acorn Archimedes", JOptionPane.ERROR_MESSAGE)
         }
         exitProcess(1)
     }

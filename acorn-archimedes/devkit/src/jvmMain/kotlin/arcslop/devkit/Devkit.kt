@@ -122,7 +122,7 @@ object Devkit {
      */
     fun disc(
         programs: List<Program>,
-        discName: String = "Arcslop",
+        discName: String = "Archimedes",
         bootOption: Int = 0,
         format: AdfsFormat = AdfsFormat.L,
         entries: List<AdfsEntry> = emptyList(),
@@ -163,7 +163,7 @@ Absolute file there.
   --name NAME     The name on disc, up to 10 characters (one file only)
   --exec ADDR     Where machine code starts: a label or hex address (one source
                   or .bin only; default: its first byte)
-  --title NAME    The disc's name (default: Arcslop)
+  --title NAME    The disc's name (default: Archimedes)
   --boot N        The boot option, as *Opt 4,N (default: 0)
   --symbols       Print the labels and constants of each assembled source
   --all DIR       Put every source in DIR on one disc (default -o: DIR/build/programs.adl)
@@ -188,7 +188,7 @@ fun runDevkit(args: List<String>, out: (String) -> Unit = ::println) {
     var output: File? = null
     var name: String? = null
     var exec: String? = null
-    var title = "Arcslop"
+    var title = "Archimedes"
     var boot = 0
     var symbols = false
     var all: File? = null

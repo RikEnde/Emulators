@@ -62,9 +62,9 @@ class C64Snapshot(
          */
         fun parse(bytes: ByteArray): C64Snapshot {
             val input = StateReader(bytes)
-            require(bytes.size > MAGIC.length && MAGIC.all { input.byte() == it.code }) { "Not a C64slop save state" }
+            require(bytes.size > MAGIC.length && MAGIC.all { input.byte() == it.code }) { "Not a Commodore 64 save state" }
             val version = input.int()
-            require(version == VERSION) { "The save state is from another version of C64slop ($version, not $VERSION)" }
+            require(version == VERSION) { "The save state is from another version of the emulator ($version, not $VERSION)" }
             val name = input.string()
             val standard = VideoStandard.entries.find { it.name == name } ?: throw IllegalArgumentException("The save state is damaged")
             val drive = input.boolean()

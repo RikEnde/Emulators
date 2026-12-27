@@ -1,7 +1,7 @@
 #!/bin/sh
 # SPDX-License-Identifier: BSD-3-Clause
 #
-# Build (if needed) and run the Arcslop desktop emulator.
+# Build (if needed) and run the Acorn Archimedes emulator.
 # Options are passed straight through, for example:
 #   ./run.sh --disc discs/game.adf
 #   ./run.sh --screenshot desktop.png
@@ -32,4 +32,4 @@ fi
 
 ../gradlew -q :desktop:fatJar
 
-exec "$JAVA" -Dapple.awt.application.name=Arcslop -jar desktop/build/libs/arcslop.jar "$@"
+exec "$JAVA" "-Dapple.awt.application.name=Acorn Archimedes" -jar desktop/build/libs/acorn-archimedes.jar "$@"

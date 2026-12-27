@@ -13,9 +13,10 @@ the code they share:
   debugging server that all five use; and the devkit for the Electron and BBC
   Micro.
 
-The apps, their jars and the Kotlin packages have names of their own: Elkslop
-(Electron), Arcslop (Archimedes), Beebslop (BBC Micro), C64slop (Commodore 64)
-and AppleIIslop (Apple II).
+Each jar is named after its folder. The Kotlin packages and the folders that
+saved states and settings are kept in still have older names: `elkslop`
+(Electron), `arcslop` (Archimedes), `beebslop` (BBC Micro), `c64slop`
+(Commodore 64) and `appleiislop` (Apple II).
 
 ```sh
 acorn-electron/run.sh    # the Electron

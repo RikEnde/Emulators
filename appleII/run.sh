@@ -1,7 +1,7 @@
 #!/bin/sh
 # SPDX-License-Identifier: BSD-3-Clause
 #
-# Build (if needed) and run the AppleIIslop desktop emulator.
+# Build (if needed) and run the Apple II emulator.
 # Options are passed straight through, for example:
 #   ./run.sh --scale 2
 #   ./run.sh --screenshot boot.png
@@ -32,4 +32,4 @@ fi
 
 ../gradlew -q :desktop:fatJar
 
-exec "$JAVA" -Dapple.awt.application.name=AppleIIslop -jar desktop/build/libs/appleiislop.jar "$@"
+exec "$JAVA" "-Dapple.awt.application.name=Apple II" -jar desktop/build/libs/appleII.jar "$@"

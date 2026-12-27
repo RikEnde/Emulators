@@ -57,7 +57,7 @@ class RiscOsZipTest {
 
     @Test
     fun readsTypesDatesAndDirectories() {
-        val file = File(createTempDirectory("arcslop").toFile(), "apps.zip")
+        val file = File(createTempDirectory("acorn-archimedes").toFile(), "apps.zip")
         file.writeBytes(sparkZip())
         val root = RiscOsZip.read(file)
         assertEquals("apps", root.name)
@@ -83,7 +83,7 @@ class RiscOsZipTest {
 
     @Test
     fun aZipGoesOnAnEDisc() {
-        val zip = File(createTempDirectory("arcslop").toFile(), "apps.zip")
+        val zip = File(createTempDirectory("acorn-archimedes").toFile(), "apps.zip")
         zip.writeBytes(sparkZip())
         val out = File(zip.parentFile, "apps.adf")
         runDevkit(listOf("--zip", zip.path, "--format", "E", "--title", "Apps", "-o", out.path)) {}

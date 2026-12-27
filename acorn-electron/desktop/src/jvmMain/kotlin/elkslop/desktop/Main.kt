@@ -51,7 +51,7 @@ fun useSystemLookAndFeel() {
 }
 
 fun main(args: Array<String>) {
-    System.setProperty("apple.awt.application.name", "Elkslop")
+    System.setProperty("apple.awt.application.name", "Acorn Electron")
     System.setProperty("apple.laf.useScreenMenuBar", "true")
     useSystemLookAndFeel()
 
@@ -72,7 +72,7 @@ fun main(args: Array<String>) {
         }
         System.err.println(message)
         if (!GraphicsEnvironment.isHeadless()) {
-            JOptionPane.showMessageDialog(null, message, "Elkslop", JOptionPane.ERROR_MESSAGE)
+            JOptionPane.showMessageDialog(null, message, "Acorn Electron", JOptionPane.ERROR_MESSAGE)
         }
         exitProcess(1)
     }

@@ -85,7 +85,7 @@ class EmulatorWindow(private val roms: Roms, private val options: Options) : Emu
     /** Where Save State As and Load State last looked. */
     private var stateDirectory: File? = null
     private val debuggerWindow by lazy {
-        DebuggerWindow(emulator.debugTarget, "Beebslop Debugger", BbcLabels.names, configureFrame = AppIcon::install)
+        DebuggerWindow(emulator.debugTarget, "BBC Micro Debugger", BbcLabels.names, configureFrame = AppIcon::install)
     }
 
     fun show() {
@@ -153,7 +153,7 @@ class EmulatorWindow(private val roms: Roms, private val options: Options) : Emu
             println("DAP server listening at: 127.0.0.1:${server.port}")
         } catch (e: IOException) {
             System.err.println("Couldn't listen on port $port: ${e.message}")
-            JOptionPane.showMessageDialog(frame, "Couldn't listen for an editor on port $port:\n${e.message}", "Beebslop", JOptionPane.ERROR_MESSAGE)
+            JOptionPane.showMessageDialog(frame, "Couldn't listen for an editor on port $port:\n${e.message}", "BBC Micro", JOptionPane.ERROR_MESSAGE)
         }
     }
 
@@ -167,7 +167,7 @@ class EmulatorWindow(private val roms: Roms, private val options: Options) : Emu
                 frame,
                 "The emulated machine stopped:\n${error.message ?: error}\n\n" +
                     "Use Machine > Power Cycle to restart, or BREAK (F12) to reset.",
-                "Beebslop",
+                "BBC Micro",
                 JOptionPane.ERROR_MESSAGE,
             )
         }
@@ -189,7 +189,7 @@ class EmulatorWindow(private val roms: Roms, private val options: Options) : Emu
                 frame,
                 "Couldn't save drive $drive's disc to ${file.name}:\n${error.message ?: error}\n\n" +
                     "Changes are no longer saved automatically. Use Disc > Drive $drive > Save Disc As to keep them.",
-                "Beebslop",
+                "BBC Micro",
                 JOptionPane.ERROR_MESSAGE,
             )
         }
@@ -493,7 +493,7 @@ class EmulatorWindow(private val roms: Roms, private val options: Options) : Emu
         try {
             roms.forModel(newModel)
         } catch (e: IOException) {
-            JOptionPane.showMessageDialog(frame, "Can't start a ${newModel.title}:\n${e.message}", "Beebslop", JOptionPane.ERROR_MESSAGE)
+            JOptionPane.showMessageDialog(frame, "Can't start a ${newModel.title}:\n${e.message}", "BBC Micro", JOptionPane.ERROR_MESSAGE)
             modelItems[model]?.isSelected = true
             return
         }
@@ -516,7 +516,7 @@ class EmulatorWindow(private val roms: Roms, private val options: Options) : Emu
     }
 
     private fun updateTitle() {
-        frame.title = "Beebslop - BBC Micro ${model.title}" +
+        frame.title = "BBC Micro ${model.title}" +
             (if (capsLock) "  [CAPS]" else "") +
             (if (shiftLock) "  [SHIFT LOCK]" else "") +
             (if (naturalLayout) "  [NATURAL]" else "") +
@@ -568,7 +568,7 @@ class EmulatorWindow(private val roms: Roms, private val options: Options) : Emu
         val dialog = FileDialog(frame, "Save State As", FileDialog.SAVE)
         dialog.directory = (stateDirectory ?: defaultStateDirectory()).path
         val media = discNames[0]?.takeIf { !it.startsWith("blank ") } ?: tapeName?.takeIf { it != BLANK_TAPE }
-        dialog.file = (media?.substringBeforeLast('.') ?: "beebslop") + ".${StateFile.EXTENSION}"
+        dialog.file = (media?.substringBeforeLast('.') ?: "bbc-micro") + ".${StateFile.EXTENSION}"
         dialog.isVisible = true
         val name = dialog.file
         screen.requestFocusInWindow()
@@ -651,9 +651,9 @@ class EmulatorWindow(private val roms: Roms, private val options: Options) : Emu
     private fun deleteResumeState() {
         val answer = JOptionPane.showConfirmDialog(
             frame,
-            "Beebslop saves the machine when you quit, and carries on from there next time.\n" +
+            "The emulator saves the machine when you quit, and carries on from there next time.\n" +
                 "Delete that saved state? Nothing will be saved when you quit this time,\n" +
-                "so Beebslop starts afresh next time. States saved with Save State As stay.",
+                "so the emulator starts afresh next time. States saved with Save State As stay.",
             "Delete Resume State",
             JOptionPane.OK_CANCEL_OPTION,
         )

@@ -28,7 +28,7 @@ fun saveScreenshot(machine: Apple2Machine, file: File) {
 }
 
 fun main(args: Array<String>) {
-    System.setProperty("apple.awt.application.name", "AppleIIslop")
+    System.setProperty("apple.awt.application.name", "Apple II")
     System.setProperty("apple.laf.useScreenMenuBar", "true")
 
     val options = try {
@@ -51,7 +51,7 @@ fun main(args: Array<String>) {
         }
         System.err.println(message)
         if (options.screenshot == null && options.disassemble == null && !GraphicsEnvironment.isHeadless()) {
-            JOptionPane.showMessageDialog(null, message, "AppleIIslop", JOptionPane.ERROR_MESSAGE)
+            JOptionPane.showMessageDialog(null, message, "Apple II", JOptionPane.ERROR_MESSAGE)
         }
         exitProcess(1)
     }

@@ -7,5 +7,5 @@ NEXT
 PROCbye
 END
 DEF PROCbye
-PRINT '"Built with the Elkslop devkit"
+PRINT '"Built with the Acorn Electron devkit"
 ENDPROC

@@ -12,7 +12,7 @@ dependencyResolutionManagement {
     repositories { mavenCentral() }
 }
 
-rootProject.name = "arcslop"
+rootProject.name = "acorn-archimedes"
 include(":archimedes", ":devkit", ":host", ":desktop")
 
 // The modules shared with the other emulators: slop:arm, slop:debugger and slop:dap.

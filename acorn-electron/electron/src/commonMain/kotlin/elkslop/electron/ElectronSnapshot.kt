@@ -73,9 +73,9 @@ class ElectronSnapshot(
          */
         fun parse(bytes: ByteArray): ElectronSnapshot {
             val input = StateReader(bytes)
-            require(bytes.size > MAGIC.length && MAGIC.all { input.byte() == it.code }) { "Not an Elkslop save state" }
+            require(bytes.size > MAGIC.length && MAGIC.all { input.byte() == it.code }) { "Not an Acorn Electron save state" }
             val version = input.int()
-            require(version == VERSION) { "The save state is from another version of Elkslop ($version, not $VERSION)" }
+            require(version == VERSION) { "The save state is from another version of the emulator ($version, not $VERSION)" }
             val model = ElectronModel.named(input.string()) ?: throw IllegalArgumentException("The save state is damaged")
             val machine = input.bytes()
             val tape = if (input.boolean()) UefTape.restoreState(input) else null

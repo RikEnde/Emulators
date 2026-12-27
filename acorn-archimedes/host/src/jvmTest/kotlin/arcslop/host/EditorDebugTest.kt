@@ -41,7 +41,7 @@ class EditorDebugTest {
         server.start()
         socket = Socket("127.0.0.1", server.port).apply { soTimeout = 60_000 }
         input = DataInputStream(socket.getInputStream().buffered())
-        assertTrue("\"supportsConfigurationDoneRequest\":true" in ask("initialize", "{\"adapterID\":\"arcslop\"}"))
+        assertTrue("\"supportsConfigurationDoneRequest\":true" in ask("initialize", "{\"adapterID\":\"acorn-archimedes\"}"))
     }
 
     @AfterTest
@@ -102,7 +102,7 @@ class EditorDebugTest {
     }
 
     private fun source(name: String, text: String): File =
-        File(Files.createTempDirectory("arcslop").toFile(), name).apply { writeText(text) }
+        File(Files.createTempDirectory("acorn-archimedes").toFile(), name).apply { writeText(text) }
 
     @Test
     fun debugsHello() {

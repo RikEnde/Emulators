@@ -35,7 +35,7 @@ other emulators and live in [`../common`](../common/README.md).
 
 `run.sh` builds the desktop jar with Gradle if needed, then runs it. It needs a
 JDK 17 or newer: `$JAVA_HOME`, else `.tools/jdk`, else `java` on the `PATH`. The
-ROMs are built into the jar, so `desktop/build/libs/c64slop.jar` runs from any
+ROMs are built into the jar, so `desktop/build/libs/commodore-64.jar` runs from any
 directory without `--roms`; `--roms DIR` reads them from a directory instead.
 To run without Gradle or Java installed, see [Standalone app](#standalone-app).
 
@@ -156,7 +156,7 @@ To set up IntelliJ, once:
    - Working directory: the root of this project
    - File: the source to debug, such as `programs/greeting.asm`
    - Debug Mode: Launch
-   - DAP parameters: `{"type": "c64slop", "request": "launch", "program": "${file}"}`
+   - DAP parameters: `{"type": "commodore-64", "request": "launch", "program": "${file}"}`
 
 Then click in the gutter of the source to set a breakpoint, and debug that
 configuration. It starts the emulator, builds the source, and runs it as
@@ -360,8 +360,8 @@ another version isn't loaded, and the machine starts fresh.
 ### Standalone app
 
 ```sh
-../gradlew :desktop:packageApp   # desktop/build/jpackage/app-image/C64slop.app
-../gradlew :desktop:packageDmg   # desktop/build/jpackage/dmg/C64slop-1.0.0.dmg
+../gradlew :desktop:packageApp   # desktop/build/jpackage/app-image/Commodore 64.app
+../gradlew :desktop:packageDmg   # desktop/build/jpackage/dmg/Commodore 64-1.0.0.dmg
 ```
 
 These build an app that needs neither Gradle nor Java: jpackage bundles a

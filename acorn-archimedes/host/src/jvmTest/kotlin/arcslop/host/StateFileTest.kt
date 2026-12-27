@@ -30,7 +30,7 @@ import kotlin.test.assertTrue
  */
 class StateFileTest {
     private val roms = Roms.load(File(System.getProperty("arcslop.romDirectory") ?: "roms"))
-    private val directory = Files.createTempDirectory("arcslop").toFile()
+    private val directory = Files.createTempDirectory("acorn-archimedes").toFile()
     private val running = ArrayList<Emulator>()
 
     @AfterTest

@@ -78,9 +78,9 @@ class ArcSnapshot(
          */
         fun parse(bytes: ByteArray): ArcSnapshot {
             val input = StateReader(bytes)
-            require(bytes.size > MAGIC.length && MAGIC.all { input.byte() == it.code }) { "Not an Arcslop save state" }
+            require(bytes.size > MAGIC.length && MAGIC.all { input.byte() == it.code }) { "Not an Acorn Archimedes save state" }
             val version = input.int()
-            require(version == VERSION) { "The save state is from another version of Arcslop ($version, not $VERSION)" }
+            require(version == VERSION) { "The save state is from another version of the emulator ($version, not $VERSION)" }
             val model = ArcModel.named(input.string()) ?: throw IllegalArgumentException("The save state is damaged")
             val machine = input.bytes()
             val floppies = List(4) { if (input.boolean()) FloppyDisc.restoreState(input) else null }

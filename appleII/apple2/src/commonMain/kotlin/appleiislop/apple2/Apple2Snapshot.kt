@@ -72,9 +72,9 @@ class Apple2Snapshot(
          */
         fun parse(bytes: ByteArray): Apple2Snapshot {
             val input = StateReader(bytes)
-            require(bytes.size > MAGIC.length && MAGIC.all { input.byte() == it.code }) { "Not an AppleIIslop save state" }
+            require(bytes.size > MAGIC.length && MAGIC.all { input.byte() == it.code }) { "Not an Apple II save state" }
             val version = input.int()
-            require(version == VERSION) { "The save state is from another version of AppleIIslop ($version, not $VERSION)" }
+            require(version == VERSION) { "The save state is from another version of the emulator ($version, not $VERSION)" }
             val model = Apple2Model.named(input.string()) ?: throw IllegalArgumentException("The save state is damaged")
             val diskInterface = input.boolean()
             val machine = input.bytes()

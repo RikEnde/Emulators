@@ -39,7 +39,7 @@ are built into the jar, so it runs from any directory:
 
 ```sh
 JAVA_HOME="$PWD/.tools/jdk" ../gradlew :desktop:fatJar
-java -jar desktop/build/libs/elkslop.jar
+java -jar desktop/build/libs/acorn-electron.jar
 ```
 
 ### Standalone app
@@ -49,8 +49,8 @@ To get an app that needs neither Gradle nor an installed Java, build it with
 cassettes in `tapes/`, and Insert Tape opens on those:
 
 ```sh
-JAVA_HOME="$PWD/.tools/jdk" ../gradlew :desktop:packageApp   # desktop/build/jpackage/app-image/Elkslop.app
-JAVA_HOME="$PWD/.tools/jdk" ../gradlew :desktop:packageDmg   # desktop/build/jpackage/dmg/Elkslop-1.0.0.dmg
+JAVA_HOME="$PWD/.tools/jdk" ../gradlew :desktop:packageApp   # desktop/build/jpackage/app-image/Acorn Electron.app
+JAVA_HOME="$PWD/.tools/jdk" ../gradlew :desktop:packageDmg   # desktop/build/jpackage/dmg/Acorn Electron-1.0.0.dmg
 ```
 
 `jpackage` comes with JDK 17+, and the tasks use the JDK that runs Gradle. It
@@ -58,7 +58,7 @@ only builds for the OS it runs on. On Windows and Linux, `packageApp` makes a
 folder holding the launcher. `packageDmg` is macOS only. There are no tasks yet for
 `jpackage`'s `exe`/`msi` or `deb`/`rpm` installers. The app isn't signed with a Developer ID,
 so macOS blocks it the first time: right-click it and choose Open. Options work
-too, for example `Elkslop.app/Contents/MacOS/Elkslop --scale 2`.
+too, for example `"Acorn Electron.app/Contents/MacOS/Acorn Electron" --scale 2`.
 
 Options:
 
@@ -215,7 +215,7 @@ To set up IntelliJ, once:
    - Working directory: the root of this project
    - File: the source to debug, such as `programs/greeting.asm`
    - Debug Mode: Launch
-   - DAP parameters: `{"type": "elkslop", "request": "launch", "program": "${file}"}`
+   - DAP parameters: `{"type": "acorn-electron", "request": "launch", "program": "${file}"}`
 
 Then click in the gutter of the source to set a breakpoint, and debug that
 configuration. It starts the emulator, builds the source, and loads and runs it

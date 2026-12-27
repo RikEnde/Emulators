@@ -6,7 +6,7 @@ import arcslop.archimedes.ArcModel
 import java.io.File
 import kotlin.system.exitProcess
 
-const val USAGE = """Usage: arcslop [options]
+const val USAGE = """Usage: acorn-archimedes [options]
   --roms DIR          Directory with riscos311.rom (default: built in)
   --model NAME        A305, A310, A3000, A410/1, A420/1, A440 or A440/1
                       (default: A440/1, with a 20MB hard disc)
@@ -76,7 +76,7 @@ data class Options(
     val headless: Boolean get() = screenshot != null || disassemble != null
 
     /**
-     * The window carries on from where Arcslop was last quit, unless these
+     * The window carries on from where the emulator was last quit, unless these
      * options set up the machine some other way.
      */
     val resumes: Boolean

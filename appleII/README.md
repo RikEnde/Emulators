@@ -198,7 +198,7 @@ To set up IntelliJ, once:
    - Working directory: the root of this project
    - File: the source to debug, such as `programs/greeting.asm`
    - Debug Mode: Launch
-   - DAP parameters: `{"type": "appleiislop", "request": "launch", "program": "${file}"}`
+   - DAP parameters: `{"type": "appleII", "request": "launch", "program": "${file}"}`
 
 Then click in the gutter of the source to set a breakpoint, and debug that
 configuration. It starts the emulator, builds the source onto a DOS 3.3 disk in
@@ -307,7 +307,7 @@ composite-video effects are not complete.
 ../gradlew jvmTest                        # the emulator
 (cd ../common && ../gradlew jvmTest)      # the shared modules
 ../gradlew :desktop:fatJar
-java -jar desktop/build/libs/appleiislop.jar --no-disk
+java -jar desktop/build/libs/appleII.jar --no-disk
 ../gradlew :desktop:packageApp
 ../gradlew :desktop:packageDmg      # macOS only
 ```

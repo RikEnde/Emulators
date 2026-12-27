@@ -4,7 +4,7 @@ package c64slop.host
 
 import java.io.File
 
-/** The directory the running jar is in; in the packaged app, C64slop.app/Contents/app. */
+/** The directory the running jar is in; in the packaged app, Commodore 64.app/Contents/app. */
 fun jarDirectory(): File? =
     runCatching { File(Roms::class.java.protectionDomain.codeSource.location.toURI()).parentFile }.getOrNull()
 

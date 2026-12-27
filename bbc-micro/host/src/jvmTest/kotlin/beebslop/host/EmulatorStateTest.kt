@@ -22,7 +22,7 @@ import kotlin.test.assertTrue
  */
 class EmulatorStateTest {
     private val roms = Roms.load(File("../roms"))
-    private val directory = Files.createTempDirectory("beebslop").toFile()
+    private val directory = Files.createTempDirectory("bbc-micro").toFile()
     private val running = ArrayList<Emulator>()
 
     private fun emulator(): Emulator = Emulator(

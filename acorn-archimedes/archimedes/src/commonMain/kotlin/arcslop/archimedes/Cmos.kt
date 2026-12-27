@@ -4,7 +4,7 @@ package arcslop.archimedes
 
 /**
  * What RISC OS 3.11 keeps where in the PCF8583's 256 bytes, as far as
- * Arcslop needs to know: found by configuring RISC OS and watching the bytes
+ * the emulator needs to know: found by configuring RISC OS and watching the bytes
  * change.
  */
 object Cmos {

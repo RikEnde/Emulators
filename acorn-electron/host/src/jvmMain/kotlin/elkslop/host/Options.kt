@@ -6,7 +6,7 @@ import elkslop.electron.ElectronModel
 import java.io.File
 import kotlin.system.exitProcess
 
-const val USAGE = """Usage: elkslop [options]
+const val USAGE = """Usage: acorn-electron [options]
   --model NAME        electron, plus1, plus3 or plus1+3: the Electron alone, or
                       with a Plus 1, a Plus 3 or both (default: electron)
   --roms DIR          Directory with the ROMs (default: built in): os.rom and
@@ -75,7 +75,7 @@ data class Options(
     val modelChosen: Boolean = false,
 ) {
     /**
-     * The window carries on from where Elkslop was last quit, unless these
+     * The window carries on from where the emulator was last quit, unless these
      * options set up the machine some other way.
      */
     val resumes: Boolean

@@ -20,7 +20,7 @@ import kotlin.test.assertTrue
 class EmulatorTest {
     private val roms = Roms.load(File(System.getProperty("appleiislop.romDirectory")))
     private val disks = File(System.getProperty("appleiislop.diskDirectory"))
-    private val directory = Files.createTempDirectory("appleiislop").toFile()
+    private val directory = Files.createTempDirectory("appleII").toFile()
     private val running = ArrayList<Emulator>()
 
     private fun emulator(stopped: (Throwable) -> Unit = {}): Emulator = Emulator(

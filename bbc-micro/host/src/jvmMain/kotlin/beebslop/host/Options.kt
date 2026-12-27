@@ -6,7 +6,7 @@ import beebslop.bbc.BbcModel
 import java.io.File
 import kotlin.system.exitProcess
 
-const val USAGE = """Usage: beebslop [options]
+const val USAGE = """Usage: bbc-micro [options]
   --model NAME        A, B, B+64, B+128 or Master (default: B)
   --roms DIR          Directory with the ROMs (default: built in): os.rom,
                       basic.rom and dnfs.rom; bplus/os.rom and bplus/dfs.rom;
@@ -75,7 +75,7 @@ data class Options(
     val modelChosen: Boolean = false,
 ) {
     /**
-     * The window carries on from where Beebslop was last quit, unless these
+     * The window carries on from where the emulator was last quit, unless these
      * options set up the machine some other way.
      */
     val resumes: Boolean

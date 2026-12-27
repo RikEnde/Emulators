@@ -1,7 +1,7 @@
 #!/bin/sh
 # SPDX-License-Identifier: BSD-3-Clause
 #
-# Build (if needed) and run the C64slop desktop emulator.
+# Build (if needed) and run the Commodore 64 emulator.
 # Options are passed straight through, for example:
 #   ./run.sh --scale 3
 #   ./run.sh --prg programs/game.prg --joystick 2
@@ -34,4 +34,4 @@ fi
 
 ../gradlew -q :desktop:fatJar
 
-exec "$JAVA" -Dapple.awt.application.name=C64slop -jar desktop/build/libs/c64slop.jar "$@"
+exec "$JAVA" "-Dapple.awt.application.name=Commodore 64" -jar desktop/build/libs/commodore-64.jar "$@"

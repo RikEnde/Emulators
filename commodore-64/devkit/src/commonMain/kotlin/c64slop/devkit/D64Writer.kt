@@ -4,7 +4,7 @@ package c64slop.devkit
 
 /**
  * Writes program files to a D64 disk image as the 1541's DOS lays them out,
- * so the C64 loads them with `LOAD"NAME",8`, in C64slop or on any emulator
+ * so the C64 loads them with `LOAD"NAME",8`, here or on any emulator
  * that reads D64, or on a real 1541 once the image is written to a disk.
  *
  * A D64 is the 683 sectors of a 35-track disk, 256 bytes each, in order:

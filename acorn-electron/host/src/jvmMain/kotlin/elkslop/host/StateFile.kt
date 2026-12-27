@@ -11,7 +11,7 @@ import java.util.zip.GZIPInputStream
 import java.util.zip.GZIPOutputStream
 
 /**
- * Save states on disk: an [ElectronSnapshot], gzipped. The one Elkslop saves
+ * Save states on disk: an [ElectronSnapshot], gzipped. The one the emulator saves
  * on quitting and resumes from is [resumeFile]; others are named by the user.
  */
 object StateFile {
@@ -41,7 +41,7 @@ object StateFile {
         val bytes = try {
             GZIPInputStream(file.inputStream()).use { it.readBytes() }
         } catch (e: java.util.zip.ZipException) {
-            throw IOException("${file.name} is not an Elkslop save state", e)
+            throw IOException("${file.name} is not an Acorn Electron save state", e)
         }
         return try {
             ElectronSnapshot.parse(bytes)

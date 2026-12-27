@@ -1,4 +1,4 @@
-AppleIIslop
+Apple II emulator
 
 Licensed under the BSD 3-Clause License (see LICENSE). The shared modules in
 ../common have a NOTICE of their own.
@@ -9,5 +9,5 @@ LICENSES/LicenseRef-Third-Party.txt.
 
 The application icon (desktop/.../AppIcon.kt) is a pixel-art drawing of the
 six-colour Apple logo, a trademark of Apple Inc. It is used to identify the
-machine being emulated, and the BSD licence grants no rights in it. AppleIIslop
-is not affiliated with or endorsed by Apple.
+machine being emulated, and the BSD licence grants no rights in it. This
+emulator is not affiliated with or endorsed by Apple.

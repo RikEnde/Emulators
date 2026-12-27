@@ -11,7 +11,7 @@ import java.util.zip.GZIPInputStream
 import java.util.zip.GZIPOutputStream
 
 /**
- * Save states on disk: an [ArcSnapshot], gzipped. The one Arcslop saves
+ * Save states on disk: an [ArcSnapshot], gzipped. The one the emulator saves
  * on quitting and resumes from is [resumeFile]; others are named by the user.
  */
 object StateFile {
@@ -33,7 +33,7 @@ object StateFile {
             GZIPInputStream(file.inputStream()).use { it.readNBytes(MAX_UNPACKED_BYTES + 1) }
                 .also { if (it.size > MAX_UNPACKED_BYTES) throw IOException("${file.name} is too big for a save state") }
         } catch (e: java.util.zip.ZipException) {
-            throw IOException("${file.name} is not an Arcslop save state", e)
+            throw IOException("${file.name} is not an Acorn Archimedes save state", e)
         }
         return try {
             ArcSnapshot.parse(bytes)
