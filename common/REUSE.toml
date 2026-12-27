@@ -24,6 +24,15 @@ SPDX-License-Identifier = "MIT"
 
 [[annotations]]
 path = [
+    "cpu/z80/src/jvmTest/resources/reference/z80-vectors.jsonl.gz",
+    "cpu/z80/src/jvmTest/resources/reference/single-step-LICENSE.txt",
+]
+precedence = "override"
+SPDX-FileCopyrightText = "2024 SingleStepTests"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = [
     "cpu/6502/src/jvmTest/resources/reference/6502_functional_test.bin",
     "cpu/6502/src/jvmTest/resources/reference/6502_functional_test.a65",
     "cpu/6502/src/jvmTest/resources/reference/65c02_extended_opcodes_test.bin",

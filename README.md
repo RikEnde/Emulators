@@ -9,9 +9,9 @@ the code they share:
 - [`bbc-micro`](bbc-micro/README.md): the BBC Micro, Models A, B and B+, and the Master 128.
 - [`commodore-64`](commodore-64/README.md): the Commodore 64, PAL and NTSC, with a 1541 disk drive.
 - [`appleII`](appleII/README.md): the Apple II, II Plus and IIe, with Disk II drives.
-- [`common`](common/README.md): the CPUs, 6502 and ARM2; the debugger and editor
-  debugging server that all five use; and the devkit for the Electron and BBC
-  Micro.
+- [`common`](common/README.md): the CPUs, 6502, ARM2 and Z80 (which no emulator
+  uses yet); the debugger and editor debugging server that all five use; and the
+  devkit for the Electron and BBC Micro.
 
 Each jar is named after its folder. The Kotlin packages and the folders that
 saved states and settings are kept in still have older names: `elkslop`
