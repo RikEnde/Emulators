@@ -9,8 +9,8 @@ What the [Electron](../acorn-electron/README.md), [BBC Micro](../bbc-micro/READM
 - `cpu:6502`: a standalone NMOS 6502 and 65C12, all 256 opcodes, with a disassembler
   and the core of a debugger.
 - `cpu:arm`: a standalone ARM2, with the same. Only the Archimedes uses it.
-- `cpu:z80`: a standalone Z80. No emulator uses it yet, and it has no
-  disassembler or debugger yet.
+- `cpu:z80`: a standalone Z80 with a disassembler. No emulator uses it yet, and it
+  has no debugger yet.
 - `debugger`: a Swing debugger window for a machine with any of these CPUs.
 - `dap`: a Debug Adapter Protocol server, so editors can debug programs on any
   machine the `debugger` can.
@@ -232,6 +232,9 @@ The production code is in `cpu/z80/src/commonMain/kotlin/slop/cpu`.
 - `Z80State.kt`: the register values, for inspection and initialization, and
   what a step did.
 - `Z80Flag.kt`: the bits of F.
+- `Z80Disassembler.kt`: a listing of any range of memory, from the same tables as
+  the CPU, with `*` before undocumented instructions and optional names for
+  addresses.
 
 `step()` runs one instruction or takes one interrupt and returns the number of
 cycles. Each of those cycles is in one of the calls to the bus, with the address

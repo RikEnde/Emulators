@@ -59,8 +59,6 @@ data class Z80State(
 
     /** One line for a log or a debugger. */
     val summary: String
-        get() = "PC=${word(pc)} AF=${word(af)} BC=${word(bc)} DE=${word(de)} HL=${word(hl)} " +
-            "IX=${word(ix)} IY=${word(iy)} SP=${word(sp)} $flags"
-
-    private fun word(value: Int) = value.toString(16).uppercase().padStart(4, '0')
+        get() = "PC=${hex4(pc)} AF=${hex4(af)} BC=${hex4(bc)} DE=${hex4(de)} HL=${hex4(hl)} " +
+            "IX=${hex4(ix)} IY=${hex4(iy)} SP=${hex4(sp)} $flags"
 }
