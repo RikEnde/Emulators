@@ -43,7 +43,7 @@ fun useSystemLookAndFeel() {
 }
 
 fun main(args: Array<String>) {
-    System.setProperty("apple.awt.application.name", "C64slop")
+    System.setProperty("apple.awt.application.name", "Commodore 64")
     System.setProperty("apple.laf.useScreenMenuBar", "true")
     useSystemLookAndFeel()
 
@@ -67,7 +67,7 @@ fun main(args: Array<String>) {
         }
         System.err.println(message)
         if (options.screenshot == null && options.disassemble == null && !GraphicsEnvironment.isHeadless()) {
-            JOptionPane.showMessageDialog(null, message, "C64slop", JOptionPane.ERROR_MESSAGE)
+            JOptionPane.showMessageDialog(null, message, "Commodore 64", JOptionPane.ERROR_MESSAGE)
         }
         exitProcess(1)
     }

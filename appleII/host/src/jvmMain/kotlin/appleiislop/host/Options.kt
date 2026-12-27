@@ -6,7 +6,7 @@ import appleiislop.apple2.Apple2Model
 import java.io.File
 import kotlin.system.exitProcess
 
-const val USAGE = """Usage: appleIIslop [options]
+const val USAGE = """Usage: appleII [options]
   --model NAME        II, II+, IIe or IIe-enhanced (default: II+)
   --roms DIR          Directory with the ROMs (default: built in): apple2.rom,
                       apple2plus.rom, apple2e.rom or apple2e-enhanced.rom for the
@@ -67,7 +67,7 @@ data class Options(
     val modelChosen: Boolean = false,
 ) {
     /**
-     * The window carries on from where AppleIIslop was last quit, unless these
+     * The window carries on from where the emulator was last quit, unless these
      * options set up the machine some other way.
      */
     val resumes: Boolean

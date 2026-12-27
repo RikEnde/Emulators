@@ -1,7 +1,7 @@
 #!/bin/sh
 # SPDX-License-Identifier: BSD-3-Clause
 #
-# Build (if needed) and run the Elkslop desktop emulator.
+# Build (if needed) and run the Acorn Electron emulator.
 # Options are passed straight through, for example:
 #   ./run.sh --scale 2
 #   ./run.sh --type "PRINT 6*7\n"
@@ -28,4 +28,4 @@ fi
 
 ../gradlew -q :desktop:fatJar
 
-exec "$JAVA" -Dapple.awt.application.name=Elkslop -jar desktop/build/libs/elkslop.jar "$@"
+exec "$JAVA" "-Dapple.awt.application.name=Acorn Electron" -jar desktop/build/libs/acorn-electron.jar "$@"

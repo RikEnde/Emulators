@@ -82,7 +82,7 @@ Usage: devkit [options] FILE...
   --name NAME     The name on disc, up to 10 characters (one file only)
   --exec ADDR     Where machine code starts: a label or hex address (one source
                   or .bin only; default: its first byte)
-  --title NAME    The disc's name (default: Arcslop)
+  --title NAME    The disc's name (default: Archimedes)
   --boot N        The boot option, as *Opt 4,N (default: 0)
   --symbols       Print the labels and constants of each assembled source
   --all DIR       Put every source in DIR on one disc (default -o: DIR/build/programs.adl)

@@ -14,7 +14,7 @@ class RunOptionTest {
 
     @Test
     fun runBuildsTheSourceAndRunsItFromTheCommandLine() {
-        val source = File(createTempDirectory("arcslop").toFile(), "red.bas")
+        val source = File(createTempDirectory("acorn-archimedes").toFile(), "red.bas")
         source.writeText("MODE 12\nGCOL 1\nRECTANGLE FILL 0,0,1279,1023\nREPEAT UNTIL FALSE\n")
         val options = Options.parse(arrayOf("--run", source.path, "--roms", roms.path, "--seconds", "28", "--no-sound"))
         val machine = runHeadless(Roms.load(roms), options)

@@ -32,16 +32,16 @@ tasks.register<JavaExec>("run") {
     classpath(mainCompilation.output.allOutputs)
     mainCompilation.runtimeDependencyFiles?.let { classpath(it) }
     workingDir = rootProject.projectDir
-    jvmArgs("-Dapple.awt.application.name=AppleIIslop")
+    jvmArgs("-Dapple.awt.application.name=Apple II")
 }
 
 tasks.register<Jar>("fatJar") {
     group = "distribution"
     description = "Build a self-contained runnable jar in desktop/build/libs."
-    archiveBaseName.set("appleiislop")
+    archiveBaseName.set("appleII")
     manifest { attributes("Main-Class" to mainClassName) }
     from(mainCompilation.output.allOutputs)
-    from(rootProject.files("LICENSE", "NOTICE")) { into("META-INF/appleiislop") }
+    from(rootProject.files("LICENSE", "NOTICE")) { into("META-INF/appleII") }
     from({ mainCompilation.runtimeDependencyFiles?.filter { it.name.endsWith(".jar") }?.map { zipTree(it) } })
     exclude("META-INF/*.SF", "META-INF/*.DSA", "META-INF/*.RSA", "META-INF/versions/**/module-info.class")
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
@@ -68,7 +68,7 @@ val packageInputSync = tasks.register<Sync>("packageInput") {
 // jpackage gives the app Java's Duke icon.
 val hostOs = org.gradle.internal.os.OperatingSystem.current()
 val iconFile = layout.buildDirectory.file(
-    "jpackage/icon/AppleIIslop." + when {
+    "jpackage/icon/Apple II." + when {
         hostOs.isMacOsX -> "icns"
         hostOs.isWindows -> "ico"
         else -> "png"
@@ -92,7 +92,7 @@ fun registerPackage(name: String, type: String, what: String) = tasks.register<E
     val os = hostOs
     val jpackage = File(System.getProperty("java.home"), "bin/" + if (os.isWindows) "jpackage.exe" else "jpackage")
     val outputDir = packageOutput.get().asFile
-    val appName = "AppleIIslop"
+    val appName = "Apple II"
     outputs.dir(outputDir.resolve(type))
     doFirst {
         if (!jpackage.canExecute()) throw GradleException("No jpackage at $jpackage. Run Gradle with a JDK 17+.")
@@ -110,12 +110,13 @@ fun registerPackage(name: String, type: String, what: String) = tasks.register<E
         "--main-class", mainClassName,
         // Swing, AWT and javax.sound; jlink leaves the rest of the JDK out.
         "--add-modules", "java.desktop",
-        "--java-options", "-Dapple.awt.application.name=$appName",
+        // Quoted, as jpackage splits these at spaces.
+        "--java-options", "\"-Dapple.awt.application.name=$appName\"",
         "--icon", iconFile.get().asFile.path,
         "--dest", outputDir.resolve(type).path,
     )
     if (os.isMacOsX) args("--mac-package-name", appName)
 }
 
-registerPackage("packageApp", "app-image", "a standalone application (AppleIIslop.app on macOS)")
+registerPackage("packageApp", "app-image", "a standalone application (Apple II.app on macOS)")
 registerPackage("packageDmg", "dmg", "a macOS disk image")

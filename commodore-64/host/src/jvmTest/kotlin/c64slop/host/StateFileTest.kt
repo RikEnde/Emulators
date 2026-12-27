@@ -18,7 +18,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class StateFileTest {
-    private val directory = Files.createTempDirectory("c64slop").toFile()
+    private val directory = Files.createTempDirectory("commodore-64").toFile()
 
     @AfterTest
     fun cleanUp() {

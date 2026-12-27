@@ -6,7 +6,7 @@ import elkslop.electron.Cartridge
 import java.io.File
 import java.io.IOException
 
-/** The directory the running jar is in; in the packaged app, Elkslop.app/Contents/app. */
+/** The directory the running jar is in; in the packaged app, Acorn Electron.app/Contents/app. */
 fun jarDirectory(): File? =
     runCatching { File(Roms::class.java.protectionDomain.codeSource.location.toURI()).parentFile }.getOrNull()
 

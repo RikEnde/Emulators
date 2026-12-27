@@ -23,5 +23,5 @@ narrower view and distributes Bedstead in its non-free archive, because uses
 other than making and using typefaces might still infringe copyright in the
 original designs.
 
-No licence for the SAA5050 shapes has been granted to the Beebslop project. If
+No licence for the SAA5050 shapes has been granted to this project. If
 you hold rights in them and want them removed, please get in touch.

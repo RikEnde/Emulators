@@ -11,7 +11,7 @@ import java.util.zip.GZIPInputStream
 import java.util.zip.GZIPOutputStream
 
 /**
- * Save states on disk: a [BbcSnapshot], gzipped. The one Beebslop saves
+ * Save states on disk: a [BbcSnapshot], gzipped. The one the emulator saves
  * on quitting and resumes from is [resumeFile]; others are named by the user.
  */
 object StateFile {
@@ -29,7 +29,7 @@ object StateFile {
         val bytes = try {
             GZIPInputStream(file.inputStream()).use { it.readBytes() }
         } catch (e: java.util.zip.ZipException) {
-            throw IOException("${file.name} is not a Beebslop save state", e)
+            throw IOException("${file.name} is not a BBC Micro save state", e)
         }
         return try {
             BbcSnapshot.parse(bytes)

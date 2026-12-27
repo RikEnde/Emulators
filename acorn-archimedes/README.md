@@ -28,7 +28,7 @@ A440/1: 4MB of RAM and a 20MB hard disc.
 ./run.sh --help
 ```
 
-`run.sh` builds `desktop/build/libs/arcslop.jar` with Gradle if needed, then
+`run.sh` builds `desktop/build/libs/acorn-archimedes.jar` with Gradle if needed, then
 runs it. It needs a JDK 17 or newer: `$JAVA_HOME`, else `.tools/jdk`, else
 `java` on the `PATH`. The ROM is built into the jar.
 
@@ -157,7 +157,7 @@ To set up IntelliJ, once:
    - Working directory: the root of this project
    - File: the source to debug, such as `programs/hello.asm`
    - Debug Mode: Launch
-   - DAP parameters: `{"type": "arcslop", "request": "launch", "program": "${file}"}`
+   - DAP parameters: `{"type": "acorn-archimedes", "request": "launch", "program": "${file}"}`
 
 Then click in the gutter of the source to set a breakpoint, and debug that
 configuration. It starts the emulator, builds the source onto a disc in drive 0,
@@ -296,9 +296,9 @@ nothing holds it back.
 
 ```sh
 ../gradlew jvmTest
-../gradlew :desktop:fatJar     # build arcslop.jar
-../gradlew :desktop:packageDmg # macOS installer: desktop/build/jpackage/dmg/Arcslop-1.0.0.dmg
-../gradlew :desktop:packageApp # just the app (Arcslop.app on macOS), on any OS
+../gradlew :desktop:fatJar     # build acorn-archimedes.jar
+../gradlew :desktop:packageDmg # macOS installer: desktop/build/jpackage/dmg/Acorn Archimedes-1.0.0.dmg
+../gradlew :desktop:packageApp # just the app (Acorn Archimedes.app on macOS), on any OS
 ```
 
 The packages, built by jpackage from the JDK that runs Gradle, carry their own

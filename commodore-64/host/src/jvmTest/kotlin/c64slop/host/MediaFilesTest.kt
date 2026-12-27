@@ -13,7 +13,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 class MediaFilesTest {
-    private val directory = Files.createTempDirectory("c64slop").toFile()
+    private val directory = Files.createTempDirectory("commodore-64").toFile()
 
     @AfterTest
     fun cleanUp() {

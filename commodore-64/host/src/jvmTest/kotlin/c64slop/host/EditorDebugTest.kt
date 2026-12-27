@@ -39,7 +39,7 @@ class EditorDebugTest {
         server.start()
         socket = Socket("127.0.0.1", server.port).apply { soTimeout = 20_000 }
         input = DataInputStream(socket.getInputStream().buffered())
-        assertTrue("\"supportsConfigurationDoneRequest\":true" in ask("initialize", "{\"adapterID\":\"c64slop\"}"))
+        assertTrue("\"supportsConfigurationDoneRequest\":true" in ask("initialize", "{\"adapterID\":\"commodore-64\"}"))
     }
 
     @AfterTest
@@ -162,7 +162,7 @@ class EditorDebugTest {
 
     @Test
     fun stepsBySourceLineIntoAndOutOfSubroutines() {
-        val file = File(Files.createTempDirectory("c64slop").toFile(), "steps.asm")
+        val file = File(Files.createTempDirectory("commodore-64").toFile(), "steps.asm")
         file.writeText("* = \$C000\nmain LDX #1\n JSR sub\n RTS\nsub\n INX\n LDY #2\n RTS\n")
         try {
             connect()
@@ -193,7 +193,7 @@ class EditorDebugTest {
 
     @Test
     fun mistakesAreReportedToTheEditor() {
-        val file = File(Files.createTempDirectory("c64slop").toFile(), "bad.asm")
+        val file = File(Files.createTempDirectory("commodore-64").toFile(), "bad.asm")
         file.writeText("* = \$C000\n JMP nowhere\n")
         try {
             connect()

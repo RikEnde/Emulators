@@ -25,7 +25,7 @@ import kotlin.test.assertTrue
  */
 class EmulatorDiscTest {
     private val roms = Roms.load(null, ElectronModel.PLUS_3)
-    private val directory = Files.createTempDirectory("elkslop").toFile()
+    private val directory = Files.createTempDirectory("acorn-electron").toFile()
     private val file = File(directory, "work.adf").also { DiscFile.save(Disc.blank(1), it) }
     private val running = ArrayList<Emulator>()
 

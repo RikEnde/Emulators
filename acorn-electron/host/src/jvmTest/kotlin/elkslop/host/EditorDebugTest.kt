@@ -38,7 +38,7 @@ class EditorDebugTest {
         server.start()
         socket = Socket("127.0.0.1", server.port).apply { soTimeout = 20_000 }
         input = DataInputStream(socket.getInputStream().buffered())
-        assertTrue("\"supportsConfigurationDoneRequest\":true" in ask("initialize", "{\"adapterID\":\"elkslop\"}"))
+        assertTrue("\"supportsConfigurationDoneRequest\":true" in ask("initialize", "{\"adapterID\":\"acorn-electron\"}"))
     }
 
     @AfterTest
@@ -161,7 +161,7 @@ class EditorDebugTest {
 
     @Test
     fun stepsBySourceLineIntoAndOutOfSubroutines() {
-        val file = File(Files.createTempDirectory("elkslop").toFile(), "steps.asm")
+        val file = File(Files.createTempDirectory("acorn-electron").toFile(), "steps.asm")
         file.writeText("P% = &2000\n.main LDX #1 : LDY #2 : LDA #3\n JSR sub\n RTS\n.sub\n INX\n RTS\n")
         try {
             connect()
@@ -188,7 +188,7 @@ class EditorDebugTest {
 
     @Test
     fun mistakesAreReportedToTheEditor() {
-        val file = File(Files.createTempDirectory("elkslop").toFile(), "bad.asm")
+        val file = File(Files.createTempDirectory("acorn-electron").toFile(), "bad.asm")
         file.writeText("P% = &2000\n JMP nowhere\n")
         try {
             connect()

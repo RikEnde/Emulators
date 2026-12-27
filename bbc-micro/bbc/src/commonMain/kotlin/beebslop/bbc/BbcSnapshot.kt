@@ -72,9 +72,9 @@ class BbcSnapshot(
          */
         fun parse(bytes: ByteArray): BbcSnapshot {
             val input = StateReader(bytes)
-            require(bytes.size > MAGIC.length && MAGIC.all { input.byte() == it.code }) { "Not a Beebslop save state" }
+            require(bytes.size > MAGIC.length && MAGIC.all { input.byte() == it.code }) { "Not a BBC Micro save state" }
             val version = input.int()
-            require(version == VERSION) { "The save state is from another version of Beebslop ($version, not $VERSION)" }
+            require(version == VERSION) { "The save state is from another version of the emulator ($version, not $VERSION)" }
             val model = BbcModel.named(input.string()) ?: throw IllegalArgumentException("The save state is damaged")
             val discInterface = input.boolean()
             val machine = input.bytes()

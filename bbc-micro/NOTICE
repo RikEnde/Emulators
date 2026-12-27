@@ -1,4 +1,4 @@
-Beebslop
+BBC Micro emulator
 
 Licensed under the BSD 3-Clause License (see LICENSE). Files listed in
 REUSE.toml as third-party keep their own licenses; see LICENSES/.
@@ -13,7 +13,7 @@ the BSD License. See LICENSES/LicenseRef-Acorn-ROM.txt.
 The cassette images (tapes/*.uef) and the Welcome disc image
 (discs/welcome.ssd) are copyright Acorn Computers Ltd and are included on the
 same terms. See tapes/README.md and discs/README.md. The blank disc images
-(discs/blank-*) are made by Beebslop, under its BSD 3-Clause License.
+(discs/blank-*) are made by this emulator, under its BSD 3-Clause License.
 
 ------------------------------------------------------------------------------
 MAME
@@ -21,7 +21,7 @@ MAME
 The Model B emulation (bbc/src/commonMain/kotlin/beebslop/bbc/) follows the
 behavior of MAME's BBC Micro driver and devices (https://github.com/mamedev/mame,
 commit e1c41b59c0027df7290229f6008393e5ab72013c), which use the same BSD
-3-Clause License as Beebslop:
+3-Clause License as this emulator:
 
   BbcMemoryBus.kt, PagedRoms.kt, BbcMachine.kt, ScreenAddress.kt:
     src/mame/acorn/bbcb.cpp, src/mame/acorn/bbc_v.cpp

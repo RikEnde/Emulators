@@ -1,4 +1,4 @@
-Arcslop
+Acorn Archimedes emulator
 
 Licensed under the BSD 3-Clause License (see LICENSE). Files listed in
 REUSE.toml as third-party keep their own licenses; see LICENSES/.
@@ -13,4 +13,4 @@ as their source, published by RISC OS Open under the Apache License 2.0,
 shows; no code is copied from it.
 
 The app icon (desktop/.../AppIcon.kt) draws the A of the Archimedes logo, a
-trademark of Acorn Computers Ltd; Arcslop is not connected with its owners.
+trademark of Acorn Computers Ltd; this emulator is not connected with its owners.

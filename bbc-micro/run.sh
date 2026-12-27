@@ -1,7 +1,7 @@
 #!/bin/sh
 # SPDX-License-Identifier: BSD-3-Clause
 #
-# Build (if needed) and run the Beebslop desktop emulator.
+# Build (if needed) and run the BBC Micro emulator.
 # Options are passed straight through, for example:
 #   ./run.sh --scale 2
 #   ./run.sh --screenshot boot.png
@@ -32,4 +32,4 @@ fi
 
 ../gradlew -q :desktop:fatJar
 
-exec "$JAVA" -Dapple.awt.application.name=Beebslop -jar desktop/build/libs/beebslop.jar "$@"
+exec "$JAVA" "-Dapple.awt.application.name=BBC Micro" -jar desktop/build/libs/bbc-micro.jar "$@"

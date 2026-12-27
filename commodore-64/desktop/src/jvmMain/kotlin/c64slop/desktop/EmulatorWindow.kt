@@ -90,7 +90,7 @@ class EmulatorWindow(private val roms: Roms, private val options: Options) : Emu
     /** Where Save State As and Load State last looked. */
     private var stateDirectory: File? = null
     private val debuggerWindow by lazy {
-        DebuggerWindow(emulator.debugTarget, "C64slop Debugger", C64Labels.names, configureFrame = AppIcon::install)
+        DebuggerWindow(emulator.debugTarget, "Commodore 64 Debugger", C64Labels.names, configureFrame = AppIcon::install)
     }
 
     fun show() {
@@ -154,7 +154,7 @@ class EmulatorWindow(private val roms: Roms, private val options: Options) : Emu
             println("DAP server listening at: 127.0.0.1:${server.port}")
         } catch (e: IOException) {
             System.err.println("Couldn't listen on port $port: ${e.message}")
-            JOptionPane.showMessageDialog(frame, "Couldn't listen for an editor on port $port:\n${e.message}", "C64slop", JOptionPane.ERROR_MESSAGE)
+            JOptionPane.showMessageDialog(frame, "Couldn't listen for an editor on port $port:\n${e.message}", "Commodore 64", JOptionPane.ERROR_MESSAGE)
         }
     }
 
@@ -168,7 +168,7 @@ class EmulatorWindow(private val roms: Roms, private val options: Options) : Emu
                 frame,
                 "The emulated machine stopped:\n${error.message ?: error}\n\n" +
                     "Use Machine > Reset or Machine > Power Cycle to restart.",
-                "C64slop",
+                "Commodore 64",
                 JOptionPane.ERROR_MESSAGE,
             )
         }
@@ -202,7 +202,7 @@ class EmulatorWindow(private val roms: Roms, private val options: Options) : Emu
                 frame,
                 "Couldn't save the disk to ${file.name}:\n${error.message ?: error}\n\n" +
                     "Changes are no longer saved automatically. Use Disk > Save Disk As to keep them.",
-                "C64slop",
+                "Commodore 64",
                 JOptionPane.ERROR_MESSAGE,
             )
         }
@@ -579,7 +579,7 @@ class EmulatorWindow(private val roms: Roms, private val options: Options) : Emu
     }
 
     private fun updateTitle() {
-        frame.title = "C64slop - Commodore 64" +
+        frame.title = "Commodore 64" +
             (if (emulator.standard == VideoStandard.NTSC) "  [NTSC]" else "") +
             (if (shiftLock) "  [SHIFT LOCK]" else "") +
             (if (naturalLayout) "  [NATURAL]" else "") +
@@ -635,7 +635,7 @@ class EmulatorWindow(private val roms: Roms, private val options: Options) : Emu
         val dialog = FileDialog(frame, "Save State As", FileDialog.SAVE)
         dialog.directory = (stateDirectory ?: defaultStateDirectory()).path
         val media = diskName?.takeIf { it != BLANK_DISK } ?: tapeName?.takeIf { it != BLANK_TAPE }
-        dialog.file = (media?.substringBeforeLast('.') ?: "c64slop") + ".${StateFile.EXTENSION}"
+        dialog.file = (media?.substringBeforeLast('.') ?: "commodore-64") + ".${StateFile.EXTENSION}"
         dialog.isVisible = true
         val name = dialog.file
         screen.requestFocusInWindow()
@@ -717,9 +717,9 @@ class EmulatorWindow(private val roms: Roms, private val options: Options) : Emu
     private fun deleteResumeState() {
         val answer = JOptionPane.showConfirmDialog(
             frame,
-            "C64slop saves the machine when you quit, and carries on from there next time.\n" +
+            "The emulator saves the machine when you quit, and carries on from there next time.\n" +
                 "Delete that saved state? Nothing will be saved when you quit this time,\n" +
-                "so C64slop starts afresh next time. States saved with Save State As stay.",
+                "so the emulator starts afresh next time. States saved with Save State As stay.",
             "Delete Resume State",
             JOptionPane.OK_CANCEL_OPTION,
         )
@@ -929,7 +929,7 @@ class EmulatorWindow(private val roms: Roms, private val options: Options) : Emu
             Changes are saved back to the image file; [DISK] shows the drive is running.
             Insert Disk also takes a BASIC (.bas) or assembler (.asm) source, built onto a new disk.
 
-            Quitting saves the machine, and C64slop carries on from there next time.
+            Quitting saves the machine, and the emulator carries on from there next time.
             Machine > Save State As keeps a state of your own.
             """.trimIndent(),
             "Keyboard",

@@ -82,7 +82,7 @@ class EmulatorWindow(private val roms: Roms, private val options: Options) : Emu
     /** Where Save State As and Load State last looked. */
     private var stateDirectory: File? = null
     private val debuggerWindow by lazy {
-        DebuggerWindow(emulator.debugTarget, "AppleIIslop Debugger", Apple2Labels.names, configureFrame = AppIcon::install)
+        DebuggerWindow(emulator.debugTarget, "Apple II Debugger", Apple2Labels.names, configureFrame = AppIcon::install)
     }
 
     fun show() {
@@ -156,7 +156,7 @@ class EmulatorWindow(private val roms: Roms, private val options: Options) : Emu
             println("DAP server listening at: 127.0.0.1:${server.port}")
         } catch (e: IOException) {
             System.err.println("Couldn't listen on port $port: ${e.message}")
-            JOptionPane.showMessageDialog(frame, "Couldn't listen for an editor on port $port:\n${e.message}", "AppleIIslop", JOptionPane.ERROR_MESSAGE)
+            JOptionPane.showMessageDialog(frame, "Couldn't listen for an editor on port $port:\n${e.message}", "Apple II", JOptionPane.ERROR_MESSAGE)
         }
     }
 
@@ -177,7 +177,7 @@ class EmulatorWindow(private val roms: Roms, private val options: Options) : Emu
                 frame,
                 "The emulated machine stopped:\n${error.message ?: error}\n\n" +
                     "Use Machine > Power Cycle to restart, or RESET (F12) to reset.",
-                "AppleIIslop",
+                "Apple II",
                 JOptionPane.ERROR_MESSAGE,
             )
         }
@@ -206,7 +206,7 @@ class EmulatorWindow(private val roms: Roms, private val options: Options) : Emu
                 frame,
                 "Couldn't save drive ${drive + 1}'s disk to ${file.name}:\n${error.message ?: error}\n\n" +
                     "Changes are no longer saved automatically. Use Disk > Drive ${drive + 1} > Save Disk As to keep them.",
-                "AppleIIslop",
+                "Apple II",
                 JOptionPane.ERROR_MESSAGE,
             )
         }
@@ -402,7 +402,7 @@ class EmulatorWindow(private val roms: Roms, private val options: Options) : Emu
         try {
             roms.check(newModel)
         } catch (e: IOException) {
-            JOptionPane.showMessageDialog(frame, "Can't start an ${newModel.title}:\n${e.message}", "AppleIIslop", JOptionPane.ERROR_MESSAGE)
+            JOptionPane.showMessageDialog(frame, "Can't start an ${newModel.title}:\n${e.message}", "Apple II", JOptionPane.ERROR_MESSAGE)
             modelItems[model]?.isSelected = true
             return
         }
@@ -421,7 +421,7 @@ class EmulatorWindow(private val roms: Roms, private val options: Options) : Emu
     }
 
     private fun updateTitle() {
-        frame.title = "AppleIIslop - ${model.title}" +
+        frame.title = model.title +
             (if (model.isIie && capsLockItem.isSelected) "  [CAPS]" else "") +
             diskNames.withIndex().joinToString("") { (drive, name) -> name?.let { "  [${drive + 1}: $it]" } ?: "" } +
             (tapeName?.let { "  [$it: ${emulator.tapeStatus}]" } ?: "") +
@@ -469,7 +469,7 @@ class EmulatorWindow(private val roms: Roms, private val options: Options) : Emu
         val dialog = FileDialog(frame, "Save State As", FileDialog.SAVE)
         dialog.directory = (stateDirectory ?: defaultStateDirectory()).path
         val media = diskNames[0]?.takeIf { !it.startsWith("blank ") } ?: tapeName?.takeIf { it != BLANK_TAPE }
-        dialog.file = (media?.substringBeforeLast('.') ?: "appleiislop") + ".${StateFile.EXTENSION}"
+        dialog.file = (media?.substringBeforeLast('.') ?: "appleII") + ".${StateFile.EXTENSION}"
         dialog.isVisible = true
         val name = dialog.file
         screen.requestFocusInWindow()
@@ -552,9 +552,9 @@ class EmulatorWindow(private val roms: Roms, private val options: Options) : Emu
     private fun deleteResumeState() {
         val answer = JOptionPane.showConfirmDialog(
             frame,
-            "AppleIIslop saves the machine when you quit, and carries on from there next time.\n" +
+            "The emulator saves the machine when you quit, and carries on from there next time.\n" +
                 "Delete that saved state? Nothing will be saved when you quit this time,\n" +
-                "so AppleIIslop starts afresh next time. States saved with Save State As stay.",
+                "so the emulator starts afresh next time. States saved with Save State As stay.",
             "Delete Resume State",
             JOptionPane.OK_CANCEL_OPTION,
         )
@@ -711,7 +711,7 @@ class EmulatorWindow(private val roms: Roms, private val options: Options) : Emu
             monitor at the * prompt: CTRL+B starts Integer BASIC, and C600G
             (or 6 CTRL+P) boots the disk in drive 1.
 
-            AppleIIslop saves the machine when you quit and carries on from there
+            The emulator saves the machine when you quit and carries on from there
             next time, unless the command line sets the machine up another way.
             Machine > Save State As and Load State keep and load other states.
 

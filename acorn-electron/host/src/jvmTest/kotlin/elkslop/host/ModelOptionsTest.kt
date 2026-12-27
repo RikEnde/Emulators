@@ -18,7 +18,7 @@ class ModelOptionsTest {
     private val welcome = File("../discs/welcome.adf").takeIf { it.isFile } ?: File("discs/welcome.adf")
 
     private fun temporary(suffix: String, bytes: ByteArray? = null): File =
-        File.createTempFile("elkslop", suffix).apply {
+        File.createTempFile("acorn-electron", suffix).apply {
             deleteOnExit()
             if (bytes != null) writeBytes(bytes) else delete()
         }

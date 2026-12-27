@@ -30,7 +30,7 @@ shared with the other emulators and live in [`../common`](../common/README.md).
 
 `run.sh` builds the desktop jar with Gradle if needed, then runs it. It needs a
 JDK 17 or newer: `$JAVA_HOME`, else `.tools/jdk`, else `java` on the `PATH`. The
-ROMs are built into the jar, so `desktop/build/libs/beebslop.jar` runs from any
+ROMs are built into the jar, so `desktop/build/libs/bbc-micro.jar` runs from any
 directory without `--roms`; `--roms DIR` reads them from a directory instead.
 To run without Gradle or Java installed, see [Standalone app](#standalone-app).
 
@@ -201,7 +201,7 @@ To set up IntelliJ, once:
    - Working directory: the root of this project
    - File: the source to debug, such as `programs/greeting.asm`
    - Debug Mode: Launch
-   - DAP parameters: `{"type": "beebslop", "request": "launch", "program": "${file}"}`
+   - DAP parameters: `{"type": "bbc-micro", "request": "launch", "program": "${file}"}`
 
 Then click in the gutter of the source to set a breakpoint, and debug that
 configuration. It starts the emulator, builds the source, and loads and runs it
@@ -364,8 +364,8 @@ loaded, and the machine starts fresh.
 ### Standalone app
 
 ```sh
-../gradlew :desktop:packageApp   # desktop/build/jpackage/app-image/Beebslop.app
-../gradlew :desktop:packageDmg   # desktop/build/jpackage/dmg/Beebslop-1.0.0.dmg
+../gradlew :desktop:packageApp   # desktop/build/jpackage/app-image/BBC Micro.app
+../gradlew :desktop:packageDmg   # desktop/build/jpackage/dmg/BBC Micro-1.0.0.dmg
 ```
 
 These build an app that needs neither Gradle nor Java: jpackage bundles a

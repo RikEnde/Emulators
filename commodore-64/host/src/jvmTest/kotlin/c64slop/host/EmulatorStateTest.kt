@@ -23,7 +23,7 @@ import kotlin.test.assertTrue
  */
 class EmulatorStateTest {
     private val roms = testRoms()
-    private val directory = Files.createTempDirectory("c64slop").toFile()
+    private val directory = Files.createTempDirectory("commodore-64").toFile()
     private val running = ArrayList<Emulator>()
 
     private fun emulator(): Emulator = Emulator(

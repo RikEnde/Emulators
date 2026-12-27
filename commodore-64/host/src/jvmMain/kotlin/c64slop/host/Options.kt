@@ -6,7 +6,7 @@ import c64slop.c64.VideoStandard
 import java.io.File
 import kotlin.system.exitProcess
 
-const val USAGE = """Usage: c64slop [options]
+const val USAGE = """Usage: commodore-64 [options]
   --roms DIR          Directory with kernal.rom, basic.rom, chargen.rom and dos1541.rom (default: built in)
   --scale 1|2|3       Window size; 1 is 384 x 272, or 384 x 222 for NTSC (default: 2)
   --ntsc              Start as an American NTSC C64 instead of a European PAL one
@@ -72,7 +72,7 @@ data class Options(
     val joystickPort: Int = 2,
 ) {
     /**
-     * The window carries on from where C64slop was last quit, unless these
+     * The window carries on from where the emulator was last quit, unless these
      * options set up the machine some other way.
      */
     val resumes: Boolean

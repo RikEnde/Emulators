@@ -94,7 +94,7 @@ class EmulatorWindow(private val roms: Roms, private val options: Options) : Emu
     /** Joystick 1 from the arrow keys and Space, when [joystickItem] is on: the keys held now. */
     private val joystickKeys = HashSet<Int>()
     private val debuggerWindow by lazy {
-        DebuggerWindow(emulator.debugTarget, "Elkslop Debugger", ElectronLabels.names, configureFrame = AppIcon::install)
+        DebuggerWindow(emulator.debugTarget, "Acorn Electron Debugger", ElectronLabels.names, configureFrame = AppIcon::install)
     }
 
     fun show() {
@@ -170,7 +170,7 @@ class EmulatorWindow(private val roms: Roms, private val options: Options) : Emu
             println("DAP server listening at: 127.0.0.1:${server.port}")
         } catch (e: IOException) {
             System.err.println("Couldn't listen on port $port: ${e.message}")
-            JOptionPane.showMessageDialog(frame, "Couldn't listen for an editor on port $port:\n${e.message}", "Elkslop", JOptionPane.ERROR_MESSAGE)
+            JOptionPane.showMessageDialog(frame, "Couldn't listen for an editor on port $port:\n${e.message}", "Acorn Electron", JOptionPane.ERROR_MESSAGE)
         }
     }
 
@@ -190,7 +190,7 @@ class EmulatorWindow(private val roms: Roms, private val options: Options) : Emu
                 frame,
                 "The emulated machine stopped:\n${error.message ?: error}\n\n" +
                     "Use Machine > Power Cycle to restart, or BREAK (F12) to reset.",
-                "Elkslop",
+                "Acorn Electron",
                 JOptionPane.ERROR_MESSAGE,
             )
         }
@@ -229,7 +229,7 @@ class EmulatorWindow(private val roms: Roms, private val options: Options) : Emu
                 frame,
                 "Couldn't save the disc in drive $drive to ${file.name}:\n${error.message ?: error}\n\n" +
                     "The disc stays in the drive with its changes. Use Disc > Drive $drive > Save Disc As to keep them.",
-                "Elkslop",
+                "Acorn Electron",
                 JOptionPane.ERROR_MESSAGE,
             )
         }
@@ -240,7 +240,7 @@ class EmulatorWindow(private val roms: Roms, private val options: Options) : Emu
             printerName = null
             updatePlus1Menu()
             updateTitle()
-            JOptionPane.showMessageDialog(frame, "Printing to ${file.name} stopped:\n${error.message ?: error}", "Elkslop", JOptionPane.ERROR_MESSAGE)
+            JOptionPane.showMessageDialog(frame, "Printing to ${file.name} stopped:\n${error.message ?: error}", "Acorn Electron", JOptionPane.ERROR_MESSAGE)
         }
     }
 
@@ -572,7 +572,7 @@ class EmulatorWindow(private val roms: Roms, private val options: Options) : Emu
     }
 
     private fun updateTitle() {
-        frame.title = "Elkslop - Acorn ${model.title}" +
+        frame.title = "Acorn ${model.title}" +
             (if (capsLock) "  [CAPS]" else "") +
             (if (naturalLayout) "  [NATURAL]" else "") +
             (if (model.hasPlus1 && joystickItem.isSelected) "  [JOYSTICK]" else "") +
@@ -744,7 +744,7 @@ class EmulatorWindow(private val roms: Roms, private val options: Options) : Emu
         val dialog = FileDialog(frame, "Save State As", FileDialog.SAVE)
         dialog.directory = (stateDirectory ?: defaultStateDirectory()).path
         val media = cartridgeNames[0] ?: discNames[0]?.takeIf { !it.startsWith("blank ") } ?: tapeName?.takeIf { it != BLANK_TAPE }
-        dialog.file = (media?.substringBeforeLast('.') ?: "elkslop") + ".${StateFile.EXTENSION}"
+        dialog.file = (media?.substringBeforeLast('.') ?: "acorn-electron") + ".${StateFile.EXTENSION}"
         dialog.isVisible = true
         val name = dialog.file
         screen.requestFocusInWindow()
@@ -826,9 +826,9 @@ class EmulatorWindow(private val roms: Roms, private val options: Options) : Emu
     private fun deleteResumeState() {
         val answer = JOptionPane.showConfirmDialog(
             frame,
-            "Elkslop saves the machine when you quit, and carries on from there next time.\n" +
+            "The emulator saves the machine when you quit, and carries on from there next time.\n" +
                 "Delete that saved state? Nothing will be saved when you quit this time,\n" +
-                "so Elkslop starts afresh next time. States saved with Save State As stay.",
+                "so the emulator starts afresh next time. States saved with Save State As stay.",
             "Delete Resume State",
             JOptionPane.OK_CANCEL_OPTION,
         )

@@ -81,7 +81,7 @@ class EmulatorWindow(private val roms: Roms, private val options: Options) {
     private val isMac = System.getProperty("os.name").lowercase().startsWith("mac")
     private val debuggerWindowLazy = lazy {
         // Applications run at &8000.
-        DebuggerWindow(emulator.debugTarget, "Arcslop Debugger", labels, memoryAddress = 0x8000, AppIcon::install)
+        DebuggerWindow(emulator.debugTarget, "Acorn Archimedes Debugger", labels, memoryAddress = 0x8000, AppIcon::install)
     }
     private val debuggerWindow by debuggerWindowLazy
 
@@ -504,7 +504,7 @@ class EmulatorWindow(private val roms: Roms, private val options: Options) {
     private fun saveStateAs() {
         val dialog = FileDialog(frame as Frame, "Save State As", FileDialog.SAVE)
         dialog.directory = (stateDirectory ?: defaultStateDirectory()).path
-        dialog.file = (discNames[0]?.takeIf { it != "blank" }?.substringBeforeLast('.') ?: "arcslop") + ".${StateFile.EXTENSION}"
+        dialog.file = (discNames[0]?.takeIf { it != "blank" }?.substringBeforeLast('.') ?: "acorn-archimedes") + ".${StateFile.EXTENSION}"
         dialog.isVisible = true
         val name = dialog.file
         panel.requestFocusInWindow()
@@ -608,9 +608,9 @@ class EmulatorWindow(private val roms: Roms, private val options: Options) {
     private fun deleteResumeState() {
         val answer = JOptionPane.showConfirmDialog(
             frame,
-            "Arcslop saves the machine when you quit, and carries on from there next time.\n" +
+            "The emulator saves the machine when you quit, and carries on from there next time.\n" +
                 "Delete that saved state? Nothing will be saved when you quit this time,\n" +
-                "so Arcslop starts afresh next time. States saved with Save State As stay.",
+                "so the emulator starts afresh next time. States saved with Save State As stay.",
             "Delete Resume State",
             JOptionPane.OK_CANCEL_OPTION,
         )
@@ -624,7 +624,7 @@ class EmulatorWindow(private val roms: Roms, private val options: Options) {
     }
 
     companion object {
-        const val TITLE = "Arcslop"
+        const val TITLE = "Acorn Archimedes"
         private fun discNote(drive: Int) = "disc$drive.name"
     }
 }

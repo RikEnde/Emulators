@@ -18,7 +18,7 @@ import kotlin.test.assertTrue
 class StateFileTest {
     @Test
     fun savesAndLoadsAState() {
-        val directory = Files.createTempDirectory("appleiislop").toFile()
+        val directory = Files.createTempDirectory("appleII").toFile()
         try {
             val file = File(directory, "game.${StateFile.EXTENSION}")
             val disk = Disk.blank()
