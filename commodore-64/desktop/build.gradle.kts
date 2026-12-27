@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 plugins {
-    kotlin("multiplatform")
+    id("slop.kotlin")
 }
 
 // The desktop front end is JVM-only (Swing). It is only the window: :host runs

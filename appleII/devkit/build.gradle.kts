@@ -1,17 +1,11 @@
 // SPDX-License-Identifier: BSD-3-Clause
 plugins {
-    kotlin("multiplatform")
+    id("slop.kotlin")
 }
 
 // Host tools: 6502 assembly, Applesoft tokenisation and DOS 3.3 disks.
 kotlin {
-    jvm {
-        // Java 17 bytecode and API, whichever JDK runs the build, so the jar runs on 17+.
-        compilerOptions {
-            jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
-            freeCompilerArgs.add("-Xjdk-release=17")
-        }
-    }
+    jvm()
 
     sourceSets {
         commonMain.dependencies { implementation("slop:6502") }

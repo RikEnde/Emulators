@@ -37,7 +37,6 @@ other emulators and live in [`../common`](../common/README.md).
 JDK 17 or newer: `$JAVA_HOME`, else `.tools/jdk`, else `java` on the `PATH`. The
 ROMs are built into the jar, so `desktop/build/libs/c64slop.jar` runs from any
 directory without `--roms`; `--roms DIR` reads them from a directory instead.
-To run the jar elsewhere, use a Java at least as new as the JDK that built it.
 To run without Gradle or Java installed, see [Standalone app](#standalone-app).
 
 | Option | Meaning |

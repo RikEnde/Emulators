@@ -11,7 +11,6 @@ Protocol, and it carries on where it was when you quit.
 ## Run
 
 Requires JDK 17 or newer (`JAVA_HOME`, `.tools/jdk`, or Java on PATH).
-To run the jar elsewhere, use a Java at least as new as the JDK that built it.
 
 ```sh
 ./run.sh --no-disk                         # Applesoft BASIC
