@@ -9,7 +9,7 @@ Spectrum in Kotlin, and the code they share:
 - [`bbc-micro`](bbc-micro/README.md): the BBC Micro, Models A, B and B+, and the Master 128.
 - [`commodore-64`](commodore-64/README.md): the Commodore 64, PAL and NTSC, with a 1541 disk drive.
 - [`appleII`](appleII/README.md): the Apple II, II Plus and IIe, with Disk II drives.
-- [`zx-spectrum`](zx-spectrum/README.md): the 48K Sinclair ZX Spectrum; no sound or tapes yet.
+- [`zx-spectrum`](zx-spectrum/README.md): the 48K Sinclair ZX Spectrum; no tapes yet.
 - [`common`](common/README.md): the CPUs, 6502, ARM2 and Z80; the debugger that
   all six use and the editor debugging server that all but the Spectrum use; and
   the devkit for the Electron and BBC Micro.
@@ -17,7 +17,8 @@ Spectrum in Kotlin, and the code they share:
 Each jar is named after its folder. The Kotlin packages and the folders that
 saved states and settings are kept in still have older names: `elkslop`
 (Electron), `arcslop` (Archimedes), `beebslop` (BBC Micro), `c64slop`
-(Commodore 64) and `appleiislop` (Apple II). The Spectrum's is `spectrum`.
+(Commodore 64) and `appleiislop` (Apple II). The Spectrum's package is `spectrum`
+and its folder `~/.zx-spectrum`.
 
 To start an emulator, or run a program, tape or disc on it:
 

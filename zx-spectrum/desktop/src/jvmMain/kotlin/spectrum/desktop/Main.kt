@@ -17,12 +17,12 @@ import javax.swing.JOptionPane
 import javax.swing.SwingUtilities
 import kotlin.system.exitProcess
 
-/** Writes [ula]'s picture to [file] as a PNG, as the window shows it at scale 1. */
-fun saveScreenshot(ula: Ula, file: File) {
+/** Writes [pixels], a picture as [Ula.pixels] has it, to [file] as a PNG. */
+fun saveScreenshot(pixels: IntArray, file: File) {
     val image = BufferedImage(Ula.WIDTH, Ula.HEIGHT, BufferedImage.TYPE_INT_RGB)
-    image.setRGB(0, 0, Ula.WIDTH, Ula.HEIGHT, ula.pixels, 0, Ula.WIDTH)
+    image.setRGB(0, 0, Ula.WIDTH, Ula.HEIGHT, pixels, 0, Ula.WIDTH)
     file.absoluteFile.parentFile?.mkdirs()
-    ImageIO.write(image, "png", file)
+    if (!ImageIO.write(image, "png", file)) throw IOException("Java can't write PNG files here")
 }
 
 fun main(args: Array<String>) {
@@ -49,7 +49,12 @@ fun main(args: Array<String>) {
         SwingUtilities.invokeLater { EmulatorWindow(rom, options).show() }
         return
     }
-    val run = runHeadless(rom, options)
+    val run = try {
+        runHeadless(rom, options)
+    } catch (e: IOException) {
+        System.err.println(e.message)
+        exitProcess(1)
+    }
     val machine = run.machine
     if (options.breakpoints.isNotEmpty()) {
         println(
@@ -59,7 +64,7 @@ fun main(args: Array<String>) {
     }
     options.disassemble?.let { println(disassemble(machine, it)) }
     options.screenshot?.let {
-        saveScreenshot(machine.ula, it)
+        saveScreenshot(machine.ula.pixels, it)
         println("Saved ${it.path}")
     }
 }

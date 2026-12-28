@@ -18,7 +18,7 @@ Starts FILE on EMULATOR. Without FILE, just starts the emulator.
   c64                  .bas .asm .bin@ADDR .prg .d64 .tap .c64state
   apple2               .bas .asm .bin@ADDR .dsk .do .po .nib .wav .a2state
   archimedes           .bas .asm .bin@ADDR .adf .adl .arcstate
-  spectrum             none yet
+  spectrum             .zxstate
 
 The folder names work too, such as bbc-micro. ADDR is where machine code
 loads, in hex: game.bin@1900 is the file game.bin, loaded at &1900.
@@ -96,7 +96,8 @@ if [ -n "$file" ]; then
 
     # The \n are for the emulators' --type, which reads them as RETURN.
     case $folder:$type in
-        zx-spectrum:*) fail "the Spectrum can't run files yet: start it without one" ;;
+        zx-spectrum:zxstate) set -- --state "$file" "$@" ;;
+        zx-spectrum:*) fail "the Spectrum can't run $name yet, only carry on from a .zxstate" ;;
         *:bas | *:asm | *:bin) set -- --run "$file" "$@" ;;
         acorn-electron:uef | bbc-micro:uef | commodore-64:d64) set -- --run "$file" "$@" ;;
         acorn-electron:adf | acorn-electron:adl) set -- --model plus3 --disc "$file" --boot "$@" ;;

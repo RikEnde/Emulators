@@ -2,6 +2,9 @@
 
 package spectrum
 
+import slop.cpu.StateReader
+import slop.cpu.StateWriter
+
 /**
  * The ULA of the 48K Spectrum: it makes the picture and the interrupt, and holds
  * port $FE.
@@ -53,11 +56,32 @@ class Ula(private val memory: ByteArray) {
     }
 
     /** Draws what the beam has passed. */
-    fun catchUp() {
+    fun catchUp() = drawTo(cellsPassed())
+
+    private fun cellsPassed(): Int {
         val since = cycle - PICTURE_START
-        if (since <= 0) return
+        if (since <= 0) return 0
         val inLine = (since % CYCLES_PER_LINE + CYCLES_PER_CELL - 1) / CYCLES_PER_CELL
-        drawTo(minOf(CELLS, since / CYCLES_PER_LINE * CELLS_PER_LINE + minOf(inLine, CELLS_PER_LINE)))
+        return minOf(CELLS, since / CYCLES_PER_LINE * CELLS_PER_LINE + minOf(inLine, CELLS_PER_LINE))
+    }
+
+    fun saveState(out: StateWriter) {
+        out.int(cycle)
+        out.long(frames)
+        out.int(border)
+    }
+
+    /**
+     * Puts back what [saveState] wrote; the memory must be back already. The
+     * picture isn't saved but drawn again, so stripes come back a frame later.
+     */
+    fun restoreState(input: StateReader) {
+        cycle = input.int(0 until CYCLES_PER_FRAME)
+        frames = input.long()
+        border = input.int(0..7)
+        nextCell = 0
+        drawTo(CELLS)
+        nextCell = cellsPassed()
     }
 
     private fun drawTo(end: Int) {
