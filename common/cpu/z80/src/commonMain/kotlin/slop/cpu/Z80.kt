@@ -490,19 +490,6 @@ class Z80(private val bus: Z80Bus) {
         else -> register(operand)
     }
 
-    /** Whether to jump. Without a condition, always. */
-    private fun condition(operand: Z80Operand): Boolean = when (operand) {
-        IF_NZ -> f and ZERO == 0
-        IF_Z -> f and ZERO != 0
-        IF_NC -> f and CARRY == 0
-        IF_C -> f and CARRY != 0
-        IF_PO -> f and PARITY == 0
-        IF_PE -> f and PARITY != 0
-        IF_P -> f and SIGN == 0
-        IF_M -> f and SIGN != 0
-        else -> true
-    }
-
     /** Every instruction that sets flags does it here, so that [q] knows. */
     private fun setFlags(value: Int) {
         f = value
@@ -620,11 +607,11 @@ class Z80(private val bus: Z80Bus) {
                 pc = indexedHl
             } else {
                 wz = operandWord()
-                if (condition(first)) pc = wz
+                if (first.holds(f)) pc = wz
             }
             JR -> {
                 val displacement = operand()
-                if (condition(first)) jumpRelative(displacement)
+                if (first.holds(f)) jumpRelative(displacement)
             }
             DJNZ -> {
                 idle(1)
@@ -634,11 +621,11 @@ class Z80(private val bus: Z80Bus) {
             }
             CALL -> {
                 wz = operandWord()
-                if (condition(first)) call(wz)
+                if (first.holds(f)) call(wz)
             }
             RET -> {
                 if (first != NONE) idle(1)
-                if (condition(first)) jump(pop())
+                if (first.holds(f)) jump(pop())
             }
             // The same for the CPU, but some devices look out for a RETI.
             RETN, RETI -> {

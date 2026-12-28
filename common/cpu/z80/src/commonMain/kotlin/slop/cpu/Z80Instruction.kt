@@ -65,6 +65,19 @@ internal enum class Z80Operand(val text: String) {
     IF_NZ("NZ"), IF_Z("Z"), IF_NC("NC"), IF_C("C"), IF_PO("PO"), IF_PE("PE"), IF_P("P"), IF_M("M"),
 }
 
+/** Whether a jump with this for its condition goes ahead, with [flags] in F. Without a condition it always does. */
+internal fun Z80Operand.holds(flags: Int): Boolean = when (this) {
+    Z80Operand.IF_NZ -> flags and Z80Flag.ZERO == 0
+    Z80Operand.IF_Z -> flags and Z80Flag.ZERO != 0
+    Z80Operand.IF_NC -> flags and Z80Flag.CARRY == 0
+    Z80Operand.IF_C -> flags and Z80Flag.CARRY != 0
+    Z80Operand.IF_PO -> flags and Z80Flag.PARITY == 0
+    Z80Operand.IF_PE -> flags and Z80Flag.PARITY != 0
+    Z80Operand.IF_P -> flags and Z80Flag.SIGN == 0
+    Z80Operand.IF_M -> flags and Z80Flag.SIGN != 0
+    else -> true
+}
+
 /** One instruction, with its operands in the order an assembler has them: [first] is where the result goes. */
 internal data class Z80Instruction(
     val operation: Z80Operation,
