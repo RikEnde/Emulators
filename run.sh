@@ -18,6 +18,7 @@ Starts FILE on EMULATOR. Without FILE, just starts the emulator.
   c64                  .bas .asm .bin@ADDR .prg .d64 .tap .c64state
   apple2               .bas .asm .bin@ADDR .dsk .do .po .nib .wav .a2state
   archimedes           .bas .asm .bin@ADDR .adf .adl .arcstate
+  spectrum             none yet
 
 The folder names work too, such as bbc-micro. ADDR is where machine code
 loads, in hex: game.bin@1900 is the file game.bin, loaded at &1900.
@@ -53,7 +54,8 @@ case ${1:-} in
     c64 | commodore-64) folder=commodore-64 ;;
     apple2 | appleII) folder=appleII ;;
     archimedes | acorn-archimedes) folder=acorn-archimedes ;;
-    *) fail "no emulator called '$1': use electron, bbc, c64, apple2 or archimedes" ;;
+    spectrum | zx-spectrum) folder=zx-spectrum ;;
+    *) fail "no emulator called '$1': use electron, bbc, c64, apple2, archimedes or spectrum" ;;
 esac
 emulator=$1
 shift
@@ -69,7 +71,7 @@ count=$#
 option=
 for argument; do
     case $option in
-        --roms | --tape | --run | --disc | --disc1 | --disk | --disk2 | --prg | --cartridge | \
+        --rom | --roms | --tape | --run | --disc | --disc1 | --disk | --disk2 | --prg | --cartridge | \
             --printer | --state | --screenshot | --hd | --cmos) argument=$(absolute "$argument") ;;
     esac
     set -- "$@" "$argument"
@@ -94,6 +96,7 @@ if [ -n "$file" ]; then
 
     # The \n are for the emulators' --type, which reads them as RETURN.
     case $folder:$type in
+        zx-spectrum:*) fail "the Spectrum can't run files yet: start it without one" ;;
         *:bas | *:asm | *:bin) set -- --run "$file" "$@" ;;
         acorn-electron:uef | bbc-micro:uef | commodore-64:d64) set -- --run "$file" "$@" ;;
         acorn-electron:adf | acorn-electron:adl) set -- --model plus3 --disc "$file" --boot "$@" ;;

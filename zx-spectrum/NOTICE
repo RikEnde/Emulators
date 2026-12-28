@@ -1,0 +1,13 @@
+ZX Spectrum emulator
+
+Licensed under the BSD 3-Clause License (see LICENSE). The shared modules in
+../common have a NOTICE of their own.
+
+The Spectrum's ROM (roms/48.rom, also in the emulator's jar) is copyright 1982
+Sinclair Research Ltd, now owned by Amstrad plc, and is not under the BSD
+licence. Amstrad have kindly given their permission for the redistribution of
+their copyrighted material but retain that copyright. It is for use with
+emulators, and nobody may charge for it. See LICENSES/LicenseRef-Amstrad.txt.
+
+This emulator is not affiliated with or endorsed by Amstrad or the owners of
+the ZX Spectrum name.
