@@ -407,4 +407,19 @@ internal object Z80InstructionSet {
         /* 10 111 010 */ this[0xBA] = Z80Instruction(INDR)
         /* 10 111 011 */ this[0xBB] = Z80Instruction(OTDR)
     }
+
+    /**
+     * What the instruction at [address] does, for a debugger. A DD or FD before it
+     * makes no difference here, except that this gives null for DD CB and FD CB.
+     * It is null for an opcode that does nothing, too.
+     */
+    fun at(address: Int, peek: (address: Int) -> Int): Z80Instruction? {
+        fun byte(offset: Int) = peek((address + offset) and 0xFFFF) and 0xFF
+        val prefixes = if (byte(0) == 0xDD || byte(0) == 0xFD) 1 else 0
+        return when (val opcode = byte(prefixes)) {
+            0xCB -> if (prefixes == 0) cb[byte(1)] else null
+            0xED -> ed[byte(prefixes + 1)]
+            else -> main[opcode]
+        }
+    }
 }

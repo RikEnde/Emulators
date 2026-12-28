@@ -363,13 +363,13 @@ class DebuggerWindow(
         refresh()
     }
 
-    /** A label, a hex address, or a register as it is now. */
+    /** A label, a register as it is now, or a hex address. A Z80's `DE` is the register; `$DE` is the address. */
     private fun parseAddress(text: String): Int? {
         val name = text.trim().uppercase()
         labels.entries.find { it.value.uppercase() == name }?.let { return it.key }
-        name.removePrefix("$").removePrefix("&").removePrefix("0X")
-            .toIntOrNull(16)?.takeIf { it in 0..cpu.addressMask }?.let { return it }
-        return snapshot?.cpu?.register(name)?.let { (it.address ?: it.value) and cpu.addressMask }
+        snapshot?.cpu?.register(name)?.let { return (it.address ?: it.value) and cpu.addressMask }
+        return name.removePrefix("$").removePrefix("&").removePrefix("0X")
+            .toIntOrNull(16)?.takeIf { it in 0..cpu.addressMask }
     }
 
     private fun removeSelectedBreakpoints() {

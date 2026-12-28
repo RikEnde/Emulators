@@ -9,8 +9,7 @@ What the [Electron](../acorn-electron/README.md), [BBC Micro](../bbc-micro/READM
 - `cpu:6502`: a standalone NMOS 6502 and 65C12, all 256 opcodes, with a disassembler
   and the core of a debugger.
 - `cpu:arm`: a standalone ARM2, with the same. Only the Archimedes uses it.
-- `cpu:z80`: a standalone Z80 with a disassembler. No emulator uses it yet, and it
-  has no debugger yet.
+- `cpu:z80`: a standalone Z80, with the same. No emulator uses it yet.
 - `debugger`: a Swing debugger window for a machine with any of these CPUs.
 - `dap`: a Debug Adapter Protocol server, so editors can debug programs on any
   machine the `debugger` can.
@@ -235,6 +234,8 @@ The production code is in `cpu/z80/src/commonMain/kotlin/slop/cpu`.
 - `Z80Disassembler.kt`: a listing of any range of memory, from the same tables as
   the CPU, with `*` before undocumented instructions and optional names for
   addresses.
+- `Z80Debugger.kt`: breakpoints, step into, over and out, and run to an address.
+- `Z80View.kt`: the registers, stack, code and calls for the debugger.
 
 `step()` runs one instruction or takes one interrupt and returns the number of
 cycles. Each of those cycles is in one of the calls to the bus, with the address
@@ -253,6 +254,15 @@ waits itself, and `totalCycles` leaves them out.
   interrupt is taken.
 - In mode 0 the interrupting device can supply any instruction of one byte; the
   operands of a longer one would be read from memory.
+
+Stepping has a few habits of its own:
+
+- Step over runs an `LDIR`, or another repeating instruction, to its end. Step into
+  does one round.
+- A step on a `HALT` waits for the interrupt, if interrupts are on. Step into
+  stops in the interrupt routine, and step over after it.
+- Step over stops wherever a routine returns to, even if it isn't the instruction
+  after the `CALL` or `RST`: some routines read data there and return past it.
 
 The undocumented parts are there too: the X and Y flags with the hidden registers
 WZ (MEMPTR) and Q behind them, the halves of IX and IY, `SLL`, `OUT (C),0`, the DD CB
