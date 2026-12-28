@@ -6,6 +6,7 @@ import slop.cpu.StateReader
 import slop.cpu.StateWriter
 import slop.cpu.Z80
 import slop.cpu.Z80Bus
+import slop.cpu.Z80State
 
 /**
  * A 48K ZX Spectrum, just switched on: a Z80 at 3.5 MHz, the ULA, 16 KiB of ROM
@@ -15,8 +16,10 @@ class SpectrumMachine(rom: ByteArray) {
     private val memory = ByteArray(0x10000)
     val ula = Ula(memory)
     val keyboard = KeyboardMatrix()
+    val joystick = Joystick()
 
     val beeper = Beeper()
+    val tape = TapeDeck(beeper::setTape)
     val cpu = Z80(Bus())
 
     /** CPU cycles since it was switched on. */
@@ -29,14 +32,20 @@ class SpectrumMachine(rom: ByteArray) {
 
     private val wordTyping = WordTyping(this)
 
+    /** Another ROM may not load tapes there. */
+    private val hasTapeLoader = peekWord(LD_BYTES) == 0x0814
+
     /** BASIC's words are typed in full, not with a key each as on a real Spectrum; see [WordTyping]. */
     var typesWords = false
 
     /** One instruction, or an interrupt. */
     fun step() {
         if (typesWords) wordTyping.beforeStep(cpu.pc)
+        if (cpu.pc == LD_BYTES && hasTapeLoader) tape.romLoads(cycles)
+        val frame = ula.frames
         cpu.interruptLine = ula.interrupt
         cpu.step()
+        if (ula.frames != frame) tape.catchUp(cycles)
     }
 
     /**
@@ -69,8 +78,32 @@ class SpectrumMachine(rom: ByteArray) {
     }
 
     /**
-     * Everything needed to carry on later exactly where it is now, except the ROM
-     * and the keys that are down.
+     * The sound since the last time into [destination], as [Beeper.drain] does, with
+     * the tape's up to now.
+     */
+    fun drainSound(destination: FloatArray): Int {
+        tape.catchUp(cycles)
+        return beeper.drain(destination, cycles)
+    }
+
+    /**
+     * Puts the machine as a snapshot file describes it: [ram] from $4000 to the
+     * end, and [cycle] cycles after the last interrupt. The tape stays as it is.
+     */
+    internal fun restore(cpu: Z80State, ram: ByteArray, border: Int, cycle: Int) {
+        require(ram.size == memory.size - ROM_SIZE)
+        tape.stop(cycles)
+        this.cpu.loadState(cpu)
+        ram.copyInto(memory, ROM_SIZE)
+        ula.restart(cycle, border)
+    }
+
+    /** The RAM, from $4000 to the end. */
+    internal fun ram(): ByteArray = memory.copyOfRange(ROM_SIZE, memory.size)
+
+    /**
+     * Everything needed to carry on later exactly where it is now, with the tape,
+     * but without the ROM and the keys that are down.
      */
     fun saveState(): ByteArray {
         val out = StateWriter()
@@ -81,6 +114,7 @@ class SpectrumMachine(rom: ByteArray) {
         out.bytes(memory, ROM_SIZE, memory.size)
         ula.saveState(out)
         out.boolean(beeper.out)
+        tape.saveState(out)
         return out.toByteArray()
     }
 
@@ -103,6 +137,7 @@ class SpectrumMachine(rom: ByteArray) {
         ram.copyInto(memory, ROM_SIZE)
         ula.restoreState(input)
         beeper.set(input.boolean(), cycles)
+        tape.restoreState(input)
         require(input.atEnd) { "The save state is damaged" }
     }
 
@@ -115,39 +150,53 @@ class SpectrumMachine(rom: ByteArray) {
 
     private inner class Bus : Z80Bus {
         override fun fetch(address: Int, refresh: Int): Int {
-            ula.advance(4)
+            ula.access(address, 4)
             return peek(address)
         }
 
         override fun read(address: Int): Int {
-            ula.advance(3)
+            ula.access(address, 3)
             return peek(address)
         }
 
         override fun write(address: Int, value: Int) {
-            ula.advance(3)
+            ula.access(address, 3)
             poke(address, value)
         }
 
         /**
          * The ULA answers every even port. With no tape playing, bit 6 is the
-         * loudspeaker's bit. Nothing else is connected, so odd ports read $FF.
+         * loudspeaker's bit, as on an issue 3 Spectrum. Of the others, a Kempston
+         * joystick answers the ones with bits 5 to 7 clear, if there is one.
          */
         override fun input(port: Int): Int {
-            ula.advance(4)
-            if (port and 1 != 0) return 0xFF
-            return 0xA0 or (if (beeper.out) 0x40 else 0) or keyboard.read(port shr 8)
+            ula.port(port)
+            if (port and 1 != 0) {
+                val kempston = joystick.type == JoystickType.KEMPSTON && port and 0xE0 == 0
+                return if (kempston) joystick.port else ula.floatingBus()
+            }
+            tape.catchUp(cycles)
+            tape.read(cycles, registers())
+            val ear = if (tape.playing) tape.level else beeper.out
+            return 0xA0 or (if (ear) 0x40 else 0) or (keyboard.read(port shr 8) and joystick.keys.read(port shr 8))
+        }
+
+        private fun registers(): Long {
+            val bcde = (cpu.b shl 24) or (cpu.c shl 16) or (cpu.d shl 8) or cpu.e
+            return ((bcde.toLong() and 0xFFFFFFFFL) shl 16) or (cpu.h shl 8).toLong() or cpu.l.toLong()
         }
 
         override fun output(port: Int, value: Int) {
-            ula.advance(4)
+            ula.port(port)
             if (port and 1 != 0) return
             ula.catchUp()
             ula.border = value and 7
+            tape.catchUp(cycles)
+            tape.save(value and 0x08 != 0, cycles)
             beeper.set(value and 0x10 != 0, cycles)
         }
 
-        override fun idle(address: Int, cycles: Int) = ula.advance(cycles)
+        override fun idle(address: Int, cycles: Int) = ula.idle(address, cycles)
 
         override fun acknowledgeInterrupt(refresh: Int): Int {
             ula.advance(6)
@@ -158,9 +207,12 @@ class SpectrumMachine(rom: ByteArray) {
     companion object {
         const val ROM_SIZE = 0x4000
 
+        /** The ROM's routine that loads a block from tape. */
+        private const val LD_BYTES = 0x0556
+
         private const val STATE_NAME = "SPECTRUMSTATE"
 
         /** Changes with what [saveState] writes; states from other versions can't be read. */
-        private const val STATE_VERSION = 1
+        private const val STATE_VERSION = 2
     }
 }

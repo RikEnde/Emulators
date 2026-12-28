@@ -13,7 +13,7 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "zx-spectrum"
-include(":spectrum", ":host", ":desktop")
+include(":spectrum", ":devkit", ":host", ":desktop")
 
-// The modules shared with the other emulators: slop:z80 and slop:debugger.
+// The modules shared with the other emulators: slop:z80, slop:debugger and slop:dap.
 includeBuild("../common")

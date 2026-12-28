@@ -18,7 +18,7 @@ Starts FILE on EMULATOR. Without FILE, just starts the emulator.
   c64                  .bas .asm .bin@ADDR .prg .d64 .tap .c64state
   apple2               .bas .asm .bin@ADDR .dsk .do .po .nib .wav .a2state
   archimedes           .bas .asm .bin@ADDR .adf .adl .arcstate
-  spectrum             .zxstate
+  spectrum             .bas .asm .bin@ADDR .tap .tzx .z80 .sna .zxstate
 
 The folder names work too, such as bbc-micro. ADDR is where machine code
 loads, in hex: game.bin@1900 is the file game.bin, loaded at &1900.
@@ -96,10 +96,10 @@ if [ -n "$file" ]; then
 
     # The \n are for the emulators' --type, which reads them as RETURN.
     case $folder:$type in
-        zx-spectrum:zxstate) set -- --state "$file" "$@" ;;
-        zx-spectrum:*) fail "the Spectrum can't run $name yet, only carry on from a .zxstate" ;;
         *:bas | *:asm | *:bin) set -- --run "$file" "$@" ;;
-        acorn-electron:uef | bbc-micro:uef | commodore-64:d64) set -- --run "$file" "$@" ;;
+        acorn-electron:uef | bbc-micro:uef | commodore-64:d64 | zx-spectrum:tap | zx-spectrum:tzx)
+            set -- --run "$file" "$@"
+            ;;
         acorn-electron:adf | acorn-electron:adl) set -- --model plus3 --disc "$file" --boot "$@" ;;
         acorn-electron:rom) set -- --model plus1 --cartridge "$file" "$@" ;;
         bbc-micro:ssd | bbc-micro:dsd) set -- --disc "$file" --boot "$@" ;;
@@ -115,7 +115,9 @@ if [ -n "$file" ]; then
             echo "The disc is in drive 0: click its icon at the bottom left of the desktop."
             ;;
         acorn-electron:elkstate | bbc-micro:beebstate | commodore-64:c64state | appleII:a2state | \
-            acorn-archimedes:arcstate) set -- --state "$file" "$@" ;;
+            acorn-archimedes:arcstate | zx-spectrum:zxstate | zx-spectrum:z80 | zx-spectrum:sna)
+            set -- --state "$file" "$@"
+            ;;
         *) fail "$emulator can't run $name: see ./run.sh --help for the files each emulator takes" ;;
     esac
 fi

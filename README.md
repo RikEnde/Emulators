@@ -9,10 +9,10 @@ Spectrum in Kotlin, and the code they share:
 - [`bbc-micro`](bbc-micro/README.md): the BBC Micro, Models A, B and B+, and the Master 128.
 - [`commodore-64`](commodore-64/README.md): the Commodore 64, PAL and NTSC, with a 1541 disk drive.
 - [`appleII`](appleII/README.md): the Apple II, II Plus and IIe, with Disk II drives.
-- [`zx-spectrum`](zx-spectrum/README.md): the 48K Sinclair ZX Spectrum; no tapes yet.
+- [`zx-spectrum`](zx-spectrum/README.md): the 48K Sinclair ZX Spectrum, with tapes and joysticks.
 - [`common`](common/README.md): the CPUs, 6502, ARM2 and Z80; the debugger that
-  all six use and the editor debugging server that all but the Spectrum use; and
-  the devkit for the Electron and BBC Micro.
+  all six use, and the editor debugging server; and the devkit for the Electron
+  and BBC Micro.
 
 Each jar is named after its folder. The Kotlin packages and the folders that
 saved states and settings are kept in still have older names: `elkslop`
@@ -37,7 +37,8 @@ which works on its own too.
 ```sh
 ./gradlew jvmTest        # test everything
 ./gradlew fatJar         # a runnable jar of each emulator, in its desktop/build/libs
-./gradlew packageApp     # a standalone app of each but the Spectrum, in its desktop/build/jpackage
+./gradlew clean          # delete all the build directories
+./gradlew packageApp     # a standalone app of each, in its desktop/build/jpackage
 ```
 
 Each folder is a Gradle build of its own, and has its own README and licence
