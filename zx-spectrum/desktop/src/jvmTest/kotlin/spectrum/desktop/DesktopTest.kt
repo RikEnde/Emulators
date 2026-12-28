@@ -2,11 +2,15 @@
 
 package spectrum.desktop
 
+import spectrum.JoystickMove
 import spectrum.Key
 import spectrum.KeyStroke
 import java.awt.Rectangle
 import java.awt.event.KeyEvent
 import java.awt.image.BufferedImage
+import java.io.ByteArrayInputStream
+import java.nio.file.Files
+import javax.imageio.ImageIO
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -57,6 +61,26 @@ class DesktopTest {
         assertEquals(0, icon.getRGB(0, 0) ushr 24, "the corners are clear")
         val middle = (0 until 256).map { icon.getRGB(it, 128) }.distinct()
         for (colour in listOf(0xE0241B, 0xFFD500, 0x1FA548, 0x1BA7DE)) assertTrue(colour or (0xFF shl 24) in middle)
+    }
+
+    @Test
+    fun theArrowsAndSpaceWorkAJoystick() {
+        assertEquals(JoystickMove.LEFT, KeyMapping.joystickMove(KeyEvent.VK_LEFT))
+        assertEquals(JoystickMove.FIRE, KeyMapping.joystickMove(KeyEvent.VK_SPACE))
+        assertEquals(null, KeyMapping.joystickMove(KeyEvent.VK_A))
+    }
+
+    @Test
+    fun theIconFilesHoldPictures() {
+        val directory = Files.createTempDirectory("spectrum").toFile()
+        try {
+            for ((name, start, first) in listOf(Triple("a.icns", 16, 16), Triple("a.ico", 6 + 16 * 6, 16), Triple("a.png", 0, 512))) {
+                val bytes = directory.resolve(name).also(AppIcon::writeFile).readBytes()
+                assertEquals(first, ImageIO.read(ByteArrayInputStream(bytes, start, bytes.size - start)).width, name)
+            }
+        } finally {
+            directory.deleteRecursively()
+        }
     }
 
     @Test

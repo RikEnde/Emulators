@@ -15,6 +15,12 @@ path = [
 precedence = "aggregate"
 SPDX-License-Identifier = "BSD-3-Clause"
 
+# BASIC sources can't hold a comment that isn't part of the program.
+[[annotations]]
+path = ["programs/*.bas"]
+precedence = "aggregate"
+SPDX-License-Identifier = "BSD-3-Clause"
+
 [[annotations]]
 path = ["roms/48.rom"]
 precedence = "override"

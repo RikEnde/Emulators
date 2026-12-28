@@ -4,8 +4,9 @@ plugins {
     id("slop.kotlin")
 }
 
-// Runs a Spectrum on the host without a window: the emulation thread, options and
-// headless runs. A front end such as :desktop adds the window. No AWT or Swing here.
+// Runs a Spectrum on the host without a window: the emulation thread, sound, tape
+// and state files, options, headless runs and debugging from an editor. A front
+// end such as :desktop adds the window. No AWT or Swing here.
 kotlin {
     jvm()
 
@@ -13,6 +14,8 @@ kotlin {
         jvmMain.dependencies {
             api(project(":spectrum"))
             api("slop:debugger")
+            api("slop:dap")
+            implementation(project(":devkit"))
         }
         jvmTest.dependencies { implementation(kotlin("test")) }
     }
@@ -26,5 +29,8 @@ val romResources = tasks.register<Sync>("romResources") {
 kotlin.sourceSets.getByName("jvmMain").resources.srcDir(romResources)
 
 tasks.withType<Test>().configureEach {
+    // The tests build and run some of the example programs.
+    systemProperty("spectrum.programs", rootProject.file("programs").absolutePath)
+    inputs.files(fileTree(rootProject.file("programs")) { include("*.bas", "*.asm") }).withPropertyName("programs")
     testLogging { events("passed", "skipped", "failed") }
 }

@@ -13,11 +13,12 @@ emulators share:
 - `cpu:z80`: a standalone Z80, with the same. Only the Spectrum uses it.
 - `debugger`: a Swing debugger window for a machine with any of these CPUs.
 - `dap`: a Debug Adapter Protocol server, so editors can debug programs on any
-  machine the `debugger` can. The Spectrum doesn't use it yet.
+  machine the `debugger` can.
 - `devkit`: cross-development: a BBC BASIC tokeniser, a 6502 assembler in the
   syntax of BASIC's inline assembler, and a writer for UEF tapes. Only the
-  Electron and BBC Micro use it; the Commodore 64, Apple II and Archimedes have
-  devkits of their own, for their BASIC, assembler syntax and disks.
+  Electron and BBC Micro use it; the Commodore 64, Apple II, Archimedes and
+  Spectrum have devkits of their own, for their BASIC, assembler syntax, and
+  disks or tapes.
 
 This is a Gradle build of its own. Each emulator has `includeBuild("../common")`
 in its settings and depends on `slop:debugger`, `slop:dap`, its CPU (`slop:6502`,
@@ -227,6 +228,8 @@ The production code is in `cpu/z80/src/commonMain/kotlin/slop/cpu`.
 - `Z80Instruction.kt`: the names of the operations and operands.
 - `Z80InstructionSet.kt`: the table of all opcodes, with one for the CB group and
   one for ED. DD and FD have none: they turn HL into IX or IY in the main table.
+- `Z80Opcodes.kt`: the same tables the other way round, for an assembler: every
+  form of each instruction and how to encode it.
 - `Z80.kt`: the CPU: every opcode of the NMOS Z80, documented or not, interrupt
   modes 0, 1 and 2, NMI and `HALT`.
 - `Z80State.kt`: the register values, for inspection and initialization, and

@@ -2,6 +2,7 @@
 
 package spectrum.desktop
 
+import spectrum.JoystickMove
 import spectrum.Key
 import spectrum.KeyStroke
 import java.awt.event.KeyEvent
@@ -23,6 +24,16 @@ object KeyMapping {
     }
 
     val CAPS_LOCK = capsShift(Key.DIGIT_2)
+
+    /** What [keyCode] does with a joystick, if there is one. */
+    fun joystickMove(keyCode: Int): JoystickMove? = when (keyCode) {
+        KeyEvent.VK_UP -> JoystickMove.UP
+        KeyEvent.VK_DOWN -> JoystickMove.DOWN
+        KeyEvent.VK_LEFT -> JoystickMove.LEFT
+        KeyEvent.VK_RIGHT -> JoystickMove.RIGHT
+        KeyEvent.VK_SPACE, KeyEvent.VK_ENTER -> JoystickMove.FIRE
+        else -> null
+    }
 
     private val fixed: Map<Int, KeyStroke> = buildMap {
         put(KeyEvent.VK_LEFT, capsShift(Key.DIGIT_5))

@@ -2,14 +2,20 @@
 
 package spectrum.desktop
 
+import slop.dap.DapServer
 import slop.debugger.DebuggerWindow
+import spectrum.JoystickMove
+import spectrum.JoystickType
 import spectrum.Key
 import spectrum.KeyStroke
 import spectrum.SpectrumLabels
 import spectrum.Ula
+import spectrum.host.EditorHost
 import spectrum.host.Emulator
 import spectrum.host.Options
 import spectrum.host.StateFile
+import spectrum.host.TapeFile
+import spectrum.host.TapeStatus
 import java.awt.BorderLayout
 import java.awt.Desktop
 import java.awt.FileDialog
@@ -46,6 +52,12 @@ class EmulatorWindow(private val rom: ByteArray, private val options: Options) :
     private val screen = ScreenPanel(emulator)
     private val isMac = System.getProperty("os.name").startsWith("Mac")
     private val pauseItem = JCheckBoxMenuItem("Pause")
+
+    /** The tape in the recorder, as far as this thread knows, or null. */
+    private var tape: TapeStatus? = null
+
+    /** The items of the Tape menu that need a tape. */
+    private val tapeItems = mutableListOf<JMenuItem>()
     private val debuggerWindow by lazy {
         DebuggerWindow(emulator.debugTarget, "ZX Spectrum Debugger", SpectrumLabels.names, Ula.SCREEN, AppIcon::install)
     }
@@ -94,10 +106,27 @@ class EmulatorWindow(private val rom: ByteArray, private val options: Options) :
         screen.requestFocusInWindow()
         for (address in options.breakpoints) emulator.debugTarget.setBreakpoint(address, true)
         emulator.typesWords = options.typesWords
+        emulator.fastTape = options.fastTape
+        emulator.joystick = options.joystick
         options.state?.let(::loadState)
         if (options.resumes) resume()
-        options.typeText?.let(emulator::type)
+        val loaded = (options.run ?: options.tape)?.let(::insertTape) ?: true
+        // Without its tape, --run has nothing to load.
+        emulator.type(if (loaded) options.typing else options.typeText.orEmpty())
         emulator.start()
+        options.debugPort?.let(::startDebugServer)
+    }
+
+    /** Waits for an editor, and says where on standard output, which tells the editor that it can connect. */
+    private fun startDebugServer(port: Int) {
+        try {
+            val server = DapServer(port, EditorHost(emulator) { SwingUtilities.invokeLater { frame.dispose() } })
+            server.start()
+            println("DAP server listening at: 127.0.0.1:${server.port}")
+        } catch (e: IOException) {
+            System.err.println("Couldn't listen on port $port: ${e.message}")
+            showError("ZX Spectrum", "Couldn't listen for an editor on port $port:\n${e.message}")
+        }
     }
 
     override fun frameReady() = screen.repaint()
@@ -116,12 +145,27 @@ class EmulatorWindow(private val rom: ByteArray, private val options: Options) :
         updateTitle()
     }
 
-    override fun debuggerStopped() = SwingUtilities.invokeLater { debuggerWindow.show() }
+    override fun debuggerStopped() {
+        // With --debug-port the editor shows the stop.
+        if (options.debugPort == null) SwingUtilities.invokeLater { debuggerWindow.show() }
+    }
+
+    override fun tapeChanged(status: TapeStatus?) = SwingUtilities.invokeLater {
+        tape = status
+        for (item in tapeItems) item.isEnabled = status != null
+        updateTitle()
+    }
 
     private val keyListener = object : KeyAdapter() {
         override fun keyPressed(e: KeyEvent) {
             if (isShortcut(e)) return
             e.consume()
+            val move = joystickMove(e)
+            if (move != null) {
+                emulator.joystick(move, down = true)
+                if (options.logKeys) println("pressed ${KeyEvent.getKeyText(e.keyCode)} -> joystick $move")
+                if (move != JoystickMove.FIRE) return
+            }
             val shift = KeyMapping.shift(e.keyCode)
             val strokes = KeyMapping.strokes(e.keyCode, e.keyChar, e.isControlDown, e.isAltDown || e.isAltGraphDown)
             when {
@@ -136,6 +180,8 @@ class EmulatorWindow(private val rom: ByteArray, private val options: Options) :
         }
 
         override fun keyReleased(e: KeyEvent) {
+            val move = joystickMove(e)
+            if (move != null) emulator.joystick(move, down = false)
             val shift = KeyMapping.shift(e.keyCode)
             when {
                 shift != null -> emulator.shift(shift, down = false)
@@ -145,6 +191,8 @@ class EmulatorWindow(private val rom: ByteArray, private val options: Options) :
             }
             e.consume()
         }
+
+        private fun joystickMove(e: KeyEvent) = if (emulator.joystick != null) KeyMapping.joystickMove(e.keyCode) else null
     }
 
     private fun createMenuBar() = JMenuBar().apply {
@@ -184,6 +232,24 @@ class EmulatorWindow(private val rom: ByteArray, private val options: Options) :
             add(item("INV. VIDEO (F4)") { emulator.tap(KeyStroke(Key.CAPS_SHIFT, Key.DIGIT_4)) })
             add(item("GRAPHICS (F9)") { emulator.tap(KeyStroke(Key.CAPS_SHIFT, Key.DIGIT_9)) })
         })
+        add(createTapeMenu())
+        add(JMenu("Joystick").apply {
+            val group = ButtonGroup()
+            for (type in listOf(null) + JoystickType.entries) {
+                val choice = JRadioButtonMenuItem(type?.title ?: "None", type == options.joystick)
+                choice.toolTipText = if (type == null) {
+                    "The arrow keys are the Spectrum's cursor keys"
+                } else {
+                    "The arrow keys move the joystick; Space and Enter fire, and are the Spectrum's SPACE and ENTER too"
+                }
+                choice.addActionListener {
+                    emulator.releaseAll()
+                    emulator.joystick = type
+                }
+                group.add(choice)
+                add(choice)
+            }
+        })
         add(JMenu("Debug").apply {
             add(item("Debugger...", shortcut(KeyEvent.VK_B)) { debuggerWindow.show() })
             add(item("Break into Debugger") {
@@ -209,12 +275,70 @@ class EmulatorWindow(private val rom: ByteArray, private val options: Options) :
         })
     }
 
+    private fun createTapeMenu() = JMenu("Tape").apply {
+        fun addForTape(item: JMenuItem) {
+            item.isEnabled = false
+            tapeItems += item
+            add(item)
+        }
+        add(item("Insert Tape...", shortcut(KeyEvent.VK_O)) { chooseTape() })
+        addForTape(item("Save Tape As...") { saveTapeAs() })
+        addForTape(item("Eject") { if (mayLoseTape("Eject")) emulator.insertTape(null) })
+        addSeparator()
+        addForTape(item("Type LOAD \"\"", shortcut(KeyEvent.VK_L)) { emulator.typeLoad() })
+        addSeparator()
+        addForTape(item("Play") { emulator.playTape() })
+        addForTape(item("Stop") { emulator.stopTape() })
+        addForTape(item("Rewind") { emulator.rewindTape() })
+        addSeparator()
+        add(JCheckBoxMenuItem("Start and Stop by Itself", true).apply {
+            toolTipText = "The tape plays while a program listens to it"
+            addActionListener { emulator.automaticTape = isSelected }
+        })
+        add(JCheckBoxMenuItem("Load Fast", options.fastTape).apply {
+            toolTipText = "Load as fast as possible, without sound"
+            addActionListener { emulator.fastTape = isSelected }
+        })
+    }
+
+    private fun chooseTape() {
+        if (!mayLoseTape("Insert Tape")) return
+        chooseFile("Insert Tape", FileDialog.LOAD)?.let(::insertTape)
+    }
+
+    /** Puts the tape in [file] in the recorder, or a tape built from it; false if that fails, once the person knows. */
+    private fun insertTape(file: File): Boolean = try {
+        emulator.insertTape(TapeFile.load(file))
+        true
+    } catch (e: IOException) {
+        showError("Insert Tape", "Couldn't insert ${file.name}:\n${e.message}")
+        false
+    }
+
+    private fun saveTapeAs() {
+        val tape = tape ?: return
+        val file = chooseFileToSave("Save Tape As", if (tape.fitsTap) "tap" else "tzx") ?: return
+        emulator.saveTape(file) { reportSaved("Save Tape As", file, it) }
+    }
+
+    /** Asks before [title] throws away what programs saved on the tape. */
+    private fun mayLoseTape(title: String): Boolean {
+        if (tape?.changed != true) return true
+        val answer = JOptionPane.showConfirmDialog(
+            frame,
+            "Programs have saved something on the tape that isn't in a file yet.\nGo on without it? Use Tape > Save Tape As to keep it.",
+            title,
+            JOptionPane.OK_CANCEL_OPTION,
+        )
+        return answer == JOptionPane.OK_OPTION
+    }
+
     /** On quitting: saves the machine to carry on from next time. */
     private fun saveResumeState() {
         if (!saveOnQuit) return
         val file = StateFile.resumeFile()
         try {
-            StateFile.save(emulator.stateAfterStop(), file)
+            emulator.saveStateAfterStop(file)
         } catch (e: IOException) {
             System.err.println("Couldn't save the state to resume from in ${file.path}: ${e.message}")
         }
@@ -248,31 +372,34 @@ class EmulatorWindow(private val rom: ByteArray, private val options: Options) :
 
     private fun saveStateAs() {
         val file = chooseFileToSave("Save State As", StateFile.EXTENSION) ?: return
-        emulator.saveState { state ->
-            SwingUtilities.invokeLater { save("Save State As", file) { StateFile.save(state, file) } }
-        }
+        emulator.saveState(file) { reportSaved("Save State As", file, it) }
     }
 
     private fun saveScreenshotAs() {
         // The picture as it was when this was chosen, not when the file has its name.
         val pixels = IntArray(Ula.WIDTH * Ula.HEIGHT).also(emulator::copyFrame)
         val file = chooseFileToSave("Save Screenshot As", "png") ?: return
-        save("Save Screenshot As", file) { saveScreenshot(pixels, file) }
-    }
-
-    private fun save(title: String, file: File, write: () -> Unit) {
         try {
-            write()
+            saveScreenshot(pixels, file)
         } catch (e: IOException) {
-            showError(title, "Couldn't save ${file.name}:\n${e.message}")
+            reportSaved("Save Screenshot As", file, e)
         }
     }
 
-    private fun chooseState() = chooseFile("Load State", FileDialog.LOAD)?.let(::loadState)
+    /** Tells the person if [file] couldn't be saved, because of [error]. From any thread. */
+    private fun reportSaved(title: String, file: File, error: IOException?) {
+        if (error != null) SwingUtilities.invokeLater { showError(title, "Couldn't save ${file.name}:\n${error.message}") }
+    }
+
+    private fun chooseState() {
+        val file = chooseFile("Load State", FileDialog.LOAD) ?: return
+        if (StateFile.isSnapshot(file) || mayLoseTape("Load State")) loadState(file)
+    }
 
     private fun loadState(file: File) {
         try {
-            emulator.replaceMachine(StateFile.load(file, rom))
+            // A state has its own tape in it. A snapshot has none, and often needs the one that is in now.
+            emulator.replaceMachine(StateFile.load(file, rom), keepTape = StateFile.isSnapshot(file))
         } catch (e: IOException) {
             showError("Load State", "Couldn't load ${file.name}:\n${e.message}")
         }
@@ -318,6 +445,11 @@ class EmulatorWindow(private val rom: ByteArray, private val options: Options) :
         e.isMetaDown || (!isMac && e.isControlDown && e.isShiftDown && KeyMapping.shift(e.keyCode) == null)
 
     private fun updateTitle() {
-        frame.title = "ZX Spectrum" + if (emulator.paused) "  (paused)" else ""
+        frame.title = "ZX Spectrum" + tape?.let { "  [${describe(it)}]" }.orEmpty() + if (emulator.paused) "  (paused)" else ""
     }
+
+    private fun describe(tape: TapeStatus): String =
+        tape.name.ifEmpty { "new tape" } +
+            (if (tape.playing) ", block ${tape.block + 1} of ${tape.blocks}" else "") +
+            if (tape.changed) ", not saved" else ""
 }

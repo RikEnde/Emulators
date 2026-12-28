@@ -4,7 +4,8 @@ package spectrum
 
 /**
  * The loudspeaker. Bit 4 of port $FE pushes its cone out or lets it go, so a
- * program makes a tone by changing the bit in a timed loop.
+ * program makes a tone by changing the bit in a timed loop. The sound of a tape
+ * comes through it too, more softly.
  *
  * Like the ULA's picture, the sound is made afterwards: up to now, each time the
  * bit changes or the host asks. Each sample is the mean level over the 73 or so
@@ -18,6 +19,9 @@ class Beeper {
     /** Bit 4 of port $FE. */
     var out = false
         private set
+
+    /** The signal of the tape, played or saved. */
+    private var tape = false
 
     /** The sound is made up to here. */
     private var time = 0L
@@ -38,6 +42,13 @@ class Beeper {
         if (out == this.out) return
         catchUp(now)
         this.out = out
+    }
+
+    /** The signal of the tape becomes [level] at [now]. */
+    fun setTape(level: Boolean, now: Long) {
+        if (level == tape) return
+        catchUp(now)
+        tape = level
     }
 
     /**
@@ -90,11 +101,12 @@ class Beeper {
         levelCycles = 0
     }
 
-    private fun level() = if (out) LEVEL else 0f
+    private fun level() = (if (out) LEVEL else 0f) + (if (tape) TAPE_LEVEL else 0f)
 
     private companion object {
         /** The height of the wave, of a full scale of -1 to 1. */
         const val LEVEL = 0.5f
+        const val TAPE_LEVEL = 0.08f
 
         /** How much of a constant level is left a sample later: at 48 kHz, tones below about 40 Hz fade. */
         const val KEEP = 0.995f

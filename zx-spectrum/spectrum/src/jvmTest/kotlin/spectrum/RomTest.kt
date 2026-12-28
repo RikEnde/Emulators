@@ -179,6 +179,91 @@ class RomTest {
         }
     }
 
+    /** Runs until [text] is on the screen. */
+    private fun waitFor(text: String, seconds: Int) {
+        repeat(seconds * 50) {
+            if (text in screenText()) return
+            runFrames(1)
+        }
+        throw AssertionError("No \"$text\" after $seconds seconds:\n${screenText()}")
+    }
+
+    private fun program() = (machine.peekWord(0x5C53) until machine.peekWord(0x5C4B)).map(machine::peek)
+
+    @Test
+    fun savesVerifiesAndLoadsAProgram() {
+        machine.typesWords = true
+        type("10 print \"from tape\"\n20 let a=1.5\n")
+        val program = program()
+        type("save \"prog\" line 10\n")
+        // Start tape, then press any key.
+        typist.tap(KeyStroke(Key.SPACE))
+        waitFor("0 OK", 30)
+        val tape = machine.tape.tape!!
+        assertEquals(listOf<String?>("Program: prog", "${program.size + 2} bytes"), tape.blocks.map { it.title })
+        assertTrue(tape.changed)
+
+        type("cls\nverify \"\"\n")
+        waitFor("Program: prog", 30)
+        waitFor("0 OK, 0:1", 30)
+        runFrames(100) // The silence after the last block.
+        assertTrue(machine.tape.atEnd)
+
+        machine.tape.rewind(machine.cycles)
+        type("new\n")
+        type("load \"prog\"\n")
+        waitFor("from tape", 40)
+        waitFor("0 OK, 20:1", 5)
+        assertEquals(program, program().take(program.size))
+    }
+
+    @Test
+    fun loadsCodeAndStopsTheTapeInBetween() {
+        val code = ByteArray(200) { (it * 3).toByte() }
+        fun file(name: String) = listOf(
+            Tape.withFlag(0, byteArrayOf(3) + name.padEnd(10).encodeToByteArray() + byteArrayOf(200.toByte(), 0, 0, 0x90.toByte(), 0, 0x80.toByte())),
+            Tape.withFlag(0xFF, code),
+        )
+        machine.tape.tape = Tape.of(file("one") + file("two"))
+        machine.typesWords = true
+        type("load \"\"code\n")
+        waitFor("Bytes: one", 20)
+        waitFor("0 OK", 20)
+        assertContentEquals(code, ByteArray(200) { machine.peek(0x9000 + it).toByte() })
+        runFrames(500)
+        assertEquals(false, machine.tape.playing)
+        assertEquals(2, machine.tape.block)
+        type("load \"\"code 40000\n")
+        waitFor("Bytes: two", 20)
+        waitFor("0 OK, 0:1", 20)
+        assertContentEquals(code, ByteArray(200) { machine.peek(40000 + it).toByte() })
+    }
+
+    @Test
+    fun aStateHasTheTapeToo() {
+        machine.tape.tape = Tape.of(
+            listOf(
+                Tape.withFlag(0, byteArrayOf(3) + "screen    ".encodeToByteArray() + byteArrayOf(0, 1, 0, 0x90.toByte(), 0, 0x80.toByte())),
+                Tape.withFlag(0xFF, ByteArray(256) { it.toByte() }),
+            ),
+            "screen.tap",
+        )
+        machine.typesWords = true
+        type("load \"\"code\n")
+        waitFor("Bytes: screen", 20)
+        runFrames(170)
+        val copy = SpectrumMachine(rom).apply { restoreState(machine.saveState()) }
+        copy.typesWords = true
+        assertEquals("screen.tap", copy.tape.tape!!.name)
+        assertTrue(copy.tape.playing)
+        repeat(400) {
+            machine.runFrame()
+            copy.runFrame()
+        }
+        assertContentEquals(machine.saveState(), copy.saveState())
+        assertEquals(255, copy.peek(0x90FF))
+    }
+
     @Test
     fun aRestoredMachineShowsItsPictureAtOnce() {
         runFrames(150)
