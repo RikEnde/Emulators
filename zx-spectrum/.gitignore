@@ -1,0 +1,13 @@
+.gradle/
+.kotlin/
+.tools/
+.claude/
+**/build/
+.idea/
+*.iml
+.DS_Store
+
+# Track only the ROM the emulator needs; other images stay local.
+roms/*
+!roms/README.md
+!roms/48.rom

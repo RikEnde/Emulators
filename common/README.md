@@ -1,26 +1,27 @@
 # Common modules
 
 What the [Electron](../acorn-electron/README.md), [BBC Micro](../bbc-micro/README.md),
-[Commodore 64](../commodore-64/README.md), [Apple II](../appleII/README.md) and
-[Archimedes](../acorn-archimedes/README.md) emulators share:
+[Commodore 64](../commodore-64/README.md), [Apple II](../appleII/README.md),
+[Archimedes](../acorn-archimedes/README.md) and [ZX Spectrum](../zx-spectrum/README.md)
+emulators share:
 
 - `cpu:core`: what every CPU needs whatever its family: the reader and writer of
   save states, and what the `debugger` asks of a CPU.
 - `cpu:6502`: a standalone NMOS 6502 and 65C12, all 256 opcodes, with a disassembler
   and the core of a debugger.
 - `cpu:arm`: a standalone ARM2, with the same. Only the Archimedes uses it.
-- `cpu:z80`: a standalone Z80, with the same. No emulator uses it yet.
+- `cpu:z80`: a standalone Z80, with the same. Only the Spectrum uses it.
 - `debugger`: a Swing debugger window for a machine with any of these CPUs.
 - `dap`: a Debug Adapter Protocol server, so editors can debug programs on any
-  machine the `debugger` can.
+  machine the `debugger` can. The Spectrum doesn't use it yet.
 - `devkit`: cross-development: a BBC BASIC tokeniser, a 6502 assembler in the
   syntax of BASIC's inline assembler, and a writer for UEF tapes. Only the
   Electron and BBC Micro use it; the Commodore 64, Apple II and Archimedes have
   devkits of their own, for their BASIC, assembler syntax and disks.
 
 This is a Gradle build of its own. Each emulator has `includeBuild("../common")`
-in its settings and depends on `slop:debugger`, `slop:dap`, its CPU (`slop:6502` or,
-for the Archimedes, `slop:arm`) and, for the Electron and BBC Micro, `slop:devkit`.
+in its settings and depends on `slop:debugger`, `slop:dap`, its CPU (`slop:6502`,
+`slop:arm` for the Archimedes or `slop:z80` for the Spectrum) and, for the Electron and BBC Micro, `slop:devkit`.
 Gradle builds those from the source here, so a change
 shows up in the next build of each emulator, with nothing to publish.
 

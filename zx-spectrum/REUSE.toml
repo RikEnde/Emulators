@@ -1,0 +1,22 @@
+# Licensing for files that can't carry their own SPDX header.
+# Format: https://reuse.software/spec-3.3/
+# Source files carry SPDX headers; our own files are BSD-3-Clause.
+version = 1
+
+[[annotations]]
+path = [
+    "**/*.md",
+    "NOTICE",
+    "REUSE.toml",
+    ".gitignore",
+    ".gitattributes",
+    "gradle.properties",
+]
+precedence = "aggregate"
+SPDX-License-Identifier = "BSD-3-Clause"
+
+[[annotations]]
+path = ["roms/48.rom"]
+precedence = "override"
+SPDX-FileCopyrightText = "1982 Sinclair Research Ltd. (now owned by Amstrad plc)"
+SPDX-License-Identifier = "LicenseRef-Amstrad"
