@@ -4,7 +4,9 @@ package spectrum
 
 import java.io.File
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 /** The real ROM on the machine: it starts, and BASIC does what is typed. */
@@ -94,6 +96,109 @@ class RomTest {
         assertEquals(0xD70000, machine.ula.pixels.last())
     }
 
+    @Test
+    fun wordsCanBeTypedInFull() {
+        machine.typesWords = true
+        type("10 for n=1 to 3\n20 print \"Hello print \";n*n\n30 next n\nrun\n")
+        assertEquals(listOf("Hello print 1", "Hello print 4", "Hello print 9"), lines().take(3))
+        type("list\n")
+        assertEquals(listOf("  10 FOR n=1 TO 3", "  20 PRINT \"Hello print \";n*n", "  30 NEXT n"), lines().drop(3).take(3))
+    }
+
+    @Test
+    fun wordsInFullMakeTheSameProgramAsTheKeywordKeys() {
+        // LET, IF, THEN (SYMBOL SHIFT G), PRINT and REM, with their keys.
+        type("10la=5:ua<6")
+        typist.tap(KeyStroke(Key.SYMBOL_SHIFT, Key.G))
+        type("p\"a\":eprint it\n")
+        val other = SpectrumMachine(rom).apply { typesWords = true }
+        val otherTypist = Typist().apply { type("10 LET a=5: if a<6 then print \"a\": rem print it\n") }
+        repeat(2000) {
+            otherTypist.onFrame(other)
+            other.runFrame()
+        }
+        fun program(of: SpectrumMachine) = (of.peekWord(0x5C53) until of.peekWord(0x5C4B)).map { of.peek(it) }
+        assertEquals(program(machine), program(other))
+    }
+
+    @Test
+    fun aLineWithAMistakeCanBeCorrected() {
+        machine.typesWords = true
+        type("print 1+\n")
+        assertEquals("PRINT 1+?", lines().last().replace("L", "").replace(" ?", "?").trim())
+        type("2\n")
+        assertEquals("3", lines().first())
+    }
+
+    @Test
+    fun wordsInAnswersToInputStayAsTheyAre() {
+        machine.typesWords = true
+        type("10 input a$\n20 print a$;len a$\nrun\n")
+        type("print to\n")
+        assertEquals("print to8", lines().first())
+    }
+
+    @Test
+    fun theKeywordsAreTheRoms() {
+        assertEquals(Keywords.words, (0xA5..0xFF).map { token(it, shortened = false) })
+    }
+
+    @Test
+    fun beepPlaysTheNote() {
+        runFrames(150)
+        typist.tap(KeyStroke.EXTENDED_MODE)
+        // BEEP is the red word below Z.
+        typist.tap(KeyStroke(Key.SYMBOL_SHIFT, Key.Z))
+        type("1,0")
+        machine.beeper.startSampling(48_000, 48_000 * 3, machine.cycles)
+        type("\n")
+        val sound = FloatArray(48_000 * 3).let { it.copyOf(machine.beeper.drain(it, machine.cycles)) }.toList()
+        // The first and last waves of the note; the key's click is long before it.
+        val waves = sound.zipWithNext().withIndex().filter { (_, pair) -> pair.first < 0 && pair.second >= 0 }.map { it.index }
+        val middle = waves.subList(waves.size / 4, waves.size * 3 / 4)
+        val pitch = 48_000.0 * (middle.size - 1) / (middle.last() - middle.first())
+        assertEquals(261.63, pitch, 1.5, "BEEP 1,0 is middle C")
+        assertTrue(waves.size in 255..270, "It lasts a second, so it has about 262 waves, not ${waves.size}")
+    }
+
+    @Test
+    fun aStateCarriesOnExactlyWhereItWas() {
+        type("10 b1\n20 b2\n30 p7;\n40 g10\nr\n")
+        // Between frames, and at several places partway through one.
+        for (steps in listOf(0, 1, 777, 5_000)) {
+            runFrames(1)
+            repeat(steps) { machine.step() }
+            val copy = SpectrumMachine(rom).apply { restoreState(machine.saveState()) }
+            repeat(20) {
+                machine.runFrame()
+                copy.runFrame()
+            }
+            assertContentEquals(machine.saveState(), copy.saveState(), "after $steps steps")
+            assertContentEquals(machine.ula.pixels, copy.ula.pixels, "after $steps steps")
+            assertEquals(machine.cpu.state(), copy.cpu.state(), "after $steps steps")
+        }
+    }
+
+    @Test
+    fun aRestoredMachineShowsItsPictureAtOnce() {
+        runFrames(150)
+        val copy = SpectrumMachine(rom).apply { restoreState(machine.saveState()) }
+        assertContentEquals(machine.ula.pixels, copy.ula.pixels)
+    }
+
+    @Test
+    fun refusesStatesThatDontFit() {
+        val state = machine.saveState()
+        fun refuses(wrong: ByteArray, rom: ByteArray = this.rom) =
+            assertFailsWith<IllegalArgumentException> { SpectrumMachine(rom).restoreState(wrong) }.message
+        assertEquals("Not a Spectrum save state", refuses("10 PRINT 42 and some more".encodeToByteArray()))
+        assertEquals("Not a Spectrum save state", refuses(ByteArray(0)))
+        assertEquals("The save state is cut short", refuses(state.copyOf(state.size - 1)))
+        assertEquals("The save state is damaged", refuses(state + 0))
+        val otherRom = rom.copyOf().also { it[0x100]++ }
+        assertEquals("The save state is from a Spectrum with another ROM", refuses(state, otherRom))
+    }
+
     /** The ROM's tables decide what a key gives; the keyboard's picture must say the same. */
     @Test
     fun theLegendsAreWhatTheRomMakesOfTheKeys() {
@@ -123,7 +228,7 @@ class RomTest {
     }
 
     /** The keywords from $A5 are in a list from $0096, each ending with bit 7 set. The keys have two of them shortened. */
-    private fun token(code: Int): String {
+    private fun token(code: Int, shortened: Boolean = true): String {
         var at = 0x0096
         repeat(code - 0xA5) {
             while (byte(at) < 0x80) at++
@@ -133,6 +238,7 @@ class RomTest {
             while (byte(at) < 0x80) append(byte(at++).toChar())
             append((byte(at) and 0x7F).toChar())
         }
+        if (!shortened) return text.trim()
         return when (text.trim()) {
             "RANDOMIZE" -> "RAND"
             "CONTINUE" -> "CONT"

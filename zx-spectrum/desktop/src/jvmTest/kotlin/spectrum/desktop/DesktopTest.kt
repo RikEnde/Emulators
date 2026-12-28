@@ -52,6 +52,14 @@ class DesktopTest {
     }
 
     @Test
+    fun theIconHasItsStripesOnARoundedSquare() {
+        val icon = AppIcon.render(256)
+        assertEquals(0, icon.getRGB(0, 0) ushr 24, "the corners are clear")
+        val middle = (0 until 256).map { icon.getRGB(it, 128) }.distinct()
+        for (colour in listOf(0xE0241B, 0xFFD500, 0x1FA548, 0x1BA7DE)) assertTrue(colour or (0xFF shl 24) in middle)
+    }
+
+    @Test
     fun drawsTheKeyboard() {
         val image = BufferedImage(KeyboardPicture.WIDTH.toInt(), KeyboardPicture.HEIGHT.toInt(), BufferedImage.TYPE_INT_RGB)
         KeyboardPicture.draw(image.createGraphics())

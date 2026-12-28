@@ -2,6 +2,8 @@
 
 package spectrum
 
+import slop.cpu.StateReader
+import slop.cpu.StateWriter
 import slop.cpu.Z80
 import slop.cpu.Z80Bus
 
@@ -14,18 +16,25 @@ class SpectrumMachine(rom: ByteArray) {
     val ula = Ula(memory)
     val keyboard = KeyboardMatrix()
 
-    /** Bit 4 of port $FE, the loudspeaker. With no tape playing it can be read back in bit 6. */
-    private var speaker = false
-
+    val beeper = Beeper()
     val cpu = Z80(Bus())
+
+    /** CPU cycles since it was switched on. */
+    val cycles: Long get() = ula.frames * Ula.CYCLES_PER_FRAME + ula.cycle
 
     init {
         require(rom.size == ROM_SIZE) { "The ROM must be $ROM_SIZE bytes, was ${rom.size}" }
         rom.copyInto(memory)
     }
 
+    private val wordTyping = WordTyping(this)
+
+    /** BASIC's words are typed in full, not with a key each as on a real Spectrum; see [WordTyping]. */
+    var typesWords = false
+
     /** One instruction, or an interrupt. */
     fun step() {
+        if (typesWords) wordTyping.beforeStep(cpu.pc)
         cpu.interruptLine = ula.interrupt
         cpu.step()
     }
@@ -59,6 +68,51 @@ class SpectrumMachine(rom: ByteArray) {
         memory[address] = value.toByte()
     }
 
+    /**
+     * Everything needed to carry on later exactly where it is now, except the ROM
+     * and the keys that are down.
+     */
+    fun saveState(): ByteArray {
+        val out = StateWriter()
+        for (char in STATE_NAME) out.byte(char.code)
+        out.int(STATE_VERSION)
+        out.int(romHash())
+        cpu.saveState(out)
+        out.bytes(memory, ROM_SIZE, memory.size)
+        ula.saveState(out)
+        out.boolean(beeper.out)
+        return out.toByteArray()
+    }
+
+    /**
+     * Carries on from [state], which [saveState] made. Do this with a machine just
+     * switched on, and throw it away if this fails.
+     * @throws IllegalArgumentException if it isn't a state, is damaged, or is from another version or ROM.
+     */
+    fun restoreState(state: ByteArray) {
+        val input = StateReader(state)
+        require(state.size > STATE_NAME.length && STATE_NAME.all { input.byte() == it.code }) { "Not a Spectrum save state" }
+        val version = input.int()
+        require(version == STATE_VERSION) {
+            "The save state is from another version of the emulator ($version, not $STATE_VERSION)"
+        }
+        require(input.int() == romHash()) { "The save state is from a Spectrum with another ROM" }
+        cpu.restoreState(input)
+        val ram = input.bytes()
+        require(ram.size == memory.size - ROM_SIZE) { "The save state is damaged" }
+        ram.copyInto(memory, ROM_SIZE)
+        ula.restoreState(input)
+        beeper.set(input.boolean(), cycles)
+        require(input.atEnd) { "The save state is damaged" }
+    }
+
+    /** Tells one ROM from another. */
+    private fun romHash(): Int {
+        var hash = 1
+        for (address in 0 until ROM_SIZE) hash = 31 * hash + memory[address]
+        return hash
+    }
+
     private inner class Bus : Z80Bus {
         override fun fetch(address: Int, refresh: Int): Int {
             ula.advance(4)
@@ -75,11 +129,14 @@ class SpectrumMachine(rom: ByteArray) {
             poke(address, value)
         }
 
-        /** The ULA answers every even port. Nothing else is connected, so odd ones read $FF. */
+        /**
+         * The ULA answers every even port. With no tape playing, bit 6 is the
+         * loudspeaker's bit. Nothing else is connected, so odd ports read $FF.
+         */
         override fun input(port: Int): Int {
             ula.advance(4)
             if (port and 1 != 0) return 0xFF
-            return 0xA0 or (if (speaker) 0x40 else 0) or keyboard.read(port shr 8)
+            return 0xA0 or (if (beeper.out) 0x40 else 0) or keyboard.read(port shr 8)
         }
 
         override fun output(port: Int, value: Int) {
@@ -87,7 +144,7 @@ class SpectrumMachine(rom: ByteArray) {
             if (port and 1 != 0) return
             ula.catchUp()
             ula.border = value and 7
-            speaker = value and 0x10 != 0
+            beeper.set(value and 0x10 != 0, cycles)
         }
 
         override fun idle(address: Int, cycles: Int) = ula.advance(cycles)
@@ -100,5 +157,10 @@ class SpectrumMachine(rom: ByteArray) {
 
     companion object {
         const val ROM_SIZE = 0x4000
+
+        private const val STATE_NAME = "SPECTRUMSTATE"
+
+        /** Changes with what [saveState] writes; states from other versions can't be read. */
+        private const val STATE_VERSION = 1
     }
 }

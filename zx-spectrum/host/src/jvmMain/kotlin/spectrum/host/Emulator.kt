@@ -18,8 +18,11 @@ import java.util.concurrent.ConcurrentLinkedQueue
  *
  * Only that thread touches the machine. Other threads talk to it through
  * [post] and read the picture through [copyFrame].
+ *
+ * With sound, the sound card sets the pace: writing to it waits until there is
+ * room. Without, the thread sleeps until it is time for the next frame.
  */
-class Emulator(private val rom: ByteArray, private val listener: Listener) {
+class Emulator(private val rom: ByteArray, private val sound: Boolean, private val listener: Listener) {
     interface Listener {
         /** Called on the emulation thread after each completed frame. */
         fun frameReady()
@@ -58,6 +61,16 @@ class Emulator(private val rom: ByteArray, private val listener: Listener) {
     @Volatile private var running = false
     @Volatile var paused = false
 
+    /** BASIC's words are typed in full, as [SpectrumMachine.typesWords] says. */
+    @Volatile var typesWords = false
+        set(value) {
+            field = value
+            post { it.typesWords = value }
+        }
+
+    /** From 0 to 1. */
+    @Volatile var volume = 1f
+
     fun start() {
         check(thread == null)
         running = true
@@ -95,12 +108,25 @@ class Emulator(private val rom: ByteArray, private val listener: Listener) {
     fun releaseAll() = post { typist.releaseHeld(it.keyboard) }
 
     /** Switches off and on: a 48K Spectrum has no reset button. */
-    fun powerCycle() = post {
+    fun powerCycle() = replaceMachine(SpectrumMachine(rom))
+
+    /** Carries on with [fresh], such as one from [StateFile.load], in place of the machine running now. */
+    fun replaceMachine(fresh: SpectrumMachine) = post {
         typist.cancel(it.keyboard)
-        machine = SpectrumMachine(rom)
+        fresh.typesWords = typesWords
+        machine = fresh
         frameUnfinished = false
         debug.debugger.resume()
         paused = false
+    }
+
+    /** Hands [receive] the machine's state, on the emulation thread. */
+    fun saveState(receive: (ByteArray) -> Unit) = post { receive(it.saveState()) }
+
+    /** The state of the machine as [stop] left it. */
+    fun stateAfterStop(): ByteArray {
+        check(thread == null) { "Stop the emulator first" }
+        return machine.saveState()
     }
 
     fun copyFrame(destination: IntArray) {
@@ -114,6 +140,17 @@ class Emulator(private val rom: ByteArray, private val listener: Listener) {
     }
 
     private fun run() {
+        val audio = if (sound) AudioOutput.open(SAMPLE_RATE, SAMPLE_RATE / 15) else null
+        try {
+            runWith(audio)
+        } finally {
+            audio?.close()
+        }
+    }
+
+    private fun runWith(audio: AudioOutput?) {
+        val samples = FloatArray(SAMPLE_RATE / 10)
+        var soundMachine: SpectrumMachine? = null
         var paceStart = System.nanoTime()
         var paceCycles = 0L
         while (running) {
@@ -121,6 +158,10 @@ class Emulator(private val rom: ByteArray, private val listener: Listener) {
                 while (true) (commands.poll() ?: break)(machine)
             } catch (e: Exception) {
                 fail(e)
+            }
+            if (audio != null && machine !== soundMachine) {
+                machine.beeper.startSampling(SAMPLE_RATE, samples.size, machine.cycles)
+                soundMachine = machine
             }
             val isPaused = paused
             if (isPaused != reportedPaused) {
@@ -130,19 +171,24 @@ class Emulator(private val rom: ByteArray, private val listener: Listener) {
             }
             debug.tick(machine.cpu, isPaused, machine.ula.frames)
             if (isPaused) {
+                audio?.rest()
                 Thread.sleep(10)
                 paceStart = System.nanoTime()
                 paceCycles = 0
                 continue
             }
-            val before = cycles()
+            val before = machine.cycles
             try {
                 runFrame()
             } catch (e: Exception) {
                 fail(e)
                 continue
             }
-            paceCycles += cycles() - before
+            if (audio != null) {
+                audio.write(samples, machine.beeper.drain(samples, machine.cycles), volume)
+                continue
+            }
+            paceCycles += machine.cycles - before
             val ahead = paceStart + paceCycles * 1_000_000_000 / Ula.CYCLES_PER_SECOND - System.nanoTime()
             if (ahead > 0) {
                 Thread.sleep(ahead / 1_000_000, (ahead % 1_000_000).toInt())
@@ -153,9 +199,6 @@ class Emulator(private val rom: ByteArray, private val listener: Listener) {
             }
         }
     }
-
-    /** Machine time since power-on. */
-    private fun cycles() = machine.ula.frames * Ula.CYCLES_PER_FRAME + machine.ula.cycle
 
     /** Runs to the end of the frame, or until the debugger stops the machine, and shows the picture. */
     private fun runFrame() {
@@ -171,5 +214,9 @@ class Emulator(private val rom: ByteArray, private val listener: Listener) {
             paused = true
             listener.debuggerStopped()
         }
+    }
+
+    private companion object {
+        const val SAMPLE_RATE = 48_000
     }
 }
