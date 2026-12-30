@@ -44,7 +44,7 @@ class Emulator(
     private val soundEnabled: Boolean,
     private val listener: Listener,
     private var hardDisc: HardDisc? = null,
-    private val hardDiscFile: File? = null,
+    private var hardDiscFile: File? = null,
     /** Run in real time; false runs as fast as it can, for tests. */
     private val paced: Boolean = true,
 ) {
@@ -228,12 +228,14 @@ class Emulator(
 
     /**
      * Switch off, and on again as the machine [newMachine] makes, with
-     * [hardDisc] in drive :4. The CMOS RAM and the floppies stay.
+     * [hardDisc], kept in [hardDiscFile], in drive :4. The CMOS RAM and the
+     * floppies stay.
      */
-    fun changeMachine(newMachine: (cmos: ByteArray?) -> ArcMachine, hardDisc: HardDisc?) = post {
+    fun changeMachine(newMachine: (cmos: ByteArray?) -> ArcMachine, hardDisc: HardDisc?, hardDiscFile: File?) = post {
         saveHardDisc()
         this.newMachine = newMachine
         this.hardDisc = hardDisc
+        this.hardDiscFile = hardDiscFile
         hardDiscSaved = hardDisc?.changes ?: 0L
         hardDiscDirtySince = -1
         restart(it)
@@ -308,6 +310,7 @@ class Emulator(
         snapshot: ArcSnapshot,
         newMachine: (cmos: ByteArray?) -> ArcMachine,
         hardDisc: HardDisc?,
+        hardDiscFile: File? = this.hardDiscFile,
         done: (missing: List<String>, error: Exception?) -> Unit = { _, _ -> },
     ) = post { old ->
         val missing = ArrayList<String>()
@@ -344,6 +347,7 @@ class Emulator(
         // The snapshot's own hard disc is saved to the file, as if it had been written.
         hardDiscSaved = if (hardDisc != null && hardDisc === snapshot.hardDisc) -1 else hardDisc?.changes ?: 0L
         this.hardDisc = hardDisc
+        this.hardDiscFile = hardDiscFile
         hardDiscDirtySince = -1
         discs.toTypedArray().copyInto(slots)
         typist.cancel(old)

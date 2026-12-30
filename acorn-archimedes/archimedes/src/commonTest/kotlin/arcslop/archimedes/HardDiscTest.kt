@@ -109,6 +109,18 @@ class HardDiscTest {
         assertTrue(Cmos.isValid(configured))
     }
 
+    @Test
+    fun theConfigurationIsFittedToTheModel() {
+        val a440 = Cmos.withHardDiscs(ByteArray(256) { (it * 7).toByte() }, 1).let { Cmos.withHardDiscs(it, 0, HardDiscInterface.IDE) }
+        val a4000 = Cmos.fittedTo(a440, ArcModel.A4000)
+        assertEquals(0, Cmos.hardDiscs(a4000, HardDiscInterface.ST506))
+        assertEquals(1, Cmos.hardDiscs(a4000, HardDiscInterface.IDE))
+        assertTrue(Cmos.isValid(a4000))
+        val a3010 = Cmos.fittedTo(a4000, ArcModel.A3010)
+        assertEquals(0, Cmos.hardDiscs(a3010, HardDiscInterface.IDE))
+        assertContentEquals(a440, Cmos.fittedTo(a3010, ArcModel.A440_1))
+    }
+
     private companion object {
         /** IOC, bank 5, speed 1. */
         const val HDC = 0x32D0000

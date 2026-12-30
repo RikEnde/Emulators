@@ -8,13 +8,14 @@ import slop.cpu.ArmOperation.*
 /** Which operands an instruction takes, and which bits of the word identify it. */
 enum class ArmKind(internal val mask: Int) {
     DATA(0x0DE00000), COMPARE(0x0DE00000), MOVE(0x0DE00000),
-    MULTIPLY(0x0FE000F0), TRANSFER(0x0C100000), BLOCK(0x0E100000),
+    MULTIPLY(0x0FE000F0), SWAP(0x0FB00FF0), TRANSFER(0x0C100000), BLOCK(0x0E100000),
     BRANCH(0x0F000000), SOFTWARE_INTERRUPT(0x0F000000),
 }
 
 /**
- * The ARM2 instructions. An assembler adds the condition, suffixes and operands
- * to [bits]. For example, ADDS R2,R0,R1 is E0902001:
+ * The ARM2 instructions, and SWP, which the ARM3 and ARM250 add. An assembler
+ * adds the condition, suffixes and operands to [bits]. For example, ADDS
+ * R2,R0,R1 is E0902001:
  *
  *     cond  00 I opcode S  Rn   Rd   operand 2
  *     1110  00 0  0100  1 0000 0010 000000000001
@@ -49,6 +50,10 @@ enum class ArmOperation(val kind: ArmKind, val bits: Int) {
     /* 000 0000 S */ MUL(MULTIPLY, 0x00000090),
     /* 000 0001 S */ MLA(MULTIPLY, 0x00200090),
 
+    // Swap: among the comparisons without S, with 1001 in bits 7-4 too. B
+    // swaps a byte. The ARM2 doesn't have it.
+    /* 000 10B0 0 */ SWP(SWAP, 0x01000090),
+
     // Transfers: P for pre-indexing, U for up, W for write-back and bit 20
     // to load. Single transfers have a register offset (I) and byte size (B)
     // as options. S on a block transfer selects the user bank or restores status.
@@ -66,22 +71,23 @@ enum class ArmOperation(val kind: ArmKind, val bits: Int) {
 }
 
 internal object ArmInstructionSet {
-    // Bits 27-20 are enough for all but multiply and the reserved encodings
+    // Bits 27-20 are enough for all but multiply, swap and the reserved encodings
     // below. Make the table once, leaving out the coprocessor instructions.
     private val main = arrayOfNulls<ArmOperation>(256).apply {
         for (operation in ArmOperation.entries) {
-            if (operation.kind == MULTIPLY) continue
+            if (operation.kind == MULTIPLY || operation.kind == SWAP) continue
             for (opcode in indices) {
                 if ((opcode shl 20) and operation.kind.mask == operation.bits) this[opcode] = operation
             }
         }
     }
 
-    /** Null means the undefined instruction trap, including SWP and coprocessors. */
+    /** Null means the undefined instruction trap, including coprocessors. SWP is up to the CPU. */
     fun decode(word: Int): ArmOperation? {
-        // A register shift can't have bits 7 and 4 both set. Multiply goes
-        // in this space, and on later ARMs so does SWP.
+        // A register shift can't have bits 7 and 4 both set. Multiply and
+        // SWP go in this space.
         if (word and 0x0E000090 == 0x00000090) {
+            if (word and SWAP.mask == SWP.bits) return SWP
             return when (word and MULTIPLY.mask) {
                 MUL.bits -> MUL
                 MLA.bits -> MLA

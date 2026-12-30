@@ -7,6 +7,7 @@ import arcslop.archimedes.ArcModel
 import arcslop.archimedes.ArcSnapshot
 import arcslop.archimedes.FloppyDisc
 import arcslop.archimedes.HardDisc
+import arcslop.archimedes.HardDiscInterface
 import arcslop.devkit.AdfsHardDisc
 import java.io.File
 import java.io.IOException
@@ -77,6 +78,56 @@ class StateFileTest {
 
     private fun maker(model: ArcModel) = { cmos: ByteArray? -> roms.newMachine(model, null, cmos) }
 
+    @Test
+    fun aHardDiscGivenIsForTheModelsOwnController() {
+        val ide = Options.parse(arrayOf("--model", "a4000", "--hd", "mine.hdf"))
+        assertEquals(File("mine.hdf"), ide.hardDiscFile(HardDiscInterface.IDE))
+        assertEquals("harddisc4.hdf", ide.hardDiscFile(HardDiscInterface.ST506).name)
+        assertTrue(ide.hasHardDisc())
+        assertFalse(ide.hasHardDisc(ArcModel.A410_1), "its controller doesn't take the disc")
+        assertFalse(ide.hasHardDisc(ArcModel.A3010))
+        assertEquals("idedisc4.hdf", Options.parse(arrayOf("--model", "A3020")).hardDiscFile(HardDiscInterface.IDE).name)
+    }
+
+    @Test
+    fun aHardDiscForTheOtherControllerIsRefused() {
+        val file = File(directory, "disc.hdf")
+        assertEquals(512, HardDiscFile.load(file, HardDiscInterface.IDE).sectorSize, "made blank")
+        val error = assertFailsWith<IOException> { HardDiscFile.load(file, HardDiscInterface.ST506) }
+        assertTrue("512-byte sectors" in error.message!!, error.message)
+    }
+
+    @Test
+    fun changingTheModelKeepsEachHardDiscInItsOwnFile() {
+        val st506File = File(directory, "harddisc4.hdf")
+        val ideFile = File(directory, "idedisc4.hdf")
+        val st506 = HardDiscFile.load(st506File, HardDiscInterface.ST506)
+        val ide = HardDiscFile.load(ideFile, HardDiscInterface.IDE)
+        val ideSize = ideFile.length()
+        val emulator = emulator(st506, st506File)
+        emulator.start()
+        emulator.changeMachine(maker(ArcModel.A4000), ide, ideFile)
+        emulator.onThread {
+            assertEquals(ArcModel.A4000, it.model)
+            assertEquals(ide, it.hdc!!.drives[0])
+        }
+        // The IDE drive writes a sector, as the ARM would have it do.
+        emulator.onThread { machine ->
+            fun port(port: Int, value: Int) = machine.ioc.write(0x3010000 + 4 * port, value shl 16)
+            port(0x1F2, 1)
+            port(0x1F3, 1)
+            port(0x1F4, 100)
+            port(0x1F5, 0)
+            port(0x1F6, 0xA0)
+            port(0x1F7, 0x30)
+            repeat(256) { port(0x1F0, 0x5555) }
+        }
+        emulator.stop()
+        assertEquals(ideSize, ideFile.length())
+        assertEquals(0x55, ideFile.readBytes()[100 * 0x10000].toInt())
+        assertContentEquals(st506.data, st506File.readBytes())
+    }
+
     private fun emulator(hardDisc: HardDisc?, hardDiscFile: File?): Emulator = Emulator(
         newMachine = maker(ArcModel.A440_1),
         cmosFile = null,
@@ -106,7 +157,7 @@ class StateFileTest {
     fun theResumeStateLeavesItsDiscsInTheirFiles() {
         val floppyFile = File(directory, "work.adf").apply { writeBytes(ByteArray(FloppyDisc.Format.E.size)) }
         val hardDiscFile = File(directory, "harddisc4.hdf").apply { writeBytes(AdfsHardDisc.blank()) }
-        val first = emulator(HardDiscFile.load(hardDiscFile), hardDiscFile)
+        val first = emulator(HardDiscFile.load(hardDiscFile, HardDiscInterface.ST506), hardDiscFile)
         first.insertDisc(0, ProgramDisc.load(floppyFile), floppyFile)
         first.start()
         while (first.frameCount < 50) Thread.sleep(10)
@@ -125,7 +176,7 @@ class StateFileTest {
         val second = emulator(null, hardDiscFile)
         var missing: List<String>? = null
         var error: Exception? = null
-        second.restore(resume, maker(ArcModel.A440_1), HardDiscFile.load(hardDiscFile)) { m, e ->
+        second.restore(resume, maker(ArcModel.A440_1), HardDiscFile.load(hardDiscFile, HardDiscInterface.ST506)) { m, e ->
             missing = m
             error = e
         }
@@ -141,7 +192,7 @@ class StateFileTest {
         // A floppy file that has gone leaves its drive empty, and says so.
         assertTrue(floppyFile.delete())
         val third = emulator(null, hardDiscFile)
-        third.restore(resume, maker(ArcModel.A440_1), HardDiscFile.load(hardDiscFile)) { m, _ -> missing = m }
+        third.restore(resume, maker(ArcModel.A440_1), HardDiscFile.load(hardDiscFile, HardDiscInterface.ST506)) { m, _ -> missing = m }
         third.start()
         third.onThread { assertNull(it.fdc.drives[0]) }
         assertEquals(listOf(floppyFile.absolutePath), missing)

@@ -1,14 +1,16 @@
 # Acorn Archimedes emulator
 
-An emulator of the ARM2 Acorn Archimedes machines (the A305, A310, A3000 and
-the A400 series, the first ARM machines) in Kotlin Multiplatform. It is built
+An emulator of the Acorn Archimedes machines with an ARM2 (the A305, A310,
+A3000 and the A400 series, the first ARM machines) or an ARM250 (the A3010,
+A3020 and A4000 of 1992) in Kotlin Multiplatform. It is built
 the same way as its siblings, the [Acorn Electron](../acorn-electron/README.md)
 and [BBC Micro](../bbc-micro/README.md) emulators: a platform-free emulation
 core, a host layer that runs it without
 any UI, a Swing desktop front end, and headless tests that run the real ROM.
 
 It runs RISC OS 3.11 to the desktop, reads and writes ADFS floppy discs and
-the A400 series' ST506 hard disc, and plays sound. It saves the machine to carry
+hard discs (ST506 on the A400 series, IDE on the A3020 and A4000), and plays
+sound. It saves the machine to carry
 on from later, and editors can debug ARM assembler on it over the Debug Adapter
 Protocol. By default it is an
 A440/1: 4MB of RAM and a 20MB hard disc.
@@ -20,6 +22,7 @@ A440/1: 4MB of RAM and a 20MB hard disc.
 ./run.sh --scale 2                     # a 1664 x 1152 window
 ./run.sh --disc mydisc.adf             # with a disc in drive 0
 ./run.sh --model A310                  # a 1MB A310, with no hard disc
+./run.sh --model A4000                 # an ARM250 machine, with an IDE hard disc
 ./run.sh --run programs/circles.bas    # build a BASIC source onto a disc and run it
 ./run.sh --run programs/hello.asm      # the same for ARM assembler
 ./run.sh --screenshot desktop.png      # no window: boot, save a PNG, exit
@@ -35,9 +38,9 @@ runs it. It needs a JDK 17 or newer: `$JAVA_HOME`, else `.tools/jdk`, else
 | Option | Meaning |
 |---|---|
 | `--roms DIR` | Directory with `riscos311.rom` (default: built in) |
-| `--model NAME` | `A305`, `A310`, `A3000`, `A410/1`, `A420/1`, `A440` or `A440/1` (default: `A440/1`) |
+| `--model NAME` | `A305`, `A310`, `A3000`, `A410/1`, `A420/1`, `A440`, `A440/1`, `A3010`, `A3020` or `A4000` (default: `A440/1`) |
 | `--ram SIZE` | `512K`, `1M`, `2M` or `4M`, in place of the model's own |
-| `--hd FILE` | The hard disc image for drive :4 (default: `~/.arcslop/harddisc4.hdf`, made blank if missing). Without a window, a blank disc unless this is given |
+| `--hd FILE` | The hard disc image for drive :4, of the kind the model takes (default: `~/.arcslop/harddisc4.hdf`, or `idedisc4.hdf` there for the A3020 and A4000, made blank if missing). Without a window, a blank disc unless this is given |
 | `--cmos FILE` | Where the CMOS RAM is kept (default: `~/.arcslop/cmos.bin`); a missing file starts with RISC OS's defaults |
 | `--state FILE` | Carry on from a save state made with Machine > Save State As (see [Save states](#save-states)) |
 | `--scale N` | Window size: 1, 1.5 or 2; 1 is 832 x 576 |
@@ -71,26 +74,39 @@ and RISC OS writes its default configuration.
 
 ### Models
 
-| Model | RAM | Hard disc |
-|---|---|---|
-| A305 | 512K | |
-| A310, A3000 | 1MB | |
-| A410/1 | 1MB | Controller only (`--hd` adds a drive) |
-| A420/1 | 2MB | 20MB |
-| A440, A440/1 | 4MB | 20MB |
+| Model | CPU | RAM | Hard disc |
+|---|---|---|---|
+| A305 | ARM2 | 512K | |
+| A310, A3000 | ARM2 | 1MB | |
+| A410/1 | ARM2 | 1MB | ST506 controller only (`--hd` adds a drive) |
+| A420/1 | ARM2 | 2MB | ST506, 20MB |
+| A440, A440/1 | ARM2 | 4MB | ST506, 20MB |
+| A3010 | ARM250 | 1MB | |
+| A3020, A4000 | ARM250 | 2MB | IDE, 40MB |
 
-The chips are the same in all of them; the A3000 is an A310 in a keyboard
+The chips are the same in all the ARM2 models; the A3000 is an A310 in a keyboard
 case. Every model has the MEMC1a, which RISC OS 3 needs; the first A305s, A310s
 and A440s had the MEMC1. The A440's hard disc interface is modelled as the
 A440/1's.
 
+The ARM250 has the CPU, MEMC, IOC and VIDC on one chip, and runs at 12 MHz
+where the ARM2 runs at 8. Its machines have an IOEB, and an 82C711 for the
+discs, so they also take 1.6MB high density floppies (F format); on the ARM2
+models such a disc can't be read. The A4000 is an A3020 in another case.
+Not emulated: joysticks (the A3010's ports have nothing plugged in), the
+82C711's serial and printer ports, and the chip with the machine's unique
+number.
+
 The hard disc is drive :4 (`HardDisc4` on the icon bar). Its image is the
-disc's 256-byte sectors in order, 32 to a track and 4 heads, so a 20MB disc
-(615 cylinders) is 20,152,320 bytes; it is saved back a couple of seconds
+disc's sectors in order, 32 to a track and 4 heads: 256-byte ones for ST506, so
+a 20MB disc (615 cylinders) is 20,152,320 bytes, and 512-byte ones for IDE, so
+a 40MB disc (640 cylinders) is 41,943,040. An image formatted with
+other numbers of heads and sectors says so in its boot block, and is used that way.
+The two kinds can't be exchanged, so each has its own file. The image is saved back a couple of seconds
 after RISC OS last writes to it, and when the emulator quits. A missing image is
 made blank, formatted as RISC OS 2 formatted hard discs (old map, new
 directories), which RISC OS 3.11 uses as it is. On a model with a hard disc,
-RISC OS is configured for one (`*Configure HardDiscs 1`) if the CMOS RAM
+RISC OS is configured for one (`*Configure HardDiscs 1`, or `IDEDiscs 1`) if the CMOS RAM
 doesn't say so already.
 
 ### Debugger
@@ -240,8 +256,8 @@ states keep their own copies of the discs, so they still work however the disc
 files change; a floppy loaded from one has no file until **Save Disc As...**.
 A named state also keeps the hard disc: RISC OS keeps the disc's free space map
 in RAM, so the machine can only carry on with the disc as it was. Loading one
-asks first, then replaces the hard disc in `~/.arcslop/harddisc4.hdf` (or the
-`--hd` file) with the state's copy.
+asks first, then replaces the hard disc in `~/.arcslop/harddisc4.hdf` (or
+`idedisc4.hdf`, or the `--hd` file) with the state's copy.
 
 Save states hold everything except the ROM, including the CMOS RAM, which then
 replaces the one in `~/.arcslop/cmos.bin`. A state saved while a floppy command
@@ -278,15 +294,19 @@ double-click an application. At the F12 command line, start one with
 | Part | File | Notes |
 |---|---|---|
 | ARM2 | `../common/cpu/arm/.../Arm2.kt` | 26-bit, all four modes and banked registers, MUL/MLA, aborts; S/N/I cycle timing at 8 MHz. No SWP or coprocessors, as on the ARM2 |
+| ARM250 | `../common/cpu/arm/.../Arm250.kt` | The ARM2 with SWP and SWPB, at 12 MHz; its MEMC, IOC and VIDC are those below |
 | Disassembler | `../common/cpu/arm/.../Disassembler.kt` | Acorn syntax |
-| Debugger | `../common/cpu/arm/.../Debugger.kt`, `../common/debugger/` | Breakpoints and stepping for any ARM2 machine; the Swing window |
+| Debugger | `../common/cpu/arm/.../Debugger.kt`, `../common/debugger/` | Breakpoints and stepping for any ARM2 or ARM250 machine; the Swing window |
 | MEMC1a | `archimedes/.../Memc.kt` | Page table (CAM) and protection levels, 512K-4M RAM, ROM at 0 after reset, video, cursor and sound DMA |
 | IOC | `archimedes/.../Ioc.kt` | Timers, IRQ/FIQ, the keyboard serial link, I2C, the peripheral banks; no podules |
 | VIDC1a | `archimedes/.../Vidc.kt` | Line-based picture, 1-8 bpp, cursor, logarithmic stereo sound |
 | Keyboard | `archimedes/.../Keyboard.kt` | The keyboard's own processor, at the protocol level: keys, mouse, LEDs |
 | PCF8583 | `archimedes/.../Pcf8583.kt` | CMOS RAM and the real-time clock, on I2C |
-| WD1772 | `archimedes/.../Wd1772.kt` | Floppy controller with ADFS D/E (800K), L (640K), M and S images |
+| WD1772 | `archimedes/.../Wd1772.kt` | The ARM2 models' floppy controller, with ADFS D/E (800K), L (640K), M and S images |
 | HD63463 | `archimedes/.../Hd63463.kt` | The A4x0/1's ST506 hard disc controller, at `&32D0000`, as RISC OS's ADFS drives it; commands finish at once |
+| IOEB | `archimedes/.../Ioeb.kt` | The ARM250 models' extra I/O chip: VIDC's clock, the monitor type and the A3010's joystick ports |
+| 82C711 | `archimedes/.../SuperIo.kt`, `.../Fdc765.kt` | The ARM250 models' Super I/O chip, at `&3010000`: its configuration, and its floppy controller, with the same images as the WD1772 and F (1.6MB). Its serial and printer ports read as idle |
+| IDE | `archimedes/.../Ide.kt` | The A3020's and A4000's hard disc, through the 82C711; commands finish at once |
 | Save states | `archimedes/.../ArcSnapshot.kt`, `../common/cpu/core/.../StateData.kt` | Every chip's state, the CPU's and the discs', in a versioned binary format |
 
 The machine runs about eight times faster than real time (25 seconds in about 3) when
@@ -307,9 +327,10 @@ be passed on. They aren't signed, so macOS asks before opening the app the
 first time (Control-click it and choose Open).
 
 The ROM tests boot RISC OS headless: to the desktop, with DELETE held to reset
-the CMOS RAM, and with a blank disc that is formatted (`*Format 0 L`) and
-saved to; and as an A440/1 that reads, writes and makes directories on a
-devkit hard disc, and loads and saves a file over several cylinders. A machine
+the CMOS RAM, and with a blank disc that is formatted (`*Format 0 L`, and `F`
+on an A3010) and saved to; and as an A440/1, A3020 and A4000 that read, write
+and make directories on a devkit hard disc, and load and save a file over
+several cylinders. A machine
 restored from a save state at the desktop carries on exactly as the one it was
 saved from, picture and state byte for byte. The ROM tests write pictures to
 `archimedes/build/test-frames/` and `devkit/build/test-frames/`.
@@ -332,7 +353,7 @@ Archimedes on the host. The assembler takes its instruction set from
   BASIC's: `PRINTX` is `PRINT X`, `COUNTER` stays a name, nothing is
   tokenised after `PROC` or `FN` or in strings, line numbers after `GOTO` and
   friends are encoded, and an `ELSE` that starts a line becomes &CC.
-- `Assembler.kt`, `Expression.kt`: a multi-pass ARM2 assembler in the syntax of
+- `Assembler.kt`, `Expression.kt`: a multi-pass ARM2 and ARM250 assembler in the syntax of
   BASIC V's `[ ... ]`, with BASIC expressions (including `%` binary and the
   shifts `<<`, `>>` and `>>>`) and `SWI "OS_..."` names from the kernel's own
   list.
@@ -342,7 +363,7 @@ Archimedes on the host. The assembler takes its instruction set from
 - `AdfsE.kt`: E-format (800K) discs, with the new map (fragments, zone check)
   and the new "Nick" directories. A blank disc matches what `*Format 0 E`
   writes; RISC OS's `*CheckMap` passes the devkit's discs.
-- `AdfsHardDisc.kt`: ST506 hard discs as RISC OS 2 formatted them: the old
+- `AdfsHardDisc.kt`: ST506 and IDE hard discs as RISC OS 2 formatted hard discs: the old
   map, new directories, and the boot block at `&C00` with the disc record
   FileCore mounts the disc by.
 - `RiscOsZip.kt` (JVM): zips made on RISC OS, such as by SparkFS, read with

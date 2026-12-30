@@ -156,7 +156,7 @@ class AdfsTest {
             AdfsDirectory("!App", listOf(Adfs.typedFile("!Run", 0xFEB, "Echo".encodeToByteArray()), AdfsDirectory("Deeper", listOf(AdfsFile("Inner", 0, 0, inner))))),
         )), bootOption = 2)
         val image = AdfsHardDisc.write(disc, cylinders = 20)
-        assertEquals(20 * AdfsHardDisc.CYLINDER_SIZE, image.size)
+        assertEquals(20 * HardDiscFormat.ST506.cylinderSize, image.size)
         val read = AdfsHardDisc.read(image)
         assertEquals("Work", read.name)
         assertEquals(2, read.bootOption)
@@ -170,6 +170,20 @@ class AdfsTest {
         assertEquals(0x400, Adfs.getInt(block, 0x1CC, 4))
         assertEquals(AdfsHardDisc.check(block), block[0x1FF].toInt() and 0xFF)
         assertFailsWith<IllegalArgumentException> { AdfsHardDisc.write(disc, cylinders = 1) }
+    }
+
+    @Test
+    fun anIdeDiscReadsBack() {
+        val big = ByteArray(70_100) { (it % 251).toByte() }
+        val disc = AdfsDisc("Work", AdfsDirectory("Work", listOf(AdfsFile("Big", 0, 0, big), AdfsFile("Small", 0, 0, byteArrayOf(1, 2, 3)))))
+        val image = AdfsHardDisc.write(disc, HardDiscFormat.IDE, cylinders = 4)
+        assertEquals(4 * 0x10000, image.size)
+        val geometry = AdfsHardDisc.geometry(image)!!
+        assertEquals(listOf(512, 32, 4), listOf(geometry.sectorSize, geometry.sectorsPerTrack, geometry.heads))
+        val read = AdfsHardDisc.read(image)
+        assertContentEquals(big, assertIs<AdfsFile>(read.root["Big"]).data)
+        assertContentEquals(byteArrayOf(1, 2, 3), assertIs<AdfsFile>(read.root["Small"]).data)
+        assertEquals(null, AdfsHardDisc.geometry(ByteArray(0x10000)), "a disc that isn't formatted")
     }
 
     @Test

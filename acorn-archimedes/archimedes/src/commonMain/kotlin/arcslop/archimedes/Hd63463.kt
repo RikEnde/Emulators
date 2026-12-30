@@ -6,19 +6,25 @@ import slop.cpu.StateReader
 import slop.cpu.StateWriter
 
 /**
- * A hard disc for the ST506 controller: [sectorsPerTrack] sectors of 256
- * bytes on each of [heads] surfaces, cylinder by cylinder, as RISC OS's ADFS
- * numbers them. The image is those sectors in order, with nothing else, so
- * its size gives the number of cylinders.
+ * A hard disc: [sectorsPerTrack] sectors of [sectorSize] bytes (256 on the
+ * ST506 controller, 512 on IDE) on each of [heads] surfaces, cylinder by
+ * cylinder, as RISC OS's ADFS numbers them. The image is those sectors in
+ * order, with nothing else, so its size gives the number of cylinders.
  */
-class HardDisc(val data: ByteArray, val heads: Int = HEADS, val sectorsPerTrack: Int = SECTORS_PER_TRACK) {
+class HardDisc(
+    val data: ByteArray,
+    val heads: Int = HEADS,
+    val sectorsPerTrack: Int = SECTORS_PER_TRACK,
+    val sectorSize: Int = SECTOR_SIZE,
+) {
     init {
-        require(data.size % (heads * sectorsPerTrack * SECTOR_SIZE) == 0 && data.isNotEmpty()) {
-            "A hard disc image is whole cylinders of ${heads * sectorsPerTrack * SECTOR_SIZE} bytes"
+        require(heads in 1..16 && sectorsPerTrack in 1..64) { "A hard disc has 1 to 16 heads and 1 to 64 sectors a track, not $heads and $sectorsPerTrack" }
+        require(data.size % (heads * sectorsPerTrack * sectorSize) == 0 && data.isNotEmpty()) {
+            "A hard disc image is whole cylinders of ${heads * sectorsPerTrack * sectorSize} bytes"
         }
     }
 
-    val cylinders: Int get() = data.size / (heads * sectorsPerTrack * SECTOR_SIZE)
+    val cylinders: Int get() = data.size / (heads * sectorsPerTrack * sectorSize)
 
     /** Bumped by every write; something saving the image compares it with what it saved last. */
     var changes = 0L
@@ -27,12 +33,13 @@ class HardDisc(val data: ByteArray, val heads: Int = HEADS, val sectorsPerTrack:
     /** The byte offset of a sector, or -1 if there's no such sector. */
     fun offset(cylinder: Int, head: Int, sector: Int): Int =
         if (cylinder in 0 until cylinders && head in 0 until heads && sector in 0 until sectorsPerTrack) {
-            ((cylinder * heads + head) * sectorsPerTrack + sector) * SECTOR_SIZE
+            ((cylinder * heads + head) * sectorsPerTrack + sector) * sectorSize
         } else {
             -1
         }
 
     companion object {
+        /** An ST506 disc's. */
         const val SECTOR_SIZE = 256
         const val HEADS = 4
         const val SECTORS_PER_TRACK = 32
@@ -72,9 +79,9 @@ class HardDisc(val data: ByteArray, val heads: Int = HEADS, val sectorsPerTrack:
  * set, and ADFS reads the status to see which. Commands finish at once:
  * there is no seek or rotation time.
  */
-class Hd63463(private val ioc: Ioc) : IocPeripheral {
+class Hd63463(private val ioc: Ioc) : IocPeripheral, HardDiscController {
     /** Drives 1 and 2 (ADFS's :4 and :5): index 0 and 1. */
-    val drives = arrayOfNulls<HardDisc>(2)
+    override val drives = arrayOfNulls<HardDisc>(2)
 
     private val parameters = ByteArray(16)
     private var parameterIndex = 0

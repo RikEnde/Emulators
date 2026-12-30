@@ -6,13 +6,37 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** RISC OS 3.11 on an A310, from power-on with blank CMOS RAM. */
+/** RISC OS 3.11 on an A310, and on the ARM250 machines, from power-on with blank CMOS RAM. */
 class RomBootTest {
     @Test
-    fun bootsToTheDesktopWithTheIconBar() {
-        val machine = freshMachine()
+    fun bootsToTheDesktopWithTheIconBar() = bootsToTheDesktop(ArcModel.A310)
+
+    @Test
+    fun theA3010BootsToTheDesktop() = bootsToTheDesktop(ArcModel.A3010)
+
+    @Test
+    fun theA3020BootsToTheDesktop() = bootsToTheDesktop(ArcModel.A3020)
+
+    @Test
+    fun theA4000BootsToTheDesktop() = bootsToTheDesktop(ArcModel.A4000)
+
+    private fun bootsToTheDesktop(model: ArcModel) {
+        val machine = freshMachine(model)
         machine.boot(20.0)
-        machine.savePicture("desktop")
+        checkDesktop(machine)
+    }
+
+    @Test
+    fun aConfiguredIdeDiscThatIsMissingDoesNotStopIt() {
+        val machine = ArcMachine(loadRom(), ArcModel.A4000, Cmos.defaults(loadRom(), ArcModel.A4000))
+        machine.runForSeconds(40.0)
+        machine.savePicture("desktop-no-ide")
+        checkDesktop(machine)
+    }
+
+    private fun checkDesktop(machine: ArcMachine) {
+        val model = machine.model
+        machine.savePicture("desktop-${model.title}")
         // Mode 12's 640 x 256 in a border, each line drawn twice.
         assertEquals(832, machine.vidc.frameWidth)
         assertEquals(576, machine.vidc.frameHeight)

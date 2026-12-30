@@ -48,7 +48,8 @@ class Assembly(
  *   CMP and CMN), MUL and MLA, LDR and STR (with `B` and `T`), LDM and STM
  *   (IA, IB, DA, DB or FD, ED, FA, EA, with `!` and `^`), B, BL and SWI, each
  *   with a condition. ADR puts an address in a register with one ADD or SUB
- *   from PC. No SWP or coprocessor instructions, as on the ARM2.
+ *   from PC. SWP (with `B`) is there for the ARM250; on an ARM2 it is
+ *   undefined. No coprocessor instructions.
  * - Registers are R0-R15, PC, and LR and SP for R14 and R13.
  * - Operands are BASIC expressions; see [Expression]. `SWI "OS_WriteC"`
  *   names an operating system SWI; `X` in front sets the X bit.
@@ -162,6 +163,7 @@ object Assembler {
     private fun suffixAllowed(kind: ArmKind, suffix: String): Boolean = when (kind) {
         ArmKind.DATA, ArmKind.MOVE, ArmKind.MULTIPLY -> suffix == "" || suffix == "S"
         ArmKind.COMPARE -> suffix == "" || suffix == "S" || suffix == "P"
+        ArmKind.SWAP -> suffix == "" || suffix == "B"
         ArmKind.TRANSFER -> suffix in setOf("", "B", "T", "BT", "TB")
         ArmKind.BLOCK -> suffix in LOAD_MODES
         ArmKind.BRANCH, ArmKind.SOFTWARE_INTERRUPT -> suffix == ""
@@ -372,6 +374,13 @@ object Assembler {
                     if (rd == rm) throw IllegalArgumentException("$name needs Rd and Rm to differ (R$rd)")
                     val rn = if (accumulate) register(parts[3]) shl 12 else 0
                     s or (rd shl 16) or rn or (register(parts[2]) shl 8) or rm
+                }
+                ArmKind.SWAP -> {
+                    need(3, "Rd, Rm, [Rn]")
+                    val base = parts[2]
+                    if (!base.startsWith('[') || !base.endsWith(']')) throw IllegalArgumentException("$name needs Rd, Rm, [Rn]")
+                    val byte = if (decoded.suffix == "B") 1 shl 22 else 0
+                    byte or (register(base.substring(1, base.length - 1)) shl 16) or (register(parts[0]) shl 12) or register(parts[1])
                 }
                 ArmKind.TRANSFER -> transfer(decoded, operand)
                 ArmKind.BLOCK -> block(decoded, operand)

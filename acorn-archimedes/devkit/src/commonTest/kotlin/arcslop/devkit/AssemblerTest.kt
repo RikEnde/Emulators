@@ -87,6 +87,7 @@ class AssemblerTest {
         "LDRBT R0,[R1],#1" to "LDRBT R0,[R1],#&1", "LDR R0,[R1,#&10]" to "LDR R0,[R1,#&10]",
         same("LDMFD R13!,{R0-R3,PC}^"), same("STMFD R13!,{R4,R5,R14}"), same("LDMIA R0,{R1}"), same("STMIB R0!,{R1-R12}"),
         "LDMNEEA R13!,{R0,R2}" to "LDMNEEA R13!,{R0,R2}",
+        same("SWP R0,R1,[R2]"), same("SWPB R0,R0,[R13]"), "SWPNEB R3,R4,[ R5 ]" to "SWPNEB R3,R4,[R5]",
     )
 
     @Test
@@ -139,6 +140,7 @@ class AssemblerTest {
         assertTrue(error("EQUB 1\nMOV R0,R1").reason.contains("ALIGN"))
         assertTrue(error("FROB R0").reason.contains("Not an instruction"))
         assertTrue(error("MUL R0,R0,R1").reason.contains("differ"))
+        assertTrue(error("SWP R0,R1,R2").reason.contains("[Rn]"))
         assertTrue(error("SWI \"Wimp_Initialise\"").reason.contains("number"))
         assertTrue(error("LDR R0,[R1,#4096]").reason.contains("range"))
     }
