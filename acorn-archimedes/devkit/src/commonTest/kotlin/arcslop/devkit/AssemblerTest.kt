@@ -48,6 +48,29 @@ class AssemblerTest {
     private fun same(line: String) = line to null
 
     @Test
+    fun instructionWords() {
+        // The disassembler shares the opcode table, so check the words themselves too.
+        val assembly = Assembler.assemble(
+            """
+            .start  ADDS R2,R0,R1
+                    MVNHS R3,R4
+                    CMPLO R5,#1
+                    MLAS R3,R0,R1,R2
+                    STRB R0,[R1,#4]!
+                    LDMFD R13!,{R0-R3,PC}^
+                    BLEQ start
+                    ADRNE R0,start
+                    SWI &11
+            """.trimIndent(),
+        )
+        assertEquals(
+            listOf(0xE0902001, 0x21E03004, 0x33550001, 0xE0332190, 0xE5E10004, 0xE8FD800F, 0x0BFFFFF8, 0x124F0024, 0xEF000011)
+                .map { it.toInt() },
+            words(assembly),
+        )
+    }
+
+    @Test
     fun dataProcessingMatchesTheDisassembler() = roundTrip(
         "MOV R0,#1" to "MOV R0,#&1", same("MOVS PC,R14"), same("ADD R1,R2,R3"), same("ADDEQS R1,R2,#&FF000000"),
         same("SUB R4,R5,R6,LSL #2"), "RSB R0,R0,#0" to "RSB R0,R0,#&0", same("ORR R0,R0,R1,ROR R2"), same("BIC R3,R3,#&FC000003"),

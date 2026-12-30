@@ -2,6 +2,8 @@
 
 package slop.cpu
 
+import slop.cpu.ArmOperation.*
+
 /**
  * Breakpoints and stepping for an [Arm2]; [CpuDebugger] says how to use it.
  * It reads memory through [peek], a word at a time, which must not have side
@@ -223,39 +225,20 @@ class Debugger(private val peek: (address: Int) -> Int) : CpuDebugger<Arm2> {
             val z = psr and Arm2.Z_BIT != 0
             val c = psr and Arm2.C_BIT != 0
             val v = psr and Arm2.V_BIT != 0
-            return when (condition and 0xF) {
-                0x0 -> z
-                0x1 -> !z
-                0x2 -> c
-                0x3 -> !c
-                0x4 -> n
-                0x5 -> !n
-                0x6 -> v
-                0x7 -> !v
-                0x8 -> c && !z
-                0x9 -> !c || z
-                0xA -> n == v
-                0xB -> n != v
-                0xC -> !z && n == v
-                0xD -> z || n != v
-                0xE -> true
-                else -> false
-            }
+            return ArmCondition.entries[condition and 0xF].holds(n, z, c, v)
         }
 
-        fun isBranchWithLink(instruction: Int): Boolean = instruction and 0x0F000000 == 0x0B000000
+        fun isBranchWithLink(instruction: Int): Boolean = ArmInstructionSet.decode(instruction) == BL
 
-        fun isSwi(instruction: Int): Boolean = instruction and 0x0F000000 == 0x0F000000
+        fun isSwi(instruction: Int): Boolean = ArmInstructionSet.decode(instruction) == SWI
 
         /** `MOV R14,PC` or `ADD R14,PC,#n`: a return address set up for the jump after it. */
         fun isCallMark(instruction: Int): Boolean {
-            if (!isDataProcessing(instruction)) return false
-            val opcode = (instruction ushr 21) and 0xF
             val rd = (instruction ushr 12) and 0xF
             val rn = (instruction ushr 16) and 0xF
             val rm = instruction and 0xF
             val registerOperand = instruction and (1 shl 25) == 0
-            return rd == 14 && when (opcode) {
+            return rd == 14 && when (ArmInstructionSet.decode(instruction)) {
                 MOV -> registerOperand && rm == 15
                 ADD -> rn == 15
                 else -> false
@@ -267,46 +250,27 @@ class Debugger(private val peek: (address: Int) -> Int) : CpuDebugger<Arm2> {
             isBranchWithLink(instruction) || isSwi(instruction) || isCallMark(before) && writesPc(instruction)
 
         /** Whether [instruction] writes the PC other than by a branch. */
-        fun writesPc(instruction: Int): Boolean = when {
-            isDataProcessing(instruction) -> {
-                val opcode = (instruction ushr 21) and 0xF
-                opcode !in TST..CMN && (instruction ushr 12) and 0xF == 15
+        fun writesPc(instruction: Int): Boolean {
+            val operation = ArmInstructionSet.decode(instruction)
+            return when (operation?.kind) {
+                ArmKind.DATA, ArmKind.MOVE -> (instruction ushr 12) and 0xF == 15
+                ArmKind.TRANSFER -> operation == LDR && (instruction ushr 12) and 0xF == 15
+                ArmKind.BLOCK -> operation == LDM && instruction and 0x8000 != 0
+                else -> false
             }
-            isSingleTransfer(instruction) -> instruction and LOAD != 0 && (instruction ushr 12) and 0xF == 15
-            isBlockTransfer(instruction) -> instruction and LOAD != 0 && instruction and 0x8000 != 0
-            else -> false
         }
 
         /** A return: see [Debugger]. */
-        fun isReturn(instruction: Int): Boolean = when {
-            isBlockTransfer(instruction) -> instruction and LOAD != 0 && instruction and 0x8000 != 0
-            isSingleTransfer(instruction) -> instruction and LOAD != 0 && (instruction ushr 12) and 0xF == 15 &&
-                (instruction ushr 16) and 0xF == 13
-            isDataProcessing(instruction) -> writesPc(instruction) && (
-                (instruction ushr 16) and 0xF == 14 && (instruction ushr 21) and 0xF != MOV &&
-                    (instruction ushr 21) and 0xF != MVN ||
-                    instruction and (1 shl 25) == 0 && instruction and 0xF == 14
-                )
-            else -> false
+        fun isReturn(instruction: Int): Boolean {
+            if (!writesPc(instruction)) return false
+            val rn = (instruction ushr 16) and 0xF
+            val rm = instruction and 0xF
+            return when (ArmInstructionSet.decode(instruction)) {
+                LDM -> true
+                LDR -> rn == 13
+                MOV, MVN -> instruction and (1 shl 25) == 0 && rm == 14
+                else -> rn == 14 || instruction and (1 shl 25) == 0 && rm == 14
+            }
         }
-
-        private fun isDataProcessing(instruction: Int): Boolean {
-            val group = (instruction ushr 25) and 7
-            return group == 1 || group == 0 && instruction and 0x90 != 0x90
-        }
-
-        private fun isSingleTransfer(instruction: Int): Boolean {
-            val group = (instruction ushr 25) and 7
-            return group == 2 || group == 3 && instruction and 0x10 == 0
-        }
-
-        private fun isBlockTransfer(instruction: Int): Boolean = (instruction ushr 25) and 7 == 4
-
-        private const val ADD = 0x4
-        private const val TST = 0x8
-        private const val CMN = 0xB
-        private const val MOV = 0xD
-        private const val MVN = 0xF
-        private const val LOAD = 1 shl 20
     }
 }

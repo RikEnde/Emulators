@@ -212,6 +212,11 @@ complete compatibility with a machine or pin-level interrupt accuracy.
 The production code is in `cpu/arm/src/commonMain/kotlin/slop/cpu`.
 
 - `ArmBus.kt`: the boundary between the CPU and the machine.
+- `ArmInstructionSet.kt`: the ARM2 instructions and their encodings. The CPU,
+  debugger and disassembler look up an operation by bits 27-20, with a check
+  of the low bits for multiply and reserved encodings. The Archimedes assembler
+  takes the same operations by name and fills in the operands.
+- `ArmCondition.kt`: the 16 conditions in bits 31-28 and how they test the flags.
 - `Arm2.kt`: the ARM2: 26-bit, all four modes and banked registers, MUL/MLA and
   aborts, with S/N/I cycle timing. No SWP or coprocessors, as on the ARM2.
 - `Disassembler.kt`: a listing in Acorn's syntax.

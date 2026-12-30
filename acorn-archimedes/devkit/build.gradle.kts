@@ -6,9 +6,8 @@ plugins {
 
 // Cross-development for the Archimedes: a BBC BASIC V tokeniser, an ARM
 // assembler in BASIC V's inline assembler syntax, and a writer for ADFS
-// discs RISC OS can read. It knows nothing of the emulator; the tests use
-// :archimedes to run what it builds, and slop:arm's disassembler to check the
-// assembler.
+// discs RISC OS can read. The assembler takes its opcodes from slop:arm.
+// The tests use :archimedes to run what it builds.
 kotlin {
     jvm()
     macosArm64()
@@ -18,10 +17,8 @@ kotlin {
     mingwX64()
 
     sourceSets {
-        commonTest.dependencies {
-            implementation(kotlin("test"))
-            implementation("slop:arm")
-        }
+        commonMain.dependencies { implementation("slop:arm") }
+        commonTest.dependencies { implementation(kotlin("test")) }
         jvmTest.dependencies { implementation(project(":archimedes")) }
     }
 }

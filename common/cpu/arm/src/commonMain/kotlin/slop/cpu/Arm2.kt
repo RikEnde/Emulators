@@ -2,6 +2,8 @@
 
 package slop.cpu
 
+import slop.cpu.ArmOperation.*
+
 /**
  * The ARM2: 26-bit addressing, with the processor status in R15 beside the PC.
  *
@@ -186,56 +188,29 @@ class Arm2(private val bus: ArmBus) {
     }
 
     private fun execute(instruction: Int) {
-        if (!conditionPassed(instruction ushr 28)) {
+        if (!ArmCondition.entries[instruction ushr 28].holds(n, z, c, v)) {
             pc = (pc + 4) and PC_MASK
             cycles += S
             return
         }
-        when ((instruction ushr 25) and 7) {
-            0 -> when {
-                instruction and 0x0FC000F0 == 0x00000090 -> multiply(instruction)
-                // SWP (ARM2aS and later) and the other multiply-space encodings.
-                instruction and 0x00000090 == 0x00000090 -> undefined()
-                else -> dataProcessing(instruction)
-            }
-            1 -> dataProcessing(instruction)
-            2 -> singleTransfer(instruction)
-            3 -> if (instruction and 0x10 != 0) undefined() else singleTransfer(instruction)
-            4 -> blockTransfer(instruction)
-            5 -> branch(instruction)
-            6 -> undefined() // LDC/STC: no coprocessor
-            else -> if (instruction and 0x01000000 != 0) {
+        val operation = ArmInstructionSet.decode(instruction)
+        when (operation?.kind) {
+            ArmKind.DATA, ArmKind.COMPARE, ArmKind.MOVE -> dataProcessing(operation, instruction)
+            ArmKind.MULTIPLY -> multiply(instruction, accumulate = operation == MLA)
+            ArmKind.TRANSFER -> singleTransfer(instruction, load = operation == LDR)
+            ArmKind.BLOCK -> blockTransfer(instruction, load = operation == LDM)
+            ArmKind.BRANCH -> branch(instruction, link = operation == BL)
+            ArmKind.SOFTWARE_INTERRUPT -> {
                 exception(VECTOR_SWI, SVC, pc + 4, disableFiq = false)
                 lastStep = ArmStep.SWI
-            } else {
-                undefined() // CDP/MRC/MCR: no coprocessor
             }
+            null -> undefined()
         }
-    }
-
-    private fun conditionPassed(condition: Int): Boolean = when (condition) {
-        0x0 -> z
-        0x1 -> !z
-        0x2 -> c
-        0x3 -> !c
-        0x4 -> n
-        0x5 -> !n
-        0x6 -> v
-        0x7 -> !v
-        0x8 -> c && !z
-        0x9 -> !c || z
-        0xA -> n == v
-        0xB -> n != v
-        0xC -> !z && n == v
-        0xD -> z || n != v
-        0xE -> true
-        else -> false // NV: never
     }
 
     // ---------------------------------------------------------------- data processing
 
-    private fun dataProcessing(instruction: Int) {
-        val opcode = (instruction ushr 21) and 0xF
+    private fun dataProcessing(operation: ArmOperation, instruction: Int) {
         val setFlags = instruction and S_FLAG != 0
         val rn = (instruction ushr 16) and 0xF
         val rd = (instruction ushr 12) and 0xF
@@ -251,7 +226,7 @@ class Arm2(private val bus: ArmBus) {
         val result: Int
         var carry = c
         var overflow = v
-        when (opcode) {
+        when (operation) {
             AND, TST -> { result = operand1 and operand2; logical = true }
             EOR, TEQ -> { result = operand1 xor operand2; logical = true }
             SUB, CMP -> {
@@ -287,10 +262,11 @@ class Arm2(private val bus: ArmBus) {
             ORR -> { result = operand1 or operand2; logical = true }
             MOV -> { result = operand2; logical = true }
             BIC -> { result = operand1 and operand2.inv(); logical = true }
-            else -> { result = operand2.inv(); logical = true } // MVN
+            MVN -> { result = operand2.inv(); logical = true }
+            else -> error("Not a data processing instruction: $operation")
         }
         if (logical) carry = shifterCarry
-        val compare = opcode in TST..CMN
+        val compare = operation.kind == ArmKind.COMPARE
         if (rd == 15) {
             if (compare) {
                 // TSTP, TEQP, CMPP, CMNP: the result goes into the status bits.
@@ -419,14 +395,14 @@ class Arm2(private val bus: ArmBus) {
 
     // ---------------------------------------------------------------- multiply
 
-    private fun multiply(instruction: Int) {
+    private fun multiply(instruction: Int, accumulate: Boolean) {
         val rd = (instruction ushr 16) and 0xF
         val rn = (instruction ushr 12) and 0xF
         val rs = (instruction ushr 8) and 0xF
         val rm = instruction and 0xF
         val multiplier = register(rs)
         var result = register(rm) * multiplier
-        if (instruction and ACCUMULATE != 0) result += register(rn)
+        if (accumulate) result += register(rn)
         if (rd != 15) r[rd] = result
         if (instruction and S_FLAG != 0) {
             // The ARM2 leaves C meaningless and V alone; here C is left alone too.
@@ -446,10 +422,9 @@ class Arm2(private val bus: ArmBus) {
 
     // ---------------------------------------------------------------- LDR, STR
 
-    private fun singleTransfer(instruction: Int) {
+    private fun singleTransfer(instruction: Int, load: Boolean) {
         val rn = (instruction ushr 16) and 0xF
         val rd = (instruction ushr 12) and 0xF
-        val load = instruction and LOAD != 0
         val byte = instruction and BYTE != 0
         val preIndex = instruction and PRE_INDEX != 0
         val writeBack = instruction and WRITE_BACK != 0
@@ -512,10 +487,9 @@ class Arm2(private val bus: ArmBus) {
 
     // ---------------------------------------------------------------- LDM, STM
 
-    private fun blockTransfer(instruction: Int) {
+    private fun blockTransfer(instruction: Int, load: Boolean) {
         val rn = (instruction ushr 16) and 0xF
         val list = instruction and 0xFFFF
-        val load = instruction and LOAD != 0
         val up = instruction and UP != 0
         val preIndex = instruction and PRE_INDEX != 0
         val writeBack = instruction and WRITE_BACK != 0
@@ -616,9 +590,9 @@ class Arm2(private val bus: ArmBus) {
 
     // ---------------------------------------------------------------- branches and exceptions
 
-    private fun branch(instruction: Int) {
+    private fun branch(instruction: Int, link: Boolean) {
         val offset = (instruction shl 8) shr 6 // sign-extended, times 4
-        if (instruction and LINK != 0) r[14] = ((pc + 4) and PC_MASK) or psr
+        if (link) r[14] = ((pc + 4) and PC_MASK) or psr
         pc = (pc + 8 + offset) and PC_MASK
         cycles += 2 * S + N
     }
@@ -741,22 +715,6 @@ class Arm2(private val bus: ArmBus) {
         private const val N = 2
         private const val I = 1
 
-        private const val AND = 0x0
-        private const val EOR = 0x1
-        private const val SUB = 0x2
-        private const val RSB = 0x3
-        private const val ADD = 0x4
-        private const val ADC = 0x5
-        private const val SBC = 0x6
-        private const val RSC = 0x7
-        private const val TST = 0x8
-        private const val TEQ = 0x9
-        private const val CMP = 0xA
-        private const val CMN = 0xB
-        private const val ORR = 0xC
-        private const val MOV = 0xD
-        private const val BIC = 0xE
-
         private const val LSL = 0
         private const val LSR = 1
         private const val ASR = 2
@@ -767,10 +725,7 @@ class Arm2(private val bus: ArmBus) {
         private const val BYTE = 1 shl 22
         private const val PSR_OR_USER = 1 shl 22
         private const val WRITE_BACK = 1 shl 21
-        private const val LOAD = 1 shl 20
         private const val S_FLAG = 1 shl 20
-        private const val ACCUMULATE = 1 shl 21
-        private const val LINK = 1 shl 24
     }
 }
 
