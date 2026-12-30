@@ -40,8 +40,6 @@ class Disassembler(
         (0 until count).map { instruction(address + 4 * it) }
 
     companion object {
-        private val CONDITIONS = listOf("EQ", "NE", "CS", "CC", "MI", "PL", "VS", "VC", "HI", "LS", "GE", "LT", "GT", "LE", "", "NV")
-        private val OPCODES = listOf("AND", "EOR", "SUB", "RSB", "ADD", "ADC", "SBC", "RSC", "TST", "TEQ", "CMP", "CMN", "ORR", "MOV", "BIC", "MVN")
         private val SHIFTS = listOf("LSL", "LSR", "ASR", "ROR")
 
         fun register(index: Int): String = when (index) {
@@ -69,32 +67,30 @@ class Disassembler(
             swiNames: (Int) -> String? = { null },
             labels: (Int) -> String? = { null },
         ): String {
-            val condition = CONDITIONS[instruction ushr 28]
-            return when ((instruction ushr 25) and 7) {
-                0 -> when {
-                    instruction and 0x0FC000F0 == 0x00000090 -> multiply(instruction, condition)
-                    instruction and 0x90 == 0x90 -> undefined(instruction)
-                    else -> dataProcessing(instruction, condition)
+            val code = ArmCondition.entries[instruction ushr 28]
+            val condition = if (code == ArmCondition.AL) "" else code.name
+            val operation = ArmInstructionSet.decode(instruction)
+            if (operation == null) return when (instruction ushr 25 and 7) {
+                6 -> "LDC/STC$condition (coprocessor)"
+                7 -> "CDP/MRC/MCR$condition (coprocessor)"
+                else -> "Undefined " + hex(instruction)
+            }
+            val name = operation.name + condition
+            return when (operation.kind) {
+                ArmKind.DATA, ArmKind.COMPARE, ArmKind.MOVE -> dataProcessing(instruction, name, operation.kind)
+                ArmKind.MULTIPLY -> multiply(instruction, name, accumulate = operation == ArmOperation.MLA)
+                ArmKind.TRANSFER -> transfer(instruction, name, address, labels)
+                ArmKind.BLOCK -> block(instruction, name, load = operation == ArmOperation.LDM)
+                ArmKind.BRANCH -> {
+                    val target = (address + 8 + ((instruction shl 8) shr 6)) and Arm2.PC_MASK
+                    "$name " + (labels(target) ?: hex(target))
                 }
-                1 -> dataProcessing(instruction, condition)
-                2 -> transfer(instruction, condition, address, labels)
-                3 -> if (instruction and 0x10 != 0) undefined(instruction) else transfer(instruction, condition, address, labels)
-                4 -> block(instruction, condition)
-                5 -> {
-                    val target = (address + 8 + ((instruction shl 8) shr 6)) and 0x03FFFFFC
-                    (if (instruction and (1 shl 24) != 0) "BL" else "B") + condition + " " + (labels(target) ?: hex(target))
-                }
-                6 -> "LDC/STC" + condition + " (coprocessor)"
-                else -> if (instruction and (1 shl 24) != 0) {
+                ArmKind.SOFTWARE_INTERRUPT -> {
                     val number = instruction and 0xFFFFFF
-                    "SWI$condition " + (swiNames(number) ?: hex(number))
-                } else {
-                    "CDP/MRC/MCR$condition (coprocessor)"
+                    "$name " + (swiNames(number) ?: hex(number))
                 }
             }
         }
-
-        private fun undefined(instruction: Int) = "Undefined " + hex(instruction)
 
         private fun operand2(instruction: Int): String {
             if (instruction and (1 shl 25) != 0) {
@@ -117,35 +113,32 @@ class Disassembler(
             }
         }
 
-        private fun dataProcessing(instruction: Int, condition: String): String {
-            val opcode = (instruction ushr 21) and 0xF
+        private fun dataProcessing(instruction: Int, name: String, kind: ArmKind): String {
             val s = instruction and (1 shl 20) != 0
             val rn = register((instruction ushr 16) and 0xF)
             val rdIndex = (instruction ushr 12) and 0xF
             val rd = register(rdIndex)
-            val name = OPCODES[opcode] + condition
-            return when (opcode) {
-                in 8..11 -> {
+            return when (kind) {
+                ArmKind.COMPARE -> {
                     // TSTP and friends write the status: Rd is R15.
                     val p = if (rdIndex == 15) "P" else ""
                     "$name$p $rn,${operand2(instruction)}"
                 }
-                13, 15 -> "$name${if (s) "S" else ""} $rd,${operand2(instruction)}"
+                ArmKind.MOVE -> "$name${if (s) "S" else ""} $rd,${operand2(instruction)}"
                 else -> "$name${if (s) "S" else ""} $rd,$rn,${operand2(instruction)}"
             }
         }
 
-        private fun multiply(instruction: Int, condition: String): String {
+        private fun multiply(instruction: Int, name: String, accumulate: Boolean): String {
             val s = if (instruction and (1 shl 20) != 0) "S" else ""
             val rd = register((instruction ushr 16) and 0xF)
             val rn = register((instruction ushr 12) and 0xF)
             val rs = register((instruction ushr 8) and 0xF)
             val rm = register(instruction and 0xF)
-            return if (instruction and (1 shl 21) != 0) "MLA$condition$s $rd,$rm,$rs,$rn" else "MUL$condition$s $rd,$rm,$rs"
+            return "$name$s $rd,$rm,$rs" + if (accumulate) ",$rn" else ""
         }
 
-        private fun transfer(instruction: Int, condition: String, address: Int, labels: (Int) -> String?): String {
-            val load = instruction and (1 shl 20) != 0
+        private fun transfer(instruction: Int, mnemonic: String, address: Int, labels: (Int) -> String?): String {
             val byte = if (instruction and (1 shl 22) != 0) "B" else ""
             val pre = instruction and (1 shl 24) != 0
             val up = instruction and (1 shl 23) != 0
@@ -154,7 +147,7 @@ class Disassembler(
             val rn = register(rnIndex)
             val rd = register((instruction ushr 12) and 0xF)
             val t = if (!pre && writeBack) "T" else ""
-            val name = (if (load) "LDR" else "STR") + condition + byte + t
+            val name = mnemonic + byte + t
             val sign = if (up) "" else "-"
             if (instruction and (1 shl 25) == 0) {
                 val offset = instruction and 0xFFF
@@ -169,8 +162,7 @@ class Disassembler(
             return if (pre) "$name $rd,[$rn$offsetText]${if (writeBack) "!" else ""}" else "$name $rd,[$rn]$offsetText"
         }
 
-        private fun block(instruction: Int, condition: String): String {
-            val load = instruction and (1 shl 20) != 0
+        private fun block(instruction: Int, mnemonic: String, load: Boolean): String {
             val pre = instruction and (1 shl 24) != 0
             val up = instruction and (1 shl 23) != 0
             val rnIndex = (instruction ushr 16) and 0xF
@@ -181,7 +173,7 @@ class Disassembler(
                 load -> mapOf("IA" to "FD", "IB" to "ED", "DA" to "FA", "DB" to "EA")[mode]!!
                 else -> mapOf("DB" to "FD", "DA" to "ED", "IB" to "FA", "IA" to "EA")[mode]!!
             }
-            val name = (if (load) "LDM" else "STM") + condition + stackMode
+            val name = mnemonic + stackMode
             val writeBack = if (instruction and (1 shl 21) != 0) "!" else ""
             val hat = if (instruction and (1 shl 22) != 0) "^" else ""
             return "$name ${register(rnIndex)}$writeBack,{${registerList(instruction and 0xFFFF)}}$hat"

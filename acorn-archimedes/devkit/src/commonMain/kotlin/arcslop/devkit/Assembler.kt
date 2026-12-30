@@ -2,6 +2,10 @@
 
 package arcslop.devkit
 
+import slop.cpu.ArmCondition
+import slop.cpu.ArmKind
+import slop.cpu.ArmOperation
+
 /** One instruction of an [Assembly]: its [address] and [size] in bytes, and the source [line] (from 1) it is on. */
 data class AssembledLine(val address: Int, val size: Int, val line: Int)
 
@@ -110,27 +114,11 @@ object Assembler {
 
     // ---------------------------------------------------------------- mnemonics
 
-    private enum class Kind { DATA, COMPARE, MOVE, MULTIPLY, TRANSFER, BLOCK, BRANCH, SWI, ADR }
+    // Try BL before B, so BLEQ is BL EQ; BLE still falls back to B LE.
+    private val MNEMONICS = ArmOperation.entries.sortedByDescending { it.name.length }
 
-    private class Mnemonic(val name: String, val kind: Kind, val code: Int)
-
-    private val MNEMONICS = listOf(
-        Mnemonic("AND", Kind.DATA, 0), Mnemonic("EOR", Kind.DATA, 1), Mnemonic("SUB", Kind.DATA, 2),
-        Mnemonic("RSB", Kind.DATA, 3), Mnemonic("ADD", Kind.DATA, 4), Mnemonic("ADC", Kind.DATA, 5),
-        Mnemonic("SBC", Kind.DATA, 6), Mnemonic("RSC", Kind.DATA, 7), Mnemonic("TST", Kind.COMPARE, 8),
-        Mnemonic("TEQ", Kind.COMPARE, 9), Mnemonic("CMP", Kind.COMPARE, 10), Mnemonic("CMN", Kind.COMPARE, 11),
-        Mnemonic("ORR", Kind.DATA, 12), Mnemonic("MOV", Kind.MOVE, 13), Mnemonic("BIC", Kind.DATA, 14),
-        Mnemonic("MVN", Kind.MOVE, 15), Mnemonic("MUL", Kind.MULTIPLY, 0), Mnemonic("MLA", Kind.MULTIPLY, 1),
-        Mnemonic("LDR", Kind.TRANSFER, 1), Mnemonic("STR", Kind.TRANSFER, 0), Mnemonic("LDM", Kind.BLOCK, 1),
-        Mnemonic("STM", Kind.BLOCK, 0), Mnemonic("SWI", Kind.SWI, 0), Mnemonic("ADR", Kind.ADR, 0),
-        // BL before B, so BLEQ is BL EQ; BLE still falls back to B LE.
-        Mnemonic("BL", Kind.BRANCH, 1), Mnemonic("B", Kind.BRANCH, 0),
-    )
-
-    private val CONDITIONS = mapOf(
-        "EQ" to 0, "NE" to 1, "CS" to 2, "HS" to 2, "CC" to 3, "LO" to 3, "MI" to 4, "PL" to 5, "VS" to 6,
-        "VC" to 7, "HI" to 8, "LS" to 9, "GE" to 10, "LT" to 11, "GT" to 12, "LE" to 13, "AL" to 14, "NV" to 15,
-    )
+    private val CONDITIONS = ArmCondition.entries.associateBy { it.name } +
+        mapOf("HS" to ArmCondition.CS, "LO" to ArmCondition.CC)
 
     /** Block transfer modes as (pre-index, up) for loads; stores mirror the stack names. */
     private val LOAD_MODES = mapOf(
@@ -143,13 +131,18 @@ object Assembler {
     )
 
     /** An instruction's mnemonic taken apart: `LDMNEFD` is LDM, condition NE, suffix FD. */
-    private class Decoded(val mnemonic: Mnemonic, val condition: Int, val suffix: String)
+    private class Decoded(val operation: ArmOperation?, val condition: ArmCondition, val suffix: String)
 
     private fun decode(word: String): Decoded? {
+        // ADR has no opcode of its own. The distance from PC decides between ADD and SUB.
+        if (word.startsWith("ADR")) {
+            val condition = if (word == "ADR") ArmCondition.AL else CONDITIONS[word.drop(3)] ?: return null
+            return Decoded(null, condition, "")
+        }
         for (mnemonic in MNEMONICS) {
             if (!word.startsWith(mnemonic.name)) continue
             var rest = word.substring(mnemonic.name.length)
-            var condition = 14
+            var condition = ArmCondition.AL
             CONDITIONS.entries.firstOrNull { rest.startsWith(it.key) }?.let { (name, code) ->
                 // A condition, unless the letters are the suffix on their own (LDMEA, LDMFA).
                 if (suffixAllowed(mnemonic.kind, rest.substring(name.length)) || !suffixAllowed(mnemonic.kind, rest)) {
@@ -159,19 +152,19 @@ object Assembler {
             }
             if (suffixAllowed(mnemonic.kind, rest)) return Decoded(mnemonic, condition, rest)
             // BASIC also takes the S before the condition: ADDSEQ.
-            if (mnemonic.kind in setOf(Kind.DATA, Kind.MOVE, Kind.MULTIPLY) && rest.startsWith("S")) {
+            if (mnemonic.kind in setOf(ArmKind.DATA, ArmKind.MOVE, ArmKind.MULTIPLY) && rest.startsWith("S")) {
                 CONDITIONS[rest.substring(1)]?.let { return Decoded(mnemonic, it, "S") }
             }
         }
         return null
     }
 
-    private fun suffixAllowed(kind: Kind, suffix: String): Boolean = when (kind) {
-        Kind.DATA, Kind.MOVE, Kind.MULTIPLY -> suffix == "" || suffix == "S"
-        Kind.COMPARE -> suffix == "" || suffix == "S" || suffix == "P"
-        Kind.TRANSFER -> suffix in setOf("", "B", "T", "BT", "TB")
-        Kind.BLOCK -> suffix in LOAD_MODES
-        Kind.BRANCH, Kind.SWI, Kind.ADR -> suffix == ""
+    private fun suffixAllowed(kind: ArmKind, suffix: String): Boolean = when (kind) {
+        ArmKind.DATA, ArmKind.MOVE, ArmKind.MULTIPLY -> suffix == "" || suffix == "S"
+        ArmKind.COMPARE -> suffix == "" || suffix == "S" || suffix == "P"
+        ArmKind.TRANSFER -> suffix in setOf("", "B", "T", "BT", "TB")
+        ArmKind.BLOCK -> suffix in LOAD_MODES
+        ArmKind.BRANCH, ArmKind.SOFTWARE_INTERRUPT -> suffix == ""
     }
 
     // ---------------------------------------------------------------- passes
@@ -346,61 +339,62 @@ object Assembler {
         // ------------------------------------------------------------ instructions
 
         private fun instruction(decoded: Decoded, operand: String): Int {
-            val condition = decoded.condition shl 28
+            val condition = decoded.condition.ordinal shl 28
+            val operation = decoded.operation
             val parts = if (operand.isEmpty()) emptyList() else splitTopLevel(operand)
-            val name = decoded.mnemonic.name
+            val name = operation?.name ?: "ADR"
             fun need(count: Int, form: String) {
                 if (parts.size != count) throw IllegalArgumentException("$name needs $form")
             }
             val s = if (decoded.suffix == "S") 1 shl 20 else 0
-            return condition or when (decoded.mnemonic.kind) {
-                Kind.MOVE -> {
+            return condition or (operation?.bits ?: 0) or when (operation?.kind) {
+                ArmKind.MOVE -> {
                     if (parts.size < 2) throw IllegalArgumentException("$name needs Rd, operand")
-                    (decoded.mnemonic.code shl 21) or s or (register(parts[0]) shl 12) or operand2(parts.drop(1))
+                    s or (register(parts[0]) shl 12) or operand2(parts.drop(1))
                 }
-                Kind.COMPARE -> {
+                ArmKind.COMPARE -> {
                     if (parts.size < 2) throw IllegalArgumentException("$name needs Rn, operand")
                     // The S bit is always set; P writes the result to the PSR through R15.
                     val rd = if (decoded.suffix == "P") 15 shl 12 else 0
-                    (decoded.mnemonic.code shl 21) or (1 shl 20) or (register(parts[0]) shl 16) or rd or operand2(parts.drop(1))
+                    (1 shl 20) or (register(parts[0]) shl 16) or rd or operand2(parts.drop(1))
                 }
-                Kind.DATA -> {
+                ArmKind.DATA -> {
                     if (parts.size < 3) throw IllegalArgumentException("$name needs Rd, Rn, operand")
-                    (decoded.mnemonic.code shl 21) or s or (register(parts[0]) shl 12) or (register(parts[1]) shl 16) or
+                    s or (register(parts[0]) shl 12) or (register(parts[1]) shl 16) or
                         operand2(parts.drop(2))
                 }
-                Kind.MULTIPLY -> {
-                    val accumulate = decoded.mnemonic.code == 1
+                ArmKind.MULTIPLY -> {
+                    val accumulate = operation == ArmOperation.MLA
                     if (accumulate) need(4, "Rd, Rm, Rs, Rn") else need(3, "Rd, Rm, Rs")
                     val rd = register(parts[0])
                     val rm = register(parts[1])
                     if (rd == 15) throw IllegalArgumentException("$name can't write to PC")
                     if (rd == rm) throw IllegalArgumentException("$name needs Rd and Rm to differ (R$rd)")
                     val rn = if (accumulate) register(parts[3]) shl 12 else 0
-                    (if (accumulate) 1 shl 21 else 0) or s or (rd shl 16) or rn or (register(parts[2]) shl 8) or 0x90 or rm
+                    s or (rd shl 16) or rn or (register(parts[2]) shl 8) or rm
                 }
-                Kind.TRANSFER -> transfer(decoded, operand)
-                Kind.BLOCK -> block(decoded, operand)
-                Kind.BRANCH -> {
+                ArmKind.TRANSFER -> transfer(decoded, operand)
+                ArmKind.BLOCK -> block(decoded, operand)
+                ArmKind.BRANCH -> {
                     need(1, "an address")
                     val (target, known) = evaluate(parts[0])
                     val offset = if (known) target - (pc + 8) else 0
                     if (offset and 3 != 0) throw IllegalArgumentException("$name to ${hex(target)}, which isn't a word boundary")
                     if (offset !in -0x2000000 until 0x2000000) throw IllegalArgumentException("$name to ${hex(target)} is out of range")
-                    0x0A000000 or (decoded.mnemonic.code shl 24) or ((offset shr 2) and 0xFFFFFF)
+                    (offset shr 2) and 0xFFFFFF
                 }
-                Kind.SWI -> {
+                ArmKind.SOFTWARE_INTERRUPT -> {
                     if (operand.isEmpty()) throw IllegalArgumentException("SWI needs a number or a name")
-                    0x0F000000 or swiNumber(operand)
+                    swiNumber(operand)
                 }
-                Kind.ADR -> {
+                null -> { // ADR
                     need(2, "Rd, address")
                     val (target, known) = evaluate(parts[1])
                     val offset = if (known) target - (pc + 8) else 0
-                    val (opcode, magnitude) = if (offset >= 0) 4 to offset else 2 to -offset
+                    val (opcode, magnitude) = if (offset >= 0) ArmOperation.ADD to offset else ArmOperation.SUB to -offset
                     val immediate = encodeImmediate(magnitude)
                         ?: throw IllegalArgumentException("ADR can't reach ${hex(target)} with one instruction (${hex(offset)} from PC)")
-                    (1 shl 25) or (opcode shl 21) or (15 shl 16) or (register(parts[0]) shl 12) or immediate
+                    (1 shl 25) or opcode.bits or (15 shl 16) or (register(parts[0]) shl 12) or immediate
                 }
             }
         }
@@ -442,13 +436,12 @@ object Assembler {
         }
 
         private fun transfer(decoded: Decoded, operand: String): Int {
-            val load = decoded.mnemonic.code == 1
             val byte = if ('B' in decoded.suffix) 1 shl 22 else 0
             val translate = 'T' in decoded.suffix
-            val comma = topLevelComma(operand) ?: throw IllegalArgumentException("${decoded.mnemonic.name} needs Rd, address")
+            val comma = topLevelComma(operand) ?: throw IllegalArgumentException("${decoded.operation?.name} needs Rd, address")
             val rd = register(operand.substring(0, comma).trim()) shl 12
             val address = operand.substring(comma + 1).trim()
-            val base = (if (load) 1 shl 20 else 0) or byte or rd or 0x04000000
+            val base = byte or rd
             if (!address.startsWith('[')) {
                 // An address: PC-relative.
                 if (translate) throw IllegalArgumentException("T needs post-indexing, as in [Rn],#4")
@@ -503,9 +496,9 @@ object Assembler {
         private fun upAndOffset(offset: Int): Int = if (offset >= 0) (1 shl 23) or offset else -offset
 
         private fun block(decoded: Decoded, operand: String): Int {
-            val load = decoded.mnemonic.code == 1
+            val load = decoded.operation == ArmOperation.LDM
             val (pre, up) = (if (load) LOAD_MODES else STORE_MODES)[decoded.suffix]!!
-            val comma = topLevelComma(operand) ?: throw IllegalArgumentException("${decoded.mnemonic.name} needs Rn, {registers}")
+            val comma = topLevelComma(operand) ?: throw IllegalArgumentException("${decoded.operation?.name} needs Rn, {registers}")
             var base = operand.substring(0, comma).trim()
             val writeBack = base.endsWith('!')
             if (writeBack) base = base.dropLast(1).trim()
@@ -523,8 +516,8 @@ object Assembler {
                 for (r in from..to) bits = bits or (1 shl r)
             }
             if (bits == 0) throw IllegalArgumentException("No registers in $list")
-            return 0x08000000 or (if (pre) 1 shl 24 else 0) or (if (up) 1 shl 23 else 0) or (if (hat) 1 shl 22 else 0) or
-                (if (writeBack) 1 shl 21 else 0) or (if (load) 1 shl 20 else 0) or (register(base) shl 16) or bits
+            return (if (pre) 1 shl 24 else 0) or (if (up) 1 shl 23 else 0) or (if (hat) 1 shl 22 else 0) or
+                (if (writeBack) 1 shl 21 else 0) or (register(base) shl 16) or bits
         }
 
         private fun register(text: String): Int {

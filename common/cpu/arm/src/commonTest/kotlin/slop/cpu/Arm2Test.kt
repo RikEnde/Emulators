@@ -315,6 +315,19 @@ class Arm2Test {
     }
 
     @Test
+    fun reservedEncodingsTrapOnlyWhenTheirConditionPasses() {
+        // SWP on later ARMs, and LDR with a register-specified shift.
+        for (word in listOf(0xE1001092.toInt(), 0xE7910312.toInt())) {
+            load(word and 0x0FFFFFFF, word) // EQ with Z clear, then AL
+            cpu.step()
+            assertEquals(0x8004, cpu.pc)
+            cpu.step()
+            assertEquals(ArmStep.UNDEFINED, cpu.lastStep)
+            assertEquals(0x04, cpu.pc)
+        }
+    }
+
+    @Test
     fun coprocessorInstructionsAreUndefined() {
         load(0xEE000010.toInt())
         cpu.step()
@@ -376,6 +389,17 @@ class Arm2Test {
 
 class DisassemblerTest {
     private fun dis(word: Int, address: Int = 0x8000) = Disassembler.disassemble(word, address)
+
+    @Test
+    fun theSameLowBitsCanBeAMultiplyAnImmediateOrAnOffset() {
+        assertEquals("MUL R2,R0,R1", dis(0xE0020190.toInt()))
+        assertEquals("MOV R0,#&90", dis(0xE3A00090.toInt()))
+        assertEquals("LDR R0,[R1,#&90]", dis(0xE5910090.toInt()))
+        assertEquals("Undefined &E1001092", dis(0xE1001092.toInt()))
+        assertEquals("Undefined &E7910312", dis(0xE7910312.toInt()))
+        assertEquals("LDC/STCNE (coprocessor)", dis(0x1C000000))
+        assertEquals("CDP/MRC/MCR (coprocessor)", dis(0xEE000010.toInt()))
+    }
 
     @Test
     fun instructions() {
