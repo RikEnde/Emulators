@@ -9,7 +9,7 @@ emulators share:
   save states, and what the `debugger` asks of a CPU.
 - `cpu:6502`: a standalone NMOS 6502 and 65C12, all 256 opcodes, with a disassembler
   and the core of a debugger.
-- `cpu:arm`: a standalone ARM2, with the same. Only the Archimedes uses it.
+- `cpu:arm`: a standalone ARM2 and ARM250, with the same. Only the Archimedes uses it.
 - `cpu:z80`: a standalone Z80, with the same. Only the Spectrum uses it.
 - `debugger`: a Swing debugger window for a machine with any of these CPUs.
 - `dap`: a Debug Adapter Protocol server, so editors can debug programs on any
@@ -212,15 +212,16 @@ complete compatibility with a machine or pin-level interrupt accuracy.
 The production code is in `cpu/arm/src/commonMain/kotlin/slop/cpu`.
 
 - `ArmBus.kt`: the boundary between the CPU and the machine.
-- `ArmInstructionSet.kt`: the ARM2 instructions and their encodings. The CPU,
+- `ArmInstructionSet.kt`: the ARM2's instructions, and SWP, with their encodings. The CPU,
   debugger and disassembler look up an operation by bits 27-20, with a check
   of the low bits for multiply and reserved encodings. The Archimedes assembler
   takes the same operations by name and fills in the operands.
 - `ArmCondition.kt`: the 16 conditions in bits 31-28 and how they test the flags.
 - `Arm2.kt`: the ARM2: 26-bit, all four modes and banked registers, MUL/MLA and
-  aborts, with S/N/I cycle timing. No SWP or coprocessors, as on the ARM2.
+  aborts, with S/N/I cycle timing. SWP and coprocessor instructions are undefined.
+- `Arm250.kt`: the ARM250's CPU: an `Arm2` that has SWP and SWPB.
 - `Disassembler.kt`: a listing in Acorn's syntax.
-- `Debugger.kt`: breakpoints and stepping, for any ARM2 machine.
+- `Debugger.kt`: breakpoints and stepping, for any ARM2 or ARM250 machine.
 - `Arm2View.kt`: the registers of every mode, stack, code and calls for the
   debugger.
 

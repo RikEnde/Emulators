@@ -19,7 +19,7 @@ class ArcSnapshot(
     val machine: ByteArray,
     /** Floppy drives 0 to 3. */
     val floppies: List<FloppyDisc?> = List(4) { null },
-    /** Hard drive 4, the first on the HD63463. */
+    /** Hard drive 4, the first on the machine's controller. */
     val hardDisc: HardDisc? = null,
     val notes: Map<String, String> = emptyMap(),
 ) {
@@ -87,7 +87,8 @@ class ArcSnapshot(
             val hardDisc = if (input.boolean()) {
                 val heads = input.int(1..16)
                 val sectors = input.int(1..64)
-                HardDisc(input.bytes(), heads, sectors)
+                val kind = requireNotNull(model.hardDiscInterface) { "The save state is damaged" }
+                HardDisc(input.bytes(), heads, sectors, kind.sectorSize)
             } else {
                 null
             }

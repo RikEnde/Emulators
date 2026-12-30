@@ -24,6 +24,9 @@ interface IocPeripheral {
  * the A4x0/1's hard disc controller is bank 5 at speed 1 (`&32D0000`), where
  * the latches are at speed 2 (`&3350000`).
  *
+ * With address bit 21 clear IOC leaves the access alone. On the ARM250
+ * machines the Super I/O chip answers there: see [direct].
+ *
  * IOC reads data from bits 16-23 of the data bus, which a byte store fills as
  * well as a word store, and returns it on bits 0-7 (16 bits for peripherals).
  *
@@ -39,8 +42,9 @@ interface IocPeripheral {
  * IRQ A: bit 7 always set, 6 timer 1, 5 timer 0, 4 power-on reset, 3 vertical
  * flyback (IR), 2 printer acknowledge (IF), 1-0 IL7-IL6. IRQ B: 7 keyboard
  * byte received, 6 keyboard ready to send, 5-0 IL5-IL0 (IL1 is MEMC's sound
- * interrupt; IL3 the hard disc controller's). FIQ: 7 always set, 6 IL0, 1 the 1772's
- * interrupt (FH1), 0 its data request (FH0).
+ * interrupt; IL3 the hard disc controller's; IL4 the 82C711's floppy
+ * controller's, whose index holes are IF). FIQ: 7 always set, 6 IL0, 1 the
+ * 1772's interrupt (FH1), 0 either floppy controller's data request (FH0).
  *
  * The timers count down at 2 MHz and reload from their latch as they pass
  * zero, so a latch of N gives N+1 counts; RISC OS's centisecond clock loads
@@ -52,6 +56,9 @@ interface IocPeripheral {
 class Ioc(private val clock: ArcClock, private val keyboard: Keyboard, private val cmos: Pcf8583) {
     /** By speed (address bits 19-20) and bank: `speed * 8 + bank`. */
     private val peripherals = arrayOfNulls<IocPeripheral>(32)
+
+    /** What answers where address bit 21 is clear, given the low 19 bits of the address; or null. */
+    var direct: IocPeripheral? = null
 
     private var irqStatusA = 0
     private var irqMaskA = 0
@@ -125,16 +132,19 @@ class Ioc(private val clock: ArcClock, private val keyboard: Keyboard, private v
     // ---------------------------------------------------------------- bus
 
     fun read(address: Int, byte: Boolean): Int {
-        if (address and CHIP_SELECT == 0) return 0xFFFFFFFF.toInt()
+        if (address and CHIP_SELECT == 0) return direct?.read(address and DIRECT_MASK) ?: 0xFFFFFFFF.toInt()
         val bank = (address ushr 16) and 7
         if (bank == 0) return readRegister(address and 0x7C)
         return peripherals[peripheral(address)]?.read(address and 0xFFFF) ?: 0xFFFF
     }
 
     fun write(address: Int, value: Int) {
-        if (address and CHIP_SELECT == 0) return
-        val bank = (address ushr 16) and 7
         val data = (value ushr 16) and 0xFFFF
+        if (address and CHIP_SELECT == 0) {
+            direct?.write(address and DIRECT_MASK, data)
+            return
+        }
+        val bank = (address ushr 16) and 7
         if (bank == 0) writeRegister(address and 0x7C, data and 0xFF) else peripherals[peripheral(address)]?.write(address and 0xFFFF, data)
     }
 
@@ -298,7 +308,16 @@ class Ioc(private val clock: ArcClock, private val keyboard: Keyboard, private v
     /** The hard disc controller's request, IL3: it has data to move, or a command has ended. */
     fun setHardDisc(on: Boolean) = setStatusB(HARD_DISC, on)
 
-    /** The 1772's data request (FH0) and interrupt (FH1). */
+    /** The 82C711's floppy controller's interrupt, IL4. */
+    fun setFloppyInterrupt(on: Boolean) = setStatusB(FLOPPY, on)
+
+    /** An index hole has passed the 82C711's selected drive: IRQ A bit 2 is set. */
+    fun indexHole() {
+        irqStatusA = irqStatusA or INDEX
+        updateLines()
+    }
+
+    /** A floppy controller's data request (FH0), and the 1772's interrupt (FH1). */
     fun setFloppy(dataRequest: Boolean, interrupt: Boolean) {
         var status = fiqStatus and 0x03.inv()
         if (dataRequest) status = status or 0x01
@@ -363,6 +382,7 @@ class Ioc(private val clock: ArcClock, private val keyboard: Keyboard, private v
 
     companion object {
         const val CHIP_SELECT = 1 shl 21
+        private const val DIRECT_MASK = 0x7FFFF
         const val CONTROL = 0x00
         const val KART = 0x04
         const val IRQ_STATUS_A = 0x10
@@ -381,12 +401,14 @@ class Ioc(private val clock: ArcClock, private val keyboard: Keyboard, private v
         const val TIMER_0 = 0x20
         const val POWER_ON_RESET = 0x10
         const val FLYBACK = 0x08
+        const val INDEX = 0x04
         private const val CLEARABLE_A = 0x7C
 
         const val KEYBOARD_RECEIVE_FULL = 0x80
         const val KEYBOARD_TRANSMIT_EMPTY = 0x40
         const val SOUND = 0x02
         const val HARD_DISC = 0x08
+        const val FLOPPY = 0x10
 
         /** One timer count: 2 MHz. */
         const val TIMER_TICKS = 12L

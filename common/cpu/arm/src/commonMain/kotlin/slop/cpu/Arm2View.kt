@@ -141,7 +141,7 @@ class Arm2View(
 
     companion object {
         val KIND = CpuKind(
-            name = "ARM2",
+            name = "ARM",
             addressMask = Arm2.ADDRESS_MASK,
             addressDigits = 7,
             instructionAlignment = 4,

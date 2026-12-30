@@ -5,10 +5,8 @@ package arcslop.host
 import arcslop.archimedes.ArcClock
 import arcslop.archimedes.ArcKey
 import arcslop.archimedes.ArcMachine
-import arcslop.archimedes.HardDisc
 import arcslop.archimedes.Typist
 import slop.cpu.Debugger
-import arcslop.devkit.AdfsHardDisc
 import arcslop.devkit.Program
 
 /** How long a headless run with `--break` runs on after typing its command, at least. */
@@ -57,9 +55,10 @@ fun runHeadlessToBreakpoint(roms: Roms, options: Options): HeadlessRun {
     val cmos = options.cmosFile?.takeIf { options.cmosGiven && it.isFile }?.readBytes()
     val machine = roms.newMachine(options.model, options.ramSize, cmos)
     machine.cmos.time = Emulator::hostTime
-    if (options.hasHardDisc) {
-        val file = options.hardDiscFile?.takeIf { options.hardDiscGiven }
-        machine.hdc?.drives?.set(0, if (file != null) HardDiscFile.load(file) else HardDisc(AdfsHardDisc.blank()))
+    val hardDiscInterface = options.model.hardDiscInterface
+    if (hardDiscInterface != null && options.hasHardDisc()) {
+        val file = options.hardDiscGiven
+        machine.hdc!!.drives[0] = if (file != null) HardDiscFile.load(file, hardDiscInterface) else HardDiscFile.blank(hardDiscInterface)
     }
     for ((drive, file) in options.discs.withIndex()) {
         if (file != null) machine.fdc.drives[drive] = ProgramDisc.load(file)
@@ -103,6 +102,6 @@ fun runHeadlessToBreakpoint(roms: Roms, options: Options): HeadlessRun {
         it.writeBytes(machine.cmos.data)
     }
     val hardDisc = machine.hdc?.drives?.get(0)
-    if (options.hardDiscGiven && hardDisc != null && hardDisc.changes > 0) options.hardDiscFile?.writeBytes(hardDisc.data)
+    if (hardDisc != null && hardDisc.changes > 0) options.hardDiscGiven?.writeBytes(hardDisc.data)
     return HeadlessRun(machine, stop, debuggerLabels(built?.labels ?: emptyMap()))
 }

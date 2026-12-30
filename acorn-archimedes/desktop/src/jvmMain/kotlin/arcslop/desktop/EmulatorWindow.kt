@@ -7,6 +7,7 @@ import arcslop.archimedes.ArcModel
 import arcslop.archimedes.ArcSnapshot
 import arcslop.archimedes.FloppyDisc
 import arcslop.archimedes.HardDisc
+import arcslop.archimedes.HardDiscInterface
 import slop.dap.DapServer
 import slop.debugger.DebuggerWindow
 import arcslop.devkit.BuildError
@@ -67,9 +68,8 @@ class EmulatorWindow(private val roms: Roms, private val options: Options) {
     /** The model running now; --ram only applies to the one it started as. */
     @Volatile private var model = options.model
     private var ramSize = options.ramSize
-    /** The hard disc, once a model that has one has needed it. */
-    private var hardDisc: HardDisc? = null
-    private var hardDiscLoaded = false
+    /** The hard disc for each kind of controller, once a model has needed it; null if it couldn't be loaded. */
+    private val hardDiscs = HashMap<HardDiscInterface, HardDisc?>()
     private val modelItems = HashMap<ArcModel, JRadioButtonMenuItem>()
 
     /** Save the machine on quitting, to carry on from next time; off after Delete Resume State. */
@@ -94,7 +94,7 @@ class EmulatorWindow(private val roms: Roms, private val options: Options) {
             cmosFile = options.cmosFile,
             soundEnabled = options.sound,
             hardDisc = hardDiscFor(model),
-            hardDiscFile = options.hardDiscFile,
+            hardDiscFile = hardDiscFileFor(model),
             listener = object : Emulator.Listener {
                 override fun frameReady(frameCount: Long) = panelRepaint()
                 override fun stopped(error: Throwable) = SwingUtilities.invokeLater {
@@ -143,22 +143,22 @@ class EmulatorWindow(private val roms: Roms, private val options: Options) {
 
     /** The hard disc for [model], loaded from its file the first time a model needs it. */
     private fun hardDiscFor(model: ArcModel): HardDisc? =
-        if (options.copy(model = model).hasHardDisc) loadedHardDisc() else null
+        model.hardDiscInterface?.takeIf { options.hasHardDisc(model) }?.let(::loadedHardDisc)
 
-    /** The hard disc from its file, loaded the first time it is needed. */
-    private fun loadedHardDisc(): HardDisc? {
-        if (!hardDiscLoaded) {
-            hardDiscLoaded = true
-            hardDisc = options.hardDiscFile?.let { file ->
-                try {
-                    HardDiscFile.load(file)
-                } catch (e: IOException) {
-                    JOptionPane.showMessageDialog(null, "No hard disc: ${e.message}", TITLE, JOptionPane.WARNING_MESSAGE)
-                    null
-                }
+    /** The file [model]'s hard disc is kept in, or null if it takes none. */
+    private fun hardDiscFileFor(model: ArcModel): File? = model.hardDiscInterface?.let(options::hardDiscFile)
+
+    /** The hard disc of [kind] from its file, loaded the first time it is needed. */
+    private fun loadedHardDisc(kind: HardDiscInterface): HardDisc? {
+        if (kind !in hardDiscs) {
+            hardDiscs[kind] = try {
+                HardDiscFile.load(options.hardDiscFile(kind), kind)
+            } catch (e: IOException) {
+                JOptionPane.showMessageDialog(null, "No hard disc: ${e.message}", TITLE, JOptionPane.WARNING_MESSAGE)
+                null
             }
         }
-        return hardDisc
+        return hardDiscs[kind]
     }
 
     /** Switch off and start again as [newModel], with its own RAM. */
@@ -166,7 +166,7 @@ class EmulatorWindow(private val roms: Roms, private val options: Options) {
         if (newModel == model && ramSize == null) return
         model = newModel
         ramSize = null
-        emulator.changeMachine(machineMaker(newModel, null), hardDiscFor(newModel))
+        emulator.changeMachine(machineMaker(newModel, null), hardDiscFor(newModel), hardDiscFileFor(newModel))
         updateTitle()
     }
 
@@ -497,7 +497,11 @@ class EmulatorWindow(private val roms: Roms, private val options: Options) {
         if (options.ramSize != null && snapshot.ramSize != options.ramSize) return
         // FileCore keeps the hard disc's free space map in RAM: only carry on with the disc it was saved with.
         val hardDiscNote = snapshot.notes[Emulator.HARD_DISC_NOTE]
-        if (hardDiscNote != null && hardDiscNote != options.hardDiscFile?.absolutePath) return
+        if (hardDiscNote != null) {
+            if (hardDiscNote != hardDiscFileFor(snapshot.model)?.absolutePath) return
+            // --hd's disc is for the options' own model.
+            if (options.hardDiscGiven != null && snapshot.model.hardDiscInterface != options.model.hardDiscInterface) return
+        }
         restoreSnapshot(snapshot, file.name)
     }
 
@@ -551,13 +555,13 @@ class EmulatorWindow(private val roms: Roms, private val options: Options) {
      * machine can only carry on with the disc as it was.
      */
     private fun restoreSnapshot(snapshot: ArcSnapshot, name: String) {
+        val hardDiscFile = hardDiscFileFor(snapshot.model)
         val hardDisc = when {
             snapshot.hardDisc != null -> {
-                val file = options.hardDiscFile
                 val answer = JOptionPane.showConfirmDialog(
                     frame,
                     "$name has its own copy of the hard disc, which the machine needs to carry on.\n" +
-                        "Loading it replaces the hard disc" + (file?.let { " in ${it.path}" } ?: "") + ".",
+                        "Loading it replaces the hard disc" + (hardDiscFile?.let { " in ${it.path}" } ?: "") + ".",
                     "Load State",
                     JOptionPane.OK_CANCEL_OPTION,
                     JOptionPane.WARNING_MESSAGE,
@@ -566,11 +570,11 @@ class EmulatorWindow(private val roms: Roms, private val options: Options) {
                 if (answer != JOptionPane.OK_OPTION) return
                 snapshot.hardDisc
             }
-            snapshot.notes.containsKey(Emulator.HARD_DISC_NOTE) -> loadedHardDisc()
+            snapshot.notes.containsKey(Emulator.HARD_DISC_NOTE) -> snapshot.model.hardDiscInterface?.let(::loadedHardDisc)
             else -> null
         }
         val ram = snapshot.ramSize.takeIf { it != snapshot.model.ramSize }
-        emulator.restore(snapshot, machineMaker(snapshot.model, ram), hardDisc) { missing, error ->
+        emulator.restore(snapshot, machineMaker(snapshot.model, ram), hardDisc, hardDiscFile) { missing, error ->
             SwingUtilities.invokeLater {
                 if (error != null) {
                     JOptionPane.showMessageDialog(frame, "Couldn't carry on from $name:\n${error.message ?: error}", "Load State", JOptionPane.ERROR_MESSAGE)
@@ -579,10 +583,7 @@ class EmulatorWindow(private val roms: Roms, private val options: Options) {
                 emulator.releaseAll()
                 model = snapshot.model
                 ramSize = ram
-                if (snapshot.hardDisc != null) {
-                    this.hardDisc = snapshot.hardDisc
-                    hardDiscLoaded = true
-                }
+                snapshot.model.hardDiscInterface?.let { kind -> snapshot.hardDisc?.let { hardDiscs[kind] = it } }
                 modelItems[model]?.isSelected = true
                 val notes = snapshot.notes
                 for (drive in 0..1) {

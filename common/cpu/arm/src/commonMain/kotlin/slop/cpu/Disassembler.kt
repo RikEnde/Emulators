@@ -3,8 +3,8 @@
 package slop.cpu
 
 /**
- * ARM2 disassembly in the syntax of Acorn's assemblers and BASIC V: `MOVS PC,R14`,
- * `LDMFD R13!,{R0-R3,PC}^`, `SWI &4001F`, hex with `&`.
+ * ARM2 and ARM250 disassembly in the syntax of Acorn's assemblers and BASIC V:
+ * `MOVS PC,R14`, `LDMFD R13!,{R0-R3,PC}^`, `SWI &4001F`, hex with `&`.
  *
  * It reads memory through [peek], a word at a time, which must have no side
  * effects. [swiNames] names SWI numbers, and [labels] the addresses that
@@ -79,6 +79,7 @@ class Disassembler(
             return when (operation.kind) {
                 ArmKind.DATA, ArmKind.COMPARE, ArmKind.MOVE -> dataProcessing(instruction, name, operation.kind)
                 ArmKind.MULTIPLY -> multiply(instruction, name, accumulate = operation == ArmOperation.MLA)
+                ArmKind.SWAP -> swap(instruction, name)
                 ArmKind.TRANSFER -> transfer(instruction, name, address, labels)
                 ArmKind.BLOCK -> block(instruction, name, load = operation == ArmOperation.LDM)
                 ArmKind.BRANCH -> {
@@ -136,6 +137,13 @@ class Disassembler(
             val rs = register((instruction ushr 8) and 0xF)
             val rm = register(instruction and 0xF)
             return "$name$s $rd,$rm,$rs" + if (accumulate) ",$rn" else ""
+        }
+
+        private fun swap(instruction: Int, name: String): String {
+            val byte = if (instruction and (1 shl 22) != 0) "B" else ""
+            val rn = register((instruction ushr 16) and 0xF)
+            val rd = register((instruction ushr 12) and 0xF)
+            return "$name$byte $rd,${register(instruction and 0xF)},[$rn]"
         }
 
         private fun transfer(instruction: Int, mnemonic: String, address: Int, labels: (Int) -> String?): String {

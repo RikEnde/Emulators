@@ -5,12 +5,12 @@ Spectrum in Kotlin, and the code they share:
 
 - [`acorn-electron`](acorn-electron/README.md): the Acorn Electron.
 - [`acorn-archimedes`](acorn-archimedes/README.md): the Acorn Archimedes, A305 to
-  A440/1 and the A3000, with RISC OS 3.11.
+  A440/1 and the A3000, and the A3010, A3020 and A4000, with RISC OS 3.11.
 - [`bbc-micro`](bbc-micro/README.md): the BBC Micro, Models A, B and B+, and the Master 128.
 - [`commodore-64`](commodore-64/README.md): the Commodore 64, PAL and NTSC, with a 1541 disk drive.
 - [`appleII`](appleII/README.md): the Apple II, II Plus and IIe, with Disk II drives.
 - [`zx-spectrum`](zx-spectrum/README.md): the 48K Sinclair ZX Spectrum, with tapes and joysticks.
-- [`common`](common/README.md): the CPUs, 6502, ARM2 and Z80; the debugger that
+- [`common`](common/README.md): the CPUs, 6502, ARM2 and ARM250, and Z80; the debugger that
   all six use, and the editor debugging server; and the devkit for the Electron
   and BBC Micro.
 

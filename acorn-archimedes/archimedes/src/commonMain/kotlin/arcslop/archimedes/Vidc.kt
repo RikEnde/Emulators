@@ -65,6 +65,17 @@ class Vidc(private val clock: ArcClock, private val memc: Memc, private val ioc:
     private val hDisplayStart get() = rawHorizontal[3] * 2 + DISPLAY_DELAY[(control ushr 2) and 3]
     private val hDisplayEnd get() = rawHorizontal[4] * 2 + DISPLAY_DELAY[(control ushr 2) and 3]
 
+    /** VIDC's own clock, which its pixel clocks divide: 24 MHz, but the machines with an IOEB can choose another. */
+    internal var clockKHz = STANDARD_CLOCK_KHZ
+
+    /** The beam is in the horizontal sync pulse, which starts each line. */
+    internal val horizontalSync: Boolean
+        get() {
+            val length = lineTicks()
+            val along = clock.ticks - (nextLine - length)
+            return timingValid && along * hTotal < length * (rawHorizontal[1] * 2 + 2)
+        }
+
     /** The latest whole frame, [frameWidth] by [frameHeight], in rows of [WIDTH]. */
     val pixels = IntArray(WIDTH * HEIGHT)
     private val drawing = IntArray(WIDTH * HEIGHT)
@@ -131,6 +142,7 @@ class Vidc(private val clock: ArcClock, private val memc: Memc, private val ioc:
         val raw = (value ushr 14) and 0x3FF
         when (index) {
             0 -> hTotal = raw * 2 + 2
+            1 -> rawHorizontal[index] = raw
             2 -> hBorderStart = raw * 2 + 1
             3, 4 -> rawHorizontal[index] = raw
             5 -> hBorderEnd = raw * 2 + 1
@@ -166,7 +178,8 @@ class Vidc(private val clock: ArcClock, private val memc: Memc, private val ioc:
         get() = hTotal >= 64 && vTotal >= 16 && hBorderEnd > hBorderStart && vBorderEnd > vBorderStart
 
     /** Line length in ticks of the 24 MHz clock. */
-    private fun lineTicks(): Long = if (timingValid) hTotal.toLong() * TICKS_PER_TWO_PIXELS[pixelClock] / 2 else DEFAULT_LINE_TICKS
+    private fun lineTicks(): Long =
+        if (timingValid) hTotal.toLong() * TICKS_PER_TWO_PIXELS[pixelClock] * STANDARD_CLOCK_KHZ / (2 * clockKHz) else DEFAULT_LINE_TICKS
 
     /** Catch up to the clock: lines of picture, and sound. */
     fun update() {
@@ -414,6 +427,8 @@ class Vidc(private val clock: ArcClock, private val memc: Memc, private val ioc:
     companion object {
         const val WIDTH = 1280
         const val HEIGHT = 1024
+
+        private const val STANDARD_CLOCK_KHZ = 24_000
 
         /** Display start and end lag by this many pixels for 1, 2, 4 and 8 bits per pixel (MAME). */
         private val DISPLAY_DELAY = intArrayOf(19, 11, 7, 5)

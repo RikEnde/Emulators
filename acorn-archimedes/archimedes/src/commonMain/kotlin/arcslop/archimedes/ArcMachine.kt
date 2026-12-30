@@ -3,56 +3,110 @@
 package arcslop.archimedes
 
 import slop.cpu.Arm2
+import slop.cpu.Arm250
 import slop.cpu.StateReader
 import slop.cpu.StateWriter
 
 /**
- * One ARM2 Archimedes: an 8 MHz ARM2 with MEMC, IOC and VIDC, [ramSize] bytes
- * of RAM (512 KiB on the A305, 1 MiB on the A310, up to 4 MiB on the A440/1),
- * the OS in [rom], the keyboard and mouse, the PCF8583 clock with its CMOS RAM
- * ([cmos], 256 bytes, or blank), and on the A4x0/1 machines the hard disc
- * controller ([hardDiscController]). UI, file loading and real-time pacing
- * live outside.
+ * One Archimedes of [model]: an ARM2 at 8 MHz or an ARM250 at 12, with MEMC,
+ * IOC and VIDC, [ramSize] bytes of RAM (the model's own unless given), the OS
+ * in [rom], the keyboard and mouse, the PCF8583 clock with its CMOS RAM
+ * ([cmos], 256 bytes, or blank), and the model's disc controllers. UI, file
+ * loading and real-time pacing live outside.
  *
  * Wiring, after MAME's `aa310.cpp`:
  * - IOC's IRQ and FIQ outputs drive the ARM's; VIDC's flyback is IOC's IR
  *   input, MEMC's sound interrupt its IL1.
  * - IOC control lines 0 and 1 are the I2C bus's data and clock.
- * - Peripheral bank 1 is the 1772 disc controller and bank 5 the latches;
- *   on the A4x0/1, bank 5 at speed 1 is the HD63463 hard disc controller,
- *   whose interrupt and data request are IOC's IL3 and IL4. The expansion
- *   card slots are empty.
+ * - On the ARM2 models peripheral bank 1 is the 1772 disc controller and bank
+ *   5 the latches; on the A4x0/1, bank 5 at speed 1 is the HD63463 hard disc
+ *   controller, whose interrupt and data request are IOC's IL3 and IL4.
+ * - On the ARM250 models bank 5 is the IOEB, and the 82C711 with the disc
+ *   controllers is on IOC's bus where IOC itself isn't selected.
+ * - The expansion card slots are empty.
  */
 class ArcMachine(
     rom: ByteArray,
-    val ramSize: Int = 0x100000,
+    val model: ArcModel,
     cmos: ByteArray? = null,
-    hardDiscController: Boolean = false,
+    val ramSize: Int = model.ramSize,
 ) {
-    /** A machine of [model]: its RAM and hard disc controller. */
-    constructor(rom: ByteArray, model: ArcModel, cmos: ByteArray? = null) :
-        this(rom, model.ramSize, cmos, model.hardDiscController)
-
     val clock = ArcClock()
     val keyboard = Keyboard()
     val cmos = Pcf8583(cmos)
     val memc = Memc(ramSize, rom, clock)
     val ioc = Ioc(clock, keyboard, this.cmos)
     val vidc = Vidc(clock, memc, ioc)
-    val cpu = Arm2(memc)
-    val latches = Latches()
-    val fdc = Wd1772(clock, ioc)
-    val hdc: Hd63463? = if (hardDiscController) Hd63463(ioc) else null
+    val cpu: Arm2 = if (model.arm250) Arm250(memc) else Arm2(memc)
+    private val ticksPerCpuClock = if (model.arm250) ArcClock.TICKS_PER_ARM250_CLOCK else ArcClock.TICKS_PER_ARM2_CLOCK
+    private val board = if (model.arm250) Arm250Board() else Arm2Board()
+    val fdc: FloppyController get() = board.fdc
+    val hdc: HardDiscController? get() = board.hdc
 
     init {
         memc.ioc = ioc
         memc.vidc = vidc
-        ioc.attach(1, fdc)
-        ioc.attach(5, latches)
-        hdc?.let { ioc.attach(5, it, speed = 1) }
-        latches.onLatchA = { fdc.selectDrive(it) }
-        latches.onLatchB = { fdc.controlLatch(it) }
         powerOn()
+    }
+
+    /** The chips around IOC, wired to it: the disc controllers and what goes with them. */
+    private abstract class Board {
+        abstract val fdc: FloppyController
+        abstract val hdc: HardDiscController?
+        abstract fun save(out: StateWriter)
+        abstract fun restore(input: StateReader)
+    }
+
+    private inner class Arm2Board : Board() {
+        override val fdc = Wd1772(clock, ioc)
+        override val hdc = if (model.hardDiscInterface == HardDiscInterface.ST506) Hd63463(ioc) else null
+        private val latches = Latches()
+
+        init {
+            ioc.attach(1, fdc)
+            ioc.attach(5, latches)
+            hdc?.let { ioc.attach(5, it, speed = 1) }
+            latches.onLatchA = { fdc.selectDrive(it) }
+            latches.onLatchB = { fdc.controlLatch(it) }
+        }
+
+        override fun save(out: StateWriter) {
+            latches.save(out)
+            fdc.save(out)
+            hdc?.save(out)
+        }
+
+        override fun restore(input: StateReader) {
+            latches.restore(input)
+            fdc.restore(input)
+            hdc?.restore(input)
+        }
+    }
+
+    private inner class Arm250Board : Board() {
+        override val fdc = Fdc765(clock, ioc)
+        override val hdc = if (model.hardDiscInterface == HardDiscInterface.IDE) Ide(ioc) else null
+        private val superIo = SuperIo(fdc, hdc)
+        private val ioeb = Ioeb(vidc, joystickPorts = model == ArcModel.A3010)
+
+        init {
+            ioc.attach(5, ioeb)
+            ioc.direct = superIo
+        }
+
+        override fun save(out: StateWriter) {
+            ioeb.save(out)
+            superIo.save(out)
+            fdc.save(out)
+            hdc?.save(out)
+        }
+
+        override fun restore(input: StateReader) {
+            ioeb.restore(input)
+            superIo.restore(input)
+            fdc.restore(input)
+            hdc?.restore(input)
+        }
     }
 
     private fun powerOn() {
@@ -76,7 +130,7 @@ class ArcMachine(
     fun step(): Int {
         cpu.irqLine = ioc.irq
         cpu.fiqLine = ioc.fiq
-        val ticks = cpu.step() * ArcClock.TICKS_PER_CPU_CLOCK
+        val ticks = cpu.step() * ticksPerCpuClock
         clock.ticks += ticks
         if (clock.ticks >= clock.nextEvent) update()
         return ticks
@@ -103,15 +157,14 @@ class ArcMachine(
 
     /**
      * Everything that changes as the machine runs, to give to [restoreState]
-     * on a machine with the same RAM and hard disc controller to carry on
-     * exactly here. The ROM and the discs are not in it: [ArcSnapshot] keeps
-     * the discs. Call [finishDiscCommand] first, as a floppy command under way
-     * can't be kept.
+     * on a machine with the same RAM and chips to carry on exactly here. The
+     * ROM and the discs are not in it: [ArcSnapshot] keeps the discs. Call
+     * [finishDiscCommand] first, as a floppy command under way can't be kept.
      */
     fun saveState(): ByteArray {
         val out = StateWriter()
         out.int(ramSize)
-        out.boolean(hdc != null)
+        out.byte(chips)
         cpu.saveState(out)
         out.long(clock.ticks)
         memc.save(out)
@@ -119,11 +172,12 @@ class ArcMachine(
         vidc.save(out)
         keyboard.save(out)
         cmos.save(out)
-        latches.save(out)
-        fdc.save(out)
-        hdc?.save(out)
+        board.save(out)
         return out.toByteArray()
     }
+
+    /** In a save state, which chips it is for: bit 0 a hard disc controller, bit 1 the ARM250 and its board. */
+    private val chips: Int get() = (if (hdc != null) HARD_DISC_CHIP else 0) or (if (model.arm250) ARM250_CHIPS else 0)
 
     /**
      * Carries on from [state], which [saveState] made on a machine like this
@@ -135,9 +189,12 @@ class ArcMachine(
         val input = StateReader(state)
         val savedRam = input.int()
         require(savedRam == ramSize) { "The saved state is for a machine with ${savedRam / 1024} KiB of RAM, not ${ramSize / 1024} KiB" }
-        val savedHdc = input.boolean()
-        require(savedHdc == (hdc != null)) {
-            if (savedHdc) "The saved state is for a machine with a hard disc controller" else "The saved state is for a machine without a hard disc controller"
+        val savedChips = input.byte()
+        require(savedChips and ARM250_CHIPS == chips and ARM250_CHIPS) {
+            "The saved state is for a machine with an " + if (savedChips and ARM250_CHIPS != 0) "ARM250" else "ARM2"
+        }
+        require(savedChips == chips) {
+            "The saved state is for a machine " + (if (savedChips and HARD_DISC_CHIP != 0) "with" else "without") + " a hard disc controller"
         }
         cpu.restoreState(input)
         clock.ticks = input.long()
@@ -146,9 +203,7 @@ class ArcMachine(
         vidc.restore(input)
         keyboard.restore(input)
         cmos.restore(input)
-        latches.restore(input)
-        fdc.restore(input)
-        hdc?.restore(input)
+        board.restore(input)
         require(input.atEnd) { "The save state is damaged" }
         update()
     }
@@ -163,9 +218,9 @@ class ArcMachine(
         while (fdc.commandRunning && clock.ticks - start < limitTicks) step()
     }
 
-    companion object {
-        const val A305_RAM = 0x80000
-        const val A310_RAM = 0x100000
+    private companion object {
+        const val HARD_DISC_CHIP = 1
+        const val ARM250_CHIPS = 2
     }
 }
 

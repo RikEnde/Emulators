@@ -27,11 +27,13 @@ import slop.cpu.StateWriter
  * it: `&F5` writes a sync byte, `&F7` the CRC, `&FE` an ID field and `&FB` a
  * data field. The sectors it finds replace the track's.
  *
+ * The 1772 has no high density rate, so it finds nothing on such a track.
+ *
  * Commands and status bits are from the WD177x datasheet; MAME's `wd_fdc.cpp`
  * was consulted for the order of events.
  */
-class Wd1772(private val clock: ArcClock, private val ioc: Ioc) : IocPeripheral {
-    val drives = arrayOfNulls<FloppyDisc>(4)
+class Wd1772(private val clock: ArcClock, private val ioc: Ioc) : IocPeripheral, FloppyController {
+    override val drives = arrayOfNulls<FloppyDisc>(4)
     private val headTrack = IntArray(4)
     private var selected = -1
     private var side = 0
@@ -47,7 +49,7 @@ class Wd1772(private val clock: ArcClock, private val ioc: Ioc) : IocPeripheral 
     private var flags = 0
     private var dataRequest = false
     private var interrupt = false
-    var motorOn = false
+    override var motorOn = false
         private set
     private var spunUp = false
     private var motorOffTime = NEVER
@@ -97,8 +99,7 @@ class Wd1772(private val clock: ArcClock, private val ioc: Ioc) : IocPeripheral 
         }
     }
 
-    /** A command is under way; [save] can't keep one, so it is best to wait for it to end. */
-    val commandRunning: Boolean get() = busy
+    override val commandRunning: Boolean get() = busy
 
     /**
      * The registers, the motor and the heads; the discs are media, saved
@@ -269,8 +270,7 @@ class Wd1772(private val clock: ArcClock, private val ioc: Ioc) : IocPeripheral 
             return
         }
         after(SETTLE) {
-            val drive = selected
-            val match = if (drive >= 0) disc?.sectors(side, headTrack[drive])?.firstOrNull { it.track == trackRegister } else null
+            val match = currentTrack().firstOrNull { it.track == trackRegister }
             if (match == null) {
                 after(5 * REVOLUTION) {
                     flags = flags or RECORD_NOT_FOUND
@@ -289,7 +289,7 @@ class Wd1772(private val clock: ArcClock, private val ioc: Ioc) : IocPeripheral 
     private fun currentTrack(): List<FloppyDisc.Sector> {
         val drive = selected
         if (drive < 0) return emptyList()
-        return disc?.sectors(side, headTrack[drive]) ?: emptyList()
+        return disc?.sectors(side, headTrack[drive])?.takeUnless { FloppyDisc.isHighDensity(it) } ?: emptyList()
     }
 
     /** Ticks until [target]'s ID field next passes the head. */
@@ -494,7 +494,7 @@ class Wd1772(private val clock: ArcClock, private val ioc: Ioc) : IocPeripheral 
         clock.schedule(eventTime)
     }
 
-    fun update() {
+    override fun update() {
         while (clock.ticks >= eventTime) {
             val next = action
             action = null

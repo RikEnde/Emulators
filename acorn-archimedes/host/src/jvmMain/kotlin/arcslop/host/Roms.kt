@@ -19,19 +19,17 @@ class Roms(val os: ByteArray) {
      * A machine of [model], with [ramSize] in place of its own if given. A
      * model with a hard disc fitted starts with one configured: blank CMOS
      * RAM gets RISC OS's defaults with it, and CMOS RAM from a machine without
-     * one gets it added. A model without the controller has any configured
-     * hard discs taken out, so that it shows no drive :4.
+     * one gets it added. Hard discs configured for a controller the model
+     * doesn't have are taken out, so that it shows no drive for them.
      */
     fun newMachine(model: ArcModel, ramSize: Int?, cmos: ByteArray?): ArcMachine {
-        var data = cmos
-        if (model.hardDisc) {
-            val fresh = data == null || data.drop(0x10).all { it == 0.toByte() }
-            data = if (fresh) Cmos.defaults(os, model) else data!!
-            if (Cmos.hardDiscs(data) == 0) data = Cmos.withHardDiscs(data, 1)
-        } else if (!model.hardDiscController && data != null && Cmos.isValid(data) && Cmos.hardDiscs(data) > 0) {
-            data = Cmos.withHardDiscs(data, 0)
+        val fresh = cmos == null || cmos.drop(0x10).all { it == 0.toByte() }
+        val data = when {
+            !fresh -> Cmos.fittedTo(cmos, model)
+            model.hardDisc -> Cmos.defaults(os, model)
+            else -> cmos
         }
-        return ArcMachine(os, ramSize ?: model.ramSize, data, model.hardDiscController)
+        return ArcMachine(os, model, data, ramSize ?: model.ramSize)
     }
 
     companion object {

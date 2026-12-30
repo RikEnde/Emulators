@@ -3,24 +3,28 @@
 package arcslop.host
 
 import arcslop.archimedes.ArcModel
+import arcslop.archimedes.HardDiscInterface
 import java.io.File
 import kotlin.system.exitProcess
 
 const val USAGE = """Usage: acorn-archimedes [options]
   --roms DIR          Directory with riscos311.rom (default: built in)
-  --model NAME        A305, A310, A3000, A410/1, A420/1, A440 or A440/1
+  --model NAME        A305, A310, A3000, A410/1, A420/1, A440 or A440/1 with an
+                      ARM2, or A3010, A3020 or A4000 with an ARM250
                       (default: A440/1, with a 20MB hard disc)
   --ram SIZE          512K, 1M, 2M or 4M, in place of the model's own
   --hd FILE           The hard disc image for drive :4 (default:
-                      ~/.arcslop/harddisc4.hdf, made blank if missing; without
-                      a window, a blank disc unless this is given)
+                      ~/.arcslop/harddisc4.hdf, or idedisc4.hdf for the A3020
+                      and A4000's IDE, made blank if missing; without a window,
+                      a blank disc unless this is given)
   --cmos FILE         Where the CMOS RAM is kept (default: ~/.arcslop/cmos.bin);
                       a missing file starts with RISC OS's defaults
   --state FILE        Carry on from a save state made with Machine > Save State As
                       (without it, the window carries on from where it was last
                       quit, unless the options set up the machine another way)
   --scale N           Window size: 1, 1.5 or 2; 1 is 832 x 576 (default: 1)
-  --disc FILE         Put an ADFS disc image (.adf, .adl) in drive 0; a BASIC
+  --disc FILE         Put an ADFS disc image (.adf, .adl) in drive 0 (1.6MB ones
+                      are for the ARM250 models only); a BASIC
                       (.bas) or assembler (.asm) source, or machine code given
                       with its load address (code.bin@8000), is built onto a
                       disc first
@@ -48,9 +52,8 @@ data class Options(
     val model: ArcModel = ArcModel.DEFAULT,
     /** RAM in place of the model's, or null. */
     val ramSize: Int? = null,
-    val hardDiscFile: File? = File(System.getProperty("user.home"), ".arcslop/harddisc4.hdf"),
-    /** True if --hd was given: a headless run only uses and saves the file then. */
-    val hardDiscGiven: Boolean = false,
+    /** The hard disc image for [model] from --hd, or null: a headless run only uses and saves a file then. */
+    val hardDiscGiven: File? = null,
     val cmosFile: File? = File(System.getProperty("user.home"), ".arcslop/cmos.bin"),
     val scale: Double = 1.0,
     val discs: List<File?> = listOf(null, null),
@@ -82,8 +85,22 @@ data class Options(
     val resumes: Boolean
         get() = state == null && run == null && typeText == null && discs.all { it == null } && !headless
 
-    /** A hard disc for drive :4: on a model that has one fitted, or any with the controller when --hd is given. */
-    val hasHardDisc: Boolean get() = model.hardDisc || (model.hardDiscController && hardDiscGiven)
+    /**
+     * Whether [on] has a hard disc in drive :4: it came with one, or --hd gives
+     * one its controller takes.
+     */
+    fun hasHardDisc(on: ArcModel = model): Boolean =
+        on.hardDisc || (hardDiscGiven != null && on.hardDiscInterface != null && on.hardDiscInterface == model.hardDiscInterface)
+
+    /** The image for a controller of [kind]: --hd's if it is for that kind, or else the usual one in `~/.arcslop`. */
+    fun hardDiscFile(kind: HardDiscInterface): File = hardDiscGiven?.takeIf { kind == model.hardDiscInterface }
+        ?: File(
+            System.getProperty("user.home"),
+            when (kind) {
+                HardDiscInterface.ST506 -> ".arcslop/harddisc4.hdf"
+                HardDiscInterface.IDE -> ".arcslop/idedisc4.hdf"
+            },
+        )
 
     companion object {
         fun parse(args: Array<String>): Options {
@@ -98,7 +115,7 @@ data class Options(
                             "--model must be one of " + ArcModel.entries.joinToString(", ") { it.title },
                         )
                     })
-                    "--hd" -> options.copy(hardDiscFile = File(value()), hardDiscGiven = true)
+                    "--hd" -> options.copy(hardDiscGiven = File(value()))
                     "--ram" -> options.copy(ramSize = when (value().uppercase()) {
                         "512K", "512" -> 0x80000
                         "1M", "1" -> 0x100000

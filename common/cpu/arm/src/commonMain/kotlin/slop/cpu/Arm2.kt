@@ -17,20 +17,20 @@ import slop.cpu.ArmOperation.*
  * and when stored. The pipeline itself is not modelled: an instruction that
  * rewrites the one after it is seen at once.
  *
- * The ARM2 has the multiply instructions but no SWP, and on the Archimedes no
- * coprocessor: SWP and every coprocessor instruction take the undefined
- * instruction trap, where RISC OS emulates floating point.
+ * The ARM2 has the multiply instructions but no SWP, which [Arm250] adds, and
+ * on the Archimedes no coprocessor: SWP and every coprocessor instruction take
+ * the undefined instruction trap, where RISC OS emulates floating point.
  *
- * [step] returns the time taken in 8 MHz clocks, counting the cycle types of
- * the ARM2 datasheet: an S cycle 1, an N cycle 2 (MEMC's non-sequential
- * access), and an I cycle 1.
+ * [step] returns the time taken in processor clocks (8 MHz on the ARM2
+ * machines), counting the cycle types of the ARM2 datasheet: an S cycle 1, an
+ * N cycle 2 (MEMC's non-sequential access), and an I cycle 1.
  *
  * Sources: the *Acorn RISC Machine (ARM) Family Data Manual* (VLSI, 1990), and
  * the *ARM Architecture Reference Manual* on 26-bit behaviour.
  */
-class Arm2(private val bus: ArmBus) {
+open class Arm2(protected val bus: ArmBus) {
     /** The registers of the current mode; [r]`[15]` is unused, see [pc]. */
-    private val r = IntArray(16)
+    protected val r = IntArray(16)
     private val userBank = IntArray(7) // R8-R14 of user mode (R8-R12 shared with IRQ and SVC)
     private val fiqBank = IntArray(7) // R8-R14 of FIQ mode
     private val irqBank = IntArray(2) // R13-R14 of IRQ mode
@@ -38,7 +38,7 @@ class Arm2(private val bus: ArmBus) {
 
     /** The address of the next instruction to execute (bits 25-2). */
     var pc: Int = 0
-        private set
+        protected set
     var mode: Int = SVC
         private set
     private var n = false
@@ -55,7 +55,7 @@ class Arm2(private val bus: ArmBus) {
     var fiqLine = false
 
     /** Clocks counted for the current step. */
-    private var cycles = 0
+    protected var cycles = 0
 
     /** Clocks since power-on. */
     var totalCycles: Long = 0
@@ -197,6 +197,7 @@ class Arm2(private val bus: ArmBus) {
         when (operation?.kind) {
             ArmKind.DATA, ArmKind.COMPARE, ArmKind.MOVE -> dataProcessing(operation, instruction)
             ArmKind.MULTIPLY -> multiply(instruction, accumulate = operation == MLA)
+            ArmKind.SWAP -> swap(instruction)
             ArmKind.TRANSFER -> singleTransfer(instruction, load = operation == LDR)
             ArmKind.BLOCK -> blockTransfer(instruction, load = operation == LDM)
             ArmKind.BRANCH -> branch(instruction, link = operation == BL)
@@ -420,6 +421,11 @@ class Arm2(private val bus: ArmBus) {
         cycles += S + steps * I
     }
 
+    // ---------------------------------------------------------------- SWP
+
+    /** SWP came after the ARM2, which takes it as undefined. */
+    protected open fun swap(instruction: Int) = undefined()
+
     // ---------------------------------------------------------------- LDR, STR
 
     private fun singleTransfer(instruction: Int, load: Boolean) {
@@ -602,12 +608,12 @@ class Arm2(private val bus: ArmBus) {
         lastStep = ArmStep.UNDEFINED
     }
 
-    private fun dataAbort() {
+    protected fun dataAbort() {
         exception(VECTOR_DATA_ABORT, SVC, pc + 8, disableFiq = false)
         lastStep = ArmStep.DATA_ABORT
     }
 
-    private fun addressException() {
+    protected fun addressException() {
         exception(VECTOR_ADDRESS_EXCEPTION, SVC, pc + 8, disableFiq = false)
         lastStep = ArmStep.ADDRESS_EXCEPTION
     }
@@ -711,9 +717,9 @@ class Arm2(private val bus: ArmBus) {
         const val VECTOR_FIQ = 0x1C
 
         /** Clocks per cycle type. */
-        private const val S = 1
-        private const val N = 2
-        private const val I = 1
+        internal const val S = 1
+        internal const val N = 2
+        internal const val I = 1
 
         private const val LSL = 0
         private const val LSR = 1
@@ -722,7 +728,7 @@ class Arm2(private val bus: ArmBus) {
         private const val IMMEDIATE = 1 shl 25
         private const val PRE_INDEX = 1 shl 24
         private const val UP = 1 shl 23
-        private const val BYTE = 1 shl 22
+        internal const val BYTE = 1 shl 22
         private const val PSR_OR_USER = 1 shl 22
         private const val WRITE_BACK = 1 shl 21
         private const val S_FLAG = 1 shl 20
