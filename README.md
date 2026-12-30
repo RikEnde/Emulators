@@ -39,6 +39,16 @@ which works on its own too.
 ./gradlew fatJar         # a runnable jar of each emulator, in its desktop/build/libs
 ./gradlew clean          # delete all the build directories
 ./gradlew packageApp     # a standalone app of each, in its desktop/build/jpackage
+./gradlew packageDmg     # a macOS disk image of each, in the same place
+```
+
+Put a folder's name in front to do the same for that folder alone. `common` has
+only `jvmTest` and `clean`:
+
+```sh
+./gradlew :bbc-micro:jvmTest
+./gradlew :acorn-electron:packageDmg
+./gradlew :common:clean
 ```
 
 Each folder is a Gradle build of its own, and has its own README and licence

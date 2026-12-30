@@ -2,4 +2,5 @@
 
 plugins {
     id("slop.kotlin") apply false
+    id("slop.tasks")
 }
