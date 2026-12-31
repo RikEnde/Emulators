@@ -7,7 +7,7 @@ enum class HardDiscFormat(val sectorSize: Int, val cylinders: Int) {
     /** For the A4x0 machines: a 20MB drive, as they had. */
     ST506(256, 615),
 
-    /** For the A3020 and A4000: 40MB, less than the 60MB and 80MB drives they were sold with. */
+    /** For the A5000, A3020 and A4000: 40MB, as the first A5000s had; the others were sold with 60MB and 80MB. */
     IDE(512, 640),
     ;
 
@@ -16,7 +16,7 @@ enum class HardDiscFormat(val sectorSize: Int, val cylinders: Int) {
 
 /**
  * Hard discs: ST506 ones for the A4x0 machines, with 256-byte sectors, and IDE
- * ones for the A3020 and A4000, with 512-byte sectors. Both have 32 sectors to
+ * ones for the A5000, A3020 and A4000, with 512-byte sectors. Both have 32 sectors to
  * a track and 4 heads, so a cylinder is 32K or 64K, numbered cylinder by
  * cylinder. The image is the sectors in that order.
  *

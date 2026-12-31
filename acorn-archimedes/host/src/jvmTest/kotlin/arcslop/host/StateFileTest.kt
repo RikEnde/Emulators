@@ -90,6 +90,16 @@ class StateFileTest {
     }
 
     @Test
+    fun theRamMustFitTheModel() {
+        assertEquals(0x1000000, Options.parse(arrayOf("--ram", "16M", "--model", "A540")).ramSize)
+        val alpha = Options.parse(arrayOf("--model", "a5000-alpha", "--ram", "8M"))
+        assertEquals(ArcModel.A5000_ALPHA, alpha.model)
+        val error = assertFailsWith<IllegalArgumentException> { Options.parse(arrayOf("--ram", "8M")) }
+        assertEquals("--ram for the A440/1 must be one of 512K, 1M, 2M, 4M", error.message)
+        assertFailsWith<IllegalArgumentException> { Options.parse(arrayOf("--ram", "1M", "--model", "A540")) }
+    }
+
+    @Test
     fun aHardDiscForTheOtherControllerIsRefused() {
         val file = File(directory, "disc.hdf")
         assertEquals(512, HardDiscFile.load(file, HardDiscInterface.IDE).sectorSize, "made blank")

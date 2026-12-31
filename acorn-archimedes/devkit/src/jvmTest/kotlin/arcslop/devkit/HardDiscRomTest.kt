@@ -13,7 +13,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 
-/** RISC OS 3.11's ADFS with the A440/1's hard disc controller and the A4000's IDE, with discs the devkit makes. */
+/** RISC OS 3.11's ADFS with the A440/1's hard disc controller and the later machines' IDE, with discs the devkit makes. */
 class HardDiscRomTest {
     private val rom = File(System.getProperty("arcslop.romDirectory") ?: "roms", "riscos311.rom").readBytes()
 
@@ -31,6 +31,9 @@ class HardDiscRomTest {
 
     @Test
     fun riscOsUsesADevkitIdeDisc() = riscOsUses(ArcModel.A4000, HardDiscFormat.IDE)
+
+    @Test
+    fun riscOsUsesADevkitIdeDiscOnTheA5000() = riscOsUses(ArcModel.A5000, HardDiscFormat.IDE)
 
     private fun riscOsUses(model: ArcModel, format: HardDiscFormat) {
         // BASIC on the hard disc reads a file a directory down, makes a directory and writes there,
@@ -53,7 +56,7 @@ class HardDiscRomTest {
         val (machine, disc) = desktopWith(model, AdfsHardDisc.write(AdfsDisc("Work", AdfsDirectory("Work", listOf(program, docs))), format))
         machine.command("Run ADFS::4.$.Hello")
         machine.runForSeconds(5.0)
-        machine.savePicture("hard-disc-${format.name}")
+        machine.savePicture("hard-disc-${model.name}")
         val read = AdfsHardDisc.read(disc.data)
         assertEquals("Work", read.name)
         val out = assertIs<AdfsFile>(assertNotNull(assertIs<AdfsDirectory>(read.root["New"])["Out"], "BASIC wrote no New.Out"))

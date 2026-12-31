@@ -4,13 +4,14 @@ package arcslop.archimedes
 
 import slop.cpu.Arm2
 import slop.cpu.Arm250
+import slop.cpu.Arm3
 import slop.cpu.StateReader
 import slop.cpu.StateWriter
 
 /**
- * One Archimedes of [model]: an ARM2 at 8 MHz or an ARM250 at 12, with MEMC,
- * IOC and VIDC, [ramSize] bytes of RAM (the model's own unless given), the OS
- * in [rom], the keyboard and mouse, the PCF8583 clock with its CMOS RAM
+ * One Archimedes of [model]: an ARM2 at 8 MHz, an ARM250 at 12 or an ARM3 at
+ * 25 to 33, with MEMC, IOC and VIDC, [ramSize] bytes of RAM (the model's own unless
+ * given), the OS in [rom], the keyboard and mouse, the PCF8583 clock with its CMOS RAM
  * ([cmos], 256 bytes, or blank), and the model's disc controllers. UI, file
  * loading and real-time pacing live outside.
  *
@@ -18,10 +19,10 @@ import slop.cpu.StateWriter
  * - IOC's IRQ and FIQ outputs drive the ARM's; VIDC's flyback is IOC's IR
  *   input, MEMC's sound interrupt its IL1.
  * - IOC control lines 0 and 1 are the I2C bus's data and clock.
- * - On the ARM2 models peripheral bank 1 is the 1772 disc controller and bank
- *   5 the latches; on the A4x0/1, bank 5 at speed 1 is the HD63463 hard disc
+ * - On the ARM2 models and the A540 peripheral bank 1 is the 1772 disc controller
+ *   and bank 5 the latches; on the A4x0/1, bank 5 at speed 1 is the HD63463 hard disc
  *   controller, whose interrupt and data request are IOC's IL3 and IL4.
- * - On the ARM250 models bank 5 is the IOEB, and the 82C711 with the disc
+ * - On the later models bank 5 is the IOEB, and the 82C711 with the disc
  *   controllers is on IOC's bus where IOC itself isn't selected.
  * - The expansion card slots are empty.
  */
@@ -31,15 +32,22 @@ class ArcMachine(
     cmos: ByteArray? = null,
     val ramSize: Int = model.ramSize,
 ) {
+    init {
+        require(ramSize in model.ramSizes) { "The ${model.title} can't have ${ramSize / 1024} KiB of RAM" }
+    }
+
     val clock = ArcClock()
     val keyboard = Keyboard()
     val cmos = Pcf8583(cmos)
-    val memc = Memc(ramSize, rom, clock)
+    val memc = Memc(ramSize, rom, clock, severalMemcs = model == ArcModel.A540 || ramSize > Memc.RAM_PER_MEMC)
     val ioc = Ioc(clock, keyboard, this.cmos)
     val vidc = Vidc(clock, memc, ioc)
-    val cpu: Arm2 = if (model.arm250) Arm250(memc) else Arm2(memc)
-    private val ticksPerCpuClock = if (model.arm250) ArcClock.TICKS_PER_ARM250_CLOCK else ArcClock.TICKS_PER_ARM2_CLOCK
-    private val board = if (model.arm250) Arm250Board() else Arm2Board()
+    val cpu: Arm2 = when (model.cpu) {
+        ArcCpu.ARM2 -> Arm2(memc)
+        ArcCpu.ARM250 -> Arm250(memc)
+        ArcCpu.ARM3 -> Arm3(memc, processorMHz = model.megahertz, memoryMHz = 12)
+    }
+    private val board = if (model.hasIoeb) IoebBoard() else LatchBoard()
     val fdc: FloppyController get() = board.fdc
     val hdc: HardDiscController? get() = board.hdc
 
@@ -57,10 +65,11 @@ class ArcMachine(
         abstract fun restore(input: StateReader)
     }
 
-    private inner class Arm2Board : Board() {
+    /** The chips of the ARM2 models and the A540. */
+    private inner class LatchBoard : Board() {
         override val fdc = Wd1772(clock, ioc)
         override val hdc = if (model.hardDiscInterface == HardDiscInterface.ST506) Hd63463(ioc) else null
-        private val latches = Latches()
+        private val latches = Latches(vidc.takeIf { model == ArcModel.A540 })
 
         init {
             ioc.attach(1, fdc)
@@ -83,7 +92,8 @@ class ArcMachine(
         }
     }
 
-    private inner class Arm250Board : Board() {
+    /** The chips of the A5000s and the ARM250 models. */
+    private inner class IoebBoard : Board() {
         override val fdc = Fdc765(clock, ioc)
         override val hdc = if (model.hardDiscInterface == HardDiscInterface.IDE) Ide(ioc) else null
         private val superIo = SuperIo(fdc, hdc)
@@ -130,7 +140,10 @@ class ArcMachine(
     fun step(): Int {
         cpu.irqLine = ioc.irq
         cpu.fiqLine = ioc.fiq
-        val ticks = cpu.step() * ticksPerCpuClock
+        val clocks = cpu.step()
+        // Counting from power-on, so that what one step leaves of a tick goes to the next.
+        val total = cpu.totalCycles
+        val ticks = (ArcClock.ticksIn(total, model.megahertz) - ArcClock.ticksIn(total - clocks, model.megahertz)).toInt()
         clock.ticks += ticks
         if (clock.ticks >= clock.nextEvent) update()
         return ticks
@@ -176,8 +189,8 @@ class ArcMachine(
         return out.toByteArray()
     }
 
-    /** In a save state, which chips it is for: bit 0 a hard disc controller, bit 1 the ARM250 and its board. */
-    private val chips: Int get() = (if (hdc != null) HARD_DISC_CHIP else 0) or (if (model.arm250) ARM250_CHIPS else 0)
+    /** In a save state, which chips it is for: bit 0 a hard disc controller, bits 1 up the CPU. */
+    private val chips: Int get() = (if (hdc != null) HARD_DISC_CHIP else 0) or (model.cpu.ordinal shl CPU_SHIFT)
 
     /**
      * Carries on from [state], which [saveState] made on a machine like this
@@ -190,9 +203,8 @@ class ArcMachine(
         val savedRam = input.int()
         require(savedRam == ramSize) { "The saved state is for a machine with ${savedRam / 1024} KiB of RAM, not ${ramSize / 1024} KiB" }
         val savedChips = input.byte()
-        require(savedChips and ARM250_CHIPS == chips and ARM250_CHIPS) {
-            "The saved state is for a machine with an " + if (savedChips and ARM250_CHIPS != 0) "ARM250" else "ARM2"
-        }
+        val savedCpu = requireNotNull(ArcCpu.entries.getOrNull(savedChips ushr CPU_SHIFT)) { "The save state is damaged" }
+        require(savedCpu == model.cpu) { "The saved state is for a machine with an ${savedCpu.title}" }
         require(savedChips == chips) {
             "The saved state is for a machine " + (if (savedChips and HARD_DISC_CHIP != 0) "with" else "without") + " a hard disc controller"
         }
@@ -220,7 +232,7 @@ class ArcMachine(
 
     private companion object {
         const val HARD_DISC_CHIP = 1
-        const val ARM250_CHIPS = 2
+        const val CPU_SHIFT = 1
     }
 }
 
@@ -229,26 +241,39 @@ class ArcMachine(
  * the floppy drive (bits 0-3, active low), the side (bit 4, low for side 1),
  * the motor (bit 5) and IN USE (bit 6). Latch B (`&18`) holds the 1772's
  * density (bit 1) and reset (bit 3, low resets), and the printer strobe.
+ *
+ * The A540 has a latch C (`&48`) as well, for [vidc]: its clock (bits 0-1),
+ * 24, 25.175 or 36 MHz, and the polarity of the syncs (bits 2-3), which a
+ * picture here doesn't depend on. The other machines have no [vidc] to give.
+ *
  * Reading the bank gives what MAME's A310 gives: 0 at the latches and IOEB, &0F
  * at the monitor type, &FF elsewhere.
  */
-class Latches : IocPeripheral {
+class Latches(private val vidc: Vidc? = null) : IocPeripheral {
     var latchA = 0xFF
         private set
     var latchB = 0xFF
         private set
+    private var latchC = 0
     var onLatchA: ((Int) -> Unit)? = null
     var onLatchB: ((Int) -> Unit)? = null
 
     internal fun save(out: StateWriter) {
         out.int(latchA)
         out.int(latchB)
+        if (vidc != null) out.int(latchC)
     }
 
     /** Puts the latches back without telling the 1772, which restores its own view of them. */
     internal fun restore(input: StateReader) {
         latchA = input.int(0..0xFF)
         latchB = input.int(0..0xFF)
+        if (vidc != null) setLatchC(input.int(0..0xFF))
+    }
+
+    private fun setLatchC(value: Int) {
+        latchC = value
+        vidc?.clockKHz = Vidc.CLOCKS_KHZ[value and 3]
     }
 
     override fun read(offset: Int): Int = when (offset and 0xFC) {
@@ -268,6 +293,7 @@ class Latches : IocPeripheral {
                 latchB = value and 0xFF
                 onLatchB?.invoke(latchB)
             }
+            0x48 -> setLatchC(value and 0xFF)
         }
     }
 }

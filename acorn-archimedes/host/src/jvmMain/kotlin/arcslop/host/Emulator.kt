@@ -93,7 +93,6 @@ class Emulator(
     private var cmosDirtySince = -1L
     private var hardDiscSaved = hardDisc?.changes ?: 0L
     private var hardDiscDirtySince = -1L
-    private var deleteHeldUntil = -1L
     private val typist = Typist()
 
     /** Breakpoints, stepping and snapshots; only the emulation thread touches it. */
@@ -119,13 +118,7 @@ class Emulator(
         startMachine()
     }
 
-    /** A blank CMOS RAM needs RISC OS's defaults: hold DELETE through power-on, as on a new machine. */
     private fun startMachine() {
-        val fresh = machine.cmos.data.drop(0x10).all { it == 0.toByte() }
-        if (fresh) {
-            machine.keyboard.press(ArcKey.DELETE)
-            deleteHeldUntil = machine.clock.ticks + 3 * ArcClock.TICKS_PER_SECOND
-        }
         machine.cmos.time = ::hostTime
         cmosSaved = machine.cmos.changes
         machine.keyboard.onLedsChanged = null
@@ -353,7 +346,6 @@ class Emulator(
         discs.toTypedArray().copyInto(slots)
         typist.cancel(old)
         frameUnderWay = null
-        deleteHeldUntil = -1
         pointedAt = null
         fresh.cmos.time = ::hostTime
         machine = fresh
@@ -548,11 +540,6 @@ class Emulator(
     }
 
     private fun housekeeping(machine: ArcMachine) {
-        if (deleteHeldUntil in 0..machine.clock.ticks) {
-            deleteHeldUntil = -1
-            machine.keyboard.release(ArcKey.DELETE)
-            machine.keyboardChanged()
-        }
         if (machine.keyboard.leds != leds) {
             leds = machine.keyboard.leds
             listener.ledsChanged(leds)

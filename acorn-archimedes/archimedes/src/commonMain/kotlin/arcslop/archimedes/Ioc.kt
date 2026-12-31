@@ -24,8 +24,8 @@ interface IocPeripheral {
  * the A4x0/1's hard disc controller is bank 5 at speed 1 (`&32D0000`), where
  * the latches are at speed 2 (`&3350000`).
  *
- * With address bit 21 clear IOC leaves the access alone. On the ARM250
- * machines the Super I/O chip answers there: see [direct].
+ * With address bit 21 clear IOC leaves the access alone. On the ARM3 and
+ * ARM250 machines the Super I/O chip answers there: see [direct].
  *
  * IOC reads data from bits 16-23 of the data bus, which a byte store fills as
  * well as a word store, and returns it on bits 0-7 (16 bits for peripherals).

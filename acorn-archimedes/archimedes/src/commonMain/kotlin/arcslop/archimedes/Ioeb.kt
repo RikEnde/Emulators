@@ -39,14 +39,10 @@ class Ioeb(private val vidc: Vidc, private val joystickPorts: Boolean) : IocPeri
 
     private fun setControl(value: Int) {
         control = value
-        vidc.clockKHz = CLOCKS_KHZ[value and 3]
+        vidc.clockKHz = Vidc.CLOCKS_KHZ[value and 3]
     }
 
     internal fun save(out: StateWriter) = out.int(control)
 
     internal fun restore(input: StateReader) = setControl(input.int(0..0x0F))
-
-    private companion object {
-        val CLOCKS_KHZ = intArrayOf(24_000, 25_175, 36_000, 24_000)
-    }
 }

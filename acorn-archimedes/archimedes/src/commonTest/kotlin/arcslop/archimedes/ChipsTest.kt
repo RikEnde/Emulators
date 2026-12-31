@@ -303,6 +303,54 @@ class MemcTest {
         memc.readWord(0x18000)
         assertFalse(memc.abort())
     }
+
+    @Test
+    fun aSingleMemcMirrorsItsRam() {
+        memc.writeWord(0x2000000, 0x1234)
+        assertEquals(0x1234, memc.readWord(0x2400000))
+    }
+
+    @Test
+    fun eachMemcHasItsOwnRamAndPages() {
+        val memcs = Memc(0xC00000, rom, clock, severalMemcs = true)
+        memcs.writeWord(0x36E000C, 0)
+        // Bits 7 and 12 are the MEMC's number: logical page 1 is the first page of the third MEMC.
+        memcs.writeWord(0x3800000 or (1 shl 15) or (1 shl 12), 0)
+        memcs.writeWord(0x2000000, 0x1111)
+        memcs.writeWord(0x2800000, 0x3333)
+        assertEquals(0x1111, memcs.readWord(0x2000000))
+        assertEquals(0x3333, memcs.readWord(0x8000))
+        assertFalse(memcs.abort())
+    }
+
+    @Test
+    fun noMemcAnswersWhereThereIsNoRam() {
+        val memcs = Memc(0x800000, rom, clock, severalMemcs = true)
+        memcs.writeWord(0x36E000C, 0)
+        memcs.writeWord(0x2000000, 0x1111)
+        memcs.writeWord(0x2800000, 0x3333)
+        assertEquals(-1, memcs.readWord(0x2800000))
+        assertEquals(0x1111, memcs.readWord(0x2000000))
+        // A page of the third MEMC, which isn't there.
+        memcs.writeWord(0x3800000 or (1 shl 15) or (1 shl 12), 0)
+        memcs.readWord(0x8000)
+        assertTrue(memcs.abort())
+    }
+}
+
+/** Which clock VIDC runs from: only the A540 has the latch C to choose it. */
+class LatchCTest {
+    private fun clockAfterWriting(model: ArcModel, value: Int): Int {
+        val machine = ArcMachine(ByteArray(0x200000), model)
+        machine.ioc.write(0x3350048, value shl 16)
+        return machine.vidc.clockKHz
+    }
+
+    @Test
+    fun theA540ChoosesVidcsClock() {
+        assertEquals(listOf(24_000, 25_175, 36_000), (0..2).map { clockAfterWriting(ArcModel.A540, it) })
+        assertEquals(24_000, clockAfterWriting(ArcModel.A440_1, 1), "no latch C")
+    }
 }
 
 class FloppyDiscTest {

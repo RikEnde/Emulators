@@ -6,7 +6,8 @@ package arcslop.archimedes
  * Machine time in ticks of the 24 MHz crystal, from which the board derives
  * every other clock: the ARM2's 8 MHz (3 ticks) or the ARM250's 12 MHz (2),
  * IOC's 2 MHz timer clock (12 ticks), VIDC's pixel clocks of 24, 16, 12 and
- * 8 MHz, and its 1 MHz sound clock (24 ticks).
+ * 8 MHz, and its 1 MHz sound clock (24 ticks). Only the ARM3 has a crystal of
+ * its own, at 25 to 33 MHz: a clock of it is less than a tick.
  *
  * Chips that need to do something at a time to come ask for it with
  * [schedule]; the machine runs the CPU until the earliest such time and then
@@ -27,8 +28,9 @@ class ArcClock {
 
     companion object {
         const val TICKS_PER_SECOND = 24_000_000L
-        const val TICKS_PER_ARM2_CLOCK = 3
-        const val TICKS_PER_ARM250_CLOCK = 2
         const val TICKS_PER_MICROSECOND = 24
+
+        /** How many whole ticks go by in [clocks] of a clock of [megahertz]. */
+        fun ticksIn(clocks: Long, megahertz: Int): Long = clocks * TICKS_PER_MICROSECOND / megahertz
     }
 }

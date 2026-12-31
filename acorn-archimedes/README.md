@@ -1,15 +1,16 @@
 # Acorn Archimedes emulator
 
 An emulator of the Acorn Archimedes machines with an ARM2 (the A305, A310,
-A3000 and the A400 series, the first ARM machines) or an ARM250 (the A3010,
-A3020 and A4000 of 1992) in Kotlin Multiplatform. It is built
+A3000 and the A400 series, the first ARM machines), an ARM3 (the A540 of 1990 and
+the A5000 of 1991) or an ARM250 (the A3010, A3020 and A4000 of 1992) in Kotlin
+Multiplatform. It is built
 the same way as its siblings, the [Acorn Electron](../acorn-electron/README.md)
 and [BBC Micro](../bbc-micro/README.md) emulators: a platform-free emulation
 core, a host layer that runs it without
 any UI, a Swing desktop front end, and headless tests that run the real ROM.
 
 It runs RISC OS 3.11 to the desktop, reads and writes ADFS floppy discs and
-hard discs (ST506 on the A400 series, IDE on the A3020 and A4000), and plays
+hard discs (ST506 on the A400 series, IDE on the A5000s, A3020 and A4000), and plays
 sound. It saves the machine to carry
 on from later, and editors can debug ARM assembler on it over the Debug Adapter
 Protocol. By default it is an
@@ -23,6 +24,8 @@ A440/1: 4MB of RAM and a 20MB hard disc.
 ./run.sh --disc mydisc.adf             # with a disc in drive 0
 ./run.sh --model A310                  # a 1MB A310, with no hard disc
 ./run.sh --model A4000                 # an ARM250 machine, with an IDE hard disc
+./run.sh --model A5000-Alpha           # the fastest: an ARM3 at 33 MHz
+./run.sh --model A540 --ram 16M        # the most RAM
 ./run.sh --run programs/circles.bas    # build a BASIC source onto a disc and run it
 ./run.sh --run programs/hello.asm      # the same for ARM assembler
 ./run.sh --screenshot desktop.png      # no window: boot, save a PNG, exit
@@ -38,9 +41,9 @@ runs it. It needs a JDK 17 or newer: `$JAVA_HOME`, else `.tools/jdk`, else
 | Option | Meaning |
 |---|---|
 | `--roms DIR` | Directory with `riscos311.rom` (default: built in) |
-| `--model NAME` | `A305`, `A310`, `A3000`, `A410/1`, `A420/1`, `A440`, `A440/1`, `A3010`, `A3020` or `A4000` (default: `A440/1`) |
-| `--ram SIZE` | `512K`, `1M`, `2M` or `4M`, in place of the model's own |
-| `--hd FILE` | The hard disc image for drive :4, of the kind the model takes (default: `~/.arcslop/harddisc4.hdf`, or `idedisc4.hdf` there for the A3020 and A4000, made blank if missing). Without a window, a blank disc unless this is given |
+| `--model NAME` | `A305`, `A310`, `A3000`, `A410/1`, `A420/1`, `A440`, `A440/1`, `A540`, `A5000`, `A5000-Alpha`, `A3010`, `A3020` or `A4000` (default: `A440/1`) |
+| `--ram SIZE` | `512K`, `1M`, `2M` or `4M`, in place of the model's own. The A5000s also take `8M`; the A540 takes `4M`, `8M`, `12M` or `16M` |
+| `--hd FILE` | The hard disc image for drive :4, of the kind the model takes (default: `~/.arcslop/harddisc4.hdf`, or `idedisc4.hdf` there for the A5000s, A3020 and A4000, made blank if missing). Without a window, a blank disc unless this is given |
 | `--cmos FILE` | Where the CMOS RAM is kept (default: `~/.arcslop/cmos.bin`); a missing file starts with RISC OS's defaults |
 | `--state FILE` | Carry on from a save state made with Machine > Save State As (see [Save states](#save-states)) |
 | `--scale N` | Window size: 1, 1.5 or 2; 1 is 832 x 576 |
@@ -69,8 +72,8 @@ back when the drive motor stops; Insert Disc also takes a source or a `.bin`); *
 opens the debugger; **Keys** has keys a host keyboard lacks; **View** sets the
 size.
 
-The first run starts with blank CMOS RAM, so the emulator holds DELETE at power-on
-and RISC OS writes its default configuration.
+The first run has no CMOS RAM file, so the emulator starts with RISC OS's default
+configuration. Holding DELETE at power-on makes RISC OS write it again.
 
 ### Models
 
@@ -81,6 +84,9 @@ and RISC OS writes its default configuration.
 | A410/1 | ARM2 | 1MB | ST506 controller only (`--hd` adds a drive) |
 | A420/1 | ARM2 | 2MB | ST506, 20MB |
 | A440, A440/1 | ARM2 | 4MB | ST506, 20MB |
+| A540 | ARM3, 26 MHz | 4MB | |
+| A5000 | ARM3, 25 MHz | 2MB | IDE, 40MB |
+| A5000 Alpha | ARM3, 33 MHz | 4MB | IDE, 40MB |
 | A3010 | ARM250 | 1MB | |
 | A3020, A4000 | ARM250 | 2MB | IDE, 40MB |
 
@@ -90,10 +96,19 @@ and A440s had the MEMC1. The A440's hard disc interface is modelled as the
 A440/1's.
 
 The ARM250 has the CPU, MEMC, IOC and VIDC on one chip, and runs at 12 MHz
-where the ARM2 runs at 8. Its machines have an IOEB, and an 82C711 for the
-discs, so they also take 1.6MB high density floppies (F format); on the ARM2
-models such a disc can't be read. The A4000 is an A3020 in another case.
-Not emulated: joysticks (the A3010's ports have nothing plugged in), the
+where the ARM2 runs at 8. The ARM3 runs at 25 to 33 MHz, as long as its 4K cache
+has what it needs: memory runs at 12. RISC OS turns the cache on; `*Cache Off`
+makes the A5000 about as fast as an ARM250 machine.
+
+The A540 is built like the ARM2 models, with a faster CPU, a choice of video
+clocks for VGA monitors, and a MEMC for every 4MB of RAM, up to 16MB. Its hard
+disc was a SCSI one on an expansion card, with its driver in the card's own ROM.
+Expansion cards aren't emulated, so here it has floppies only.
+
+The A5000s and the ARM250 machines have an IOEB, and an 82C711 for the discs, so they
+also take 1.6MB high density floppies (F format); on the other models such a disc
+can't be read. (The first A5000s had an 82C710.) The A4000 is an A3020 in
+another case. Not emulated: joysticks (the A3010's ports have nothing plugged in), the
 82C711's serial and printer ports, and the chip with the machine's unique
 number.
 
@@ -295,22 +310,24 @@ double-click an application. At the F12 command line, start one with
 |---|---|---|
 | ARM2 | `../common/cpu/arm/.../Arm2.kt` | 26-bit, all four modes and banked registers, MUL/MLA, aborts; S/N/I cycle timing at 8 MHz. No SWP or coprocessors, as on the ARM2 |
 | ARM250 | `../common/cpu/arm/.../Arm250.kt` | The ARM2 with SWP and SWPB, at 12 MHz; its MEMC, IOC and VIDC are those below |
+| ARM3 | `../common/cpu/arm/.../Arm3.kt`, `.../Arm3Cache.kt` | The ARM2 with SWP, SWPB and coprocessor 15, at 25, 26 or 33 MHz, with a 4K cache. The cache counts for time only, so a program that forgets to flush it still works. No floating point unit (FPA) |
 | Disassembler | `../common/cpu/arm/.../Disassembler.kt` | Acorn syntax |
-| Debugger | `../common/cpu/arm/.../Debugger.kt`, `../common/debugger/` | Breakpoints and stepping for any ARM2 or ARM250 machine; the Swing window |
-| MEMC1a | `archimedes/.../Memc.kt` | Page table (CAM) and protection levels, 512K-4M RAM, ROM at 0 after reset, video, cursor and sound DMA |
+| Debugger | `../common/cpu/arm/.../Debugger.kt`, `../common/debugger/` | Breakpoints and stepping for any of the machines; the Swing window |
+| MEMC1a | `archimedes/.../Memc.kt` | Page table (CAM) and protection levels, 512K-4M RAM, or up to 16M with several MEMCs, ROM at 0 after reset, video, cursor and sound DMA |
 | IOC | `archimedes/.../Ioc.kt` | Timers, IRQ/FIQ, the keyboard serial link, I2C, the peripheral banks; no podules |
 | VIDC1a | `archimedes/.../Vidc.kt` | Line-based picture, 1-8 bpp, cursor, logarithmic stereo sound |
 | Keyboard | `archimedes/.../Keyboard.kt` | The keyboard's own processor, at the protocol level: keys, mouse, LEDs |
 | PCF8583 | `archimedes/.../Pcf8583.kt` | CMOS RAM and the real-time clock, on I2C |
 | WD1772 | `archimedes/.../Wd1772.kt` | The ARM2 models' floppy controller, with ADFS D/E (800K), L (640K), M and S images |
 | HD63463 | `archimedes/.../Hd63463.kt` | The A4x0/1's ST506 hard disc controller, at `&32D0000`, as RISC OS's ADFS drives it; commands finish at once |
-| IOEB | `archimedes/.../Ioeb.kt` | The ARM250 models' extra I/O chip: VIDC's clock, the monitor type and the A3010's joystick ports |
-| 82C711 | `archimedes/.../SuperIo.kt`, `.../Fdc765.kt` | The ARM250 models' Super I/O chip, at `&3010000`: its configuration, and its floppy controller, with the same images as the WD1772 and F (1.6MB). Its serial and printer ports read as idle |
-| IDE | `archimedes/.../Ide.kt` | The A3020's and A4000's hard disc, through the 82C711; commands finish at once |
+| Latches | `archimedes/.../ArcMachine.kt` | The ARM2 models' and the A540's drive select and disc control; on the A540 also latch C, at `&3350048`: VIDC's clock |
+| IOEB | `archimedes/.../Ioeb.kt` | The A5000s' and ARM250 models' extra I/O chip: VIDC's clock, the monitor type and the A3010's joystick ports |
+| 82C711 | `archimedes/.../SuperIo.kt`, `.../Fdc765.kt` | The A5000s' and ARM250 models' Super I/O chip, at `&3010000`: its configuration, and its floppy controller, with the same images as the WD1772 and F (1.6MB). Its serial and printer ports read as idle |
+| IDE | `archimedes/.../Ide.kt` | The A5000s', A3020's and A4000's hard disc, through the 82C711; commands finish at once |
 | Save states | `archimedes/.../ArcSnapshot.kt`, `../common/cpu/core/.../StateData.kt` | Every chip's state, the CPU's and the discs', in a versioned binary format |
 
 The machine runs about eight times faster than real time (25 seconds in about 3) when
-nothing holds it back.
+nothing holds it back; the ARM3 models about four times.
 
 ## Build and test
 
@@ -327,8 +344,9 @@ be passed on. They aren't signed, so macOS asks before opening the app the
 first time (Control-click it and choose Open).
 
 The ROM tests boot RISC OS headless: to the desktop, with DELETE held to reset
-the CMOS RAM, and with a blank disc that is formatted (`*Format 0 L`, and `F`
-on an A3010) and saved to; and as an A440/1, A3020 and A4000 that read, write
+the CMOS RAM, and with 8 to 16MB of RAM; with a blank disc that is formatted
+(`*Format 0 L`, and `F` on an A3010 and A5000) and saved to; and as an A440/1,
+A5000, A3020 and A4000 that read, write
 and make directories on a devkit hard disc, and load and save a file over
 several cylinders. A machine
 restored from a save state at the desktop carries on exactly as the one it was
@@ -353,7 +371,7 @@ Archimedes on the host. The assembler takes its instruction set from
   BASIC's: `PRINTX` is `PRINT X`, `COUNTER` stays a name, nothing is
   tokenised after `PROC` or `FN` or in strings, line numbers after `GOTO` and
   friends are encoded, and an `ELSE` that starts a line becomes &CC.
-- `Assembler.kt`, `Expression.kt`: a multi-pass ARM2 and ARM250 assembler in the syntax of
+- `Assembler.kt`, `Expression.kt`: a multi-pass assembler for the ARM2, and SWP, in the syntax of
   BASIC V's `[ ... ]`, with BASIC expressions (including `%` binary and the
   shifts `<<`, `>>` and `>>>`) and `SWI "OS_..."` names from the kernel's own
   list.

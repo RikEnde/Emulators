@@ -6,8 +6,8 @@ import slop.cpu.StateReader
 import slop.cpu.StateWriter
 
 /**
- * The 82C711, the PC's combined I/O chip, which the A3010, A3020 and A4000 use
- * for the floppy discs, the hard disc and the serial and printer ports. It is
+ * The 82C711, the PC's combined I/O chip, which the A5000s, A3010, A3020 and A4000
+ * use for the floppy discs, the hard disc and the serial and printer ports. It is
  * on IOC's bus but selected without it, where address bit 21 is clear:
  *
  * | Address | |

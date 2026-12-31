@@ -34,8 +34,14 @@ import slop.cpu.ArmBus
  * through MEMC's own mapping, which differs for each page size; RISC OS sizes
  * its memory by the mirrors that leaves. This follows MAME's `acorn_memc.cpp`
  * and `aa310.cpp`, as do the encodings of the page table entries.
+ *
+ * With [severalMemcs], as in the A540, every 4 MiB of RAM has a MEMC of its
+ * own, numbered from 0, which answers only for its own part of physical RAM.
+ * They act as one, and are one here: all hear the writes to the registers,
+ * each keeps the page table entries with its number, and the first does the
+ * DMA. Where there is no RAM no MEMC answers, so there are no mirrors.
  */
-class Memc(ramSize: Int, rom: ByteArray, private val clock: ArcClock) : ArmBus {
+class Memc(ramSize: Int, rom: ByteArray, private val clock: ArcClock, private val severalMemcs: Boolean = false) : ArmBus {
     /** Physical RAM as words; at least 2 MiB, with smaller sizes mirrored inside it. */
     val ram = IntArray(maxOf(ramSize, 0x200000) / 4)
     val ramSize: Int = ramSize
@@ -93,12 +99,13 @@ class Memc(ramSize: Int, rom: ByteArray, private val clock: ArcClock) : ArmBus {
     private val rowMask = when (ramSize) {
         0x80000 -> 0x0FF7FF
         0x100000 -> 0x1FF7FF
-        else -> ramSize - 1
+        else -> if (severalMemcs) PHYSICAL_MASK else ramSize - 1
     }
     private val rowColumn = ramSize < 0x200000
 
     init {
-        require(ramSize in RAM_SIZES) { "RAM must be 512 KiB, 1, 2 or 4 MiB" }
+        require(ramSize in RAM_SIZES) { "RAM must be 512 KiB, 1, 2, 4, 8, 12 or 16 MiB" }
+        require(if (severalMemcs) ramSize % RAM_PER_MEMC == 0 else ramSize <= RAM_PER_MEMC) { "A MEMC takes 4 MiB of RAM" }
         require(rom.size <= ROM_SIZE && ROM_SIZE % rom.size == 0) { "The ROM must be 512 KiB, 1 MiB or 2 MiB" }
         // A smaller ROM appears repeated through the 2 MiB.
         for (i in this.rom.indices) {
@@ -181,7 +188,8 @@ class Memc(ramSize: Int, rom: ByteArray, private val clock: ArcClock) : ArmBus {
         if (address >= VIDC_BASE) return 0 // no low ROM fitted
         if (!privileged) return abortAccess()
         return if (address < IOC_BASE) {
-            ramWord(address and 0xFFFFFF)
+            val physical = address and PHYSICAL_MASK
+            if (isFitted(physical)) ramWord(physical) else NO_RAM
         } else {
             ioc.read(address, byte)
         }
@@ -195,7 +203,8 @@ class Memc(ramSize: Int, rom: ByteArray, private val clock: ArcClock) : ArmBus {
         }
         when {
             address < IOC_BASE -> {
-                val physical = address and 0xFFFFFF
+                val physical = address and PHYSICAL_MASK
+                if (!isFitted(physical)) return
                 if (byte) storeByte(physical, value) else ram[ramIndex(physical)] = value
             }
             address < VIDC_BASE -> ioc.write(address, value)
@@ -236,6 +245,9 @@ class Memc(ramSize: Int, rom: ByteArray, private val clock: ArcClock) : ArmBus {
         }
         return address ushr 2
     }
+
+    /** Some MEMC answers for physical offset [physical]: a single one does for all of them, with mirrors. */
+    private fun isFitted(physical: Int) = !severalMemcs || physical < ramSize
 
     private fun ramWord(physical: Int): Int = ram[ramIndex(physical)]
 
@@ -283,7 +295,7 @@ class Memc(ramSize: Int, rom: ByteArray, private val clock: ArcClock) : ArmBus {
                     if (physicalPage < 0) 0 else ramWord((physicalPage shl shift) or (a and ((1 shl shift) - 1)))
                 }
             }
-            a < IOC_BASE -> ramWord(a and 0xFFFFFF)
+            a < IOC_BASE -> (a and PHYSICAL_MASK).let { if (isFitted(it)) ramWord(it) else NO_RAM }
             a >= ROM_HIGH -> rom[(a and ROM_MASK) ushr 2]
             else -> 0
         }
@@ -372,6 +384,7 @@ class Memc(ramSize: Int, rom: ByteArray, private val clock: ArcClock) : ArmBus {
             }
         }
         val page = physical + memcNumber * 0x80
+        if (!isFitted(page shl (12 + pageSize))) return
         // Each physical page answers to one logical page.
         val previous = logicalOf[page]
         if (previous >= 0 && pages[previous] == page) pages[previous] = -1
@@ -491,7 +504,8 @@ class Memc(ramSize: Int, rom: ByteArray, private val clock: ArcClock) : ArmBus {
     }
 
     companion object {
-        val RAM_SIZES = listOf(0x80000, 0x100000, 0x200000, 0x400000)
+        val RAM_SIZES = listOf(0x80000, 0x100000, 0x200000, 0x400000, 0x800000, 0xC00000, 0x1000000)
+        const val RAM_PER_MEMC = 0x400000
         const val ROM_SIZE = 0x200000
         private const val ROM_MASK = ROM_SIZE - 1
         const val LOGICAL_TOP = 0x2000000
@@ -499,6 +513,10 @@ class Memc(ramSize: Int, rom: ByteArray, private val clock: ArcClock) : ArmBus {
         const val VIDC_BASE = 0x3400000
         const val MEMC_REGISTERS = 0x3600000
         const val ROM_HIGH = 0x3800000
+
+        /** The 16 MiB of physical RAM there is room for, and what the bus gives where none is fitted. */
+        private const val PHYSICAL_MASK = 0xFFFFFF
+        private const val NO_RAM = -1
 
         /** For each page size, the physical address bit that becomes each bit of the RAM address, from bit 23 down. */
         private val ROW_COLUMN_ORDER = listOf(

@@ -47,7 +47,7 @@ count = 10              ; a constant
 - Every ARM2 instruction, with conditions and the `S`, `P`, `B` and `T`
   suffixes, stack (`FD`, `ED`, `FA`, `EA`) and plain (`IA`, `IB`, `DA`, `DB`)
   block transfer modes, `!` and `^`. Registers are `R0`-`R15`, `PC`, `LR` and `SP`.
-  `SWP` and `SWPB` too, for the ARM250 machines; on an ARM2 they are undefined.
+  `SWP` and `SWPB` too, for the ARM250 and ARM3 machines; on an ARM2 they are undefined.
 - Operands are BASIC expressions: `&` hex, `%` binary, `ASC"A"`, `DIV`, `MOD`,
   `AND`, `OR`, `EOR`, `<<`, `>>`, `>>>` and labels, before or after.
 - The SWI names are the kernel's (`OS_...`). For others, such as Wimp SWIs, use

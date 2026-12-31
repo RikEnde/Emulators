@@ -65,7 +65,7 @@ class Vidc(private val clock: ArcClock, private val memc: Memc, private val ioc:
     private val hDisplayStart get() = rawHorizontal[3] * 2 + DISPLAY_DELAY[(control ushr 2) and 3]
     private val hDisplayEnd get() = rawHorizontal[4] * 2 + DISPLAY_DELAY[(control ushr 2) and 3]
 
-    /** VIDC's own clock, which its pixel clocks divide: 24 MHz, but the machines with an IOEB can choose another. */
+    /** VIDC's own clock, which its pixel clocks divide: 24 MHz, but the A540 and the machines with an IOEB can choose another. */
     internal var clockKHz = STANDARD_CLOCK_KHZ
 
     /** The beam is in the horizontal sync pulse, which starts each line. */
@@ -429,6 +429,9 @@ class Vidc(private val clock: ArcClock, private val memc: Memc, private val ioc:
         const val HEIGHT = 1024
 
         private const val STANDARD_CLOCK_KHZ = 24_000
+
+        /** The clocks to choose from, by the two bits that do it on an IOEB or an A540's latch C. */
+        internal val CLOCKS_KHZ = intArrayOf(24_000, 25_175, 36_000, 24_000)
 
         /** Display start and end lag by this many pixels for 1, 2, 4 and 8 bits per pixel (MAME). */
         private val DISPLAY_DELAY = intArrayOf(19, 11, 7, 5)

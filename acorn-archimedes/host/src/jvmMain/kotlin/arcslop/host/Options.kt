@@ -10,13 +10,15 @@ import kotlin.system.exitProcess
 const val USAGE = """Usage: acorn-archimedes [options]
   --roms DIR          Directory with riscos311.rom (default: built in)
   --model NAME        A305, A310, A3000, A410/1, A420/1, A440 or A440/1 with an
-                      ARM2, or A3010, A3020 or A4000 with an ARM250
+                      ARM2; A540, A5000 or A5000-Alpha with an ARM3; or A3010,
+                      A3020 or A4000 with an ARM250
                       (default: A440/1, with a 20MB hard disc)
-  --ram SIZE          512K, 1M, 2M or 4M, in place of the model's own
+  --ram SIZE          512K, 1M, 2M or 4M, in place of the model's own; also 8M
+                      for the A5000s; 4M, 8M, 12M or 16M for the A540
   --hd FILE           The hard disc image for drive :4 (default:
-                      ~/.arcslop/harddisc4.hdf, or idedisc4.hdf for the A3020
-                      and A4000's IDE, made blank if missing; without a window,
-                      a blank disc unless this is given)
+                      ~/.arcslop/harddisc4.hdf, or idedisc4.hdf for the IDE of
+                      the A5000s, A3020 and A4000, made blank if missing; without
+                      a window, a blank disc unless this is given)
   --cmos FILE         Where the CMOS RAM is kept (default: ~/.arcslop/cmos.bin);
                       a missing file starts with RISC OS's defaults
   --state FILE        Carry on from a save state made with Machine > Save State As
@@ -24,7 +26,7 @@ const val USAGE = """Usage: acorn-archimedes [options]
                       quit, unless the options set up the machine another way)
   --scale N           Window size: 1, 1.5 or 2; 1 is 832 x 576 (default: 1)
   --disc FILE         Put an ADFS disc image (.adf, .adl) in drive 0 (1.6MB ones
-                      are for the ARM250 models only); a BASIC
+                      are for the A5000s and ARM250 models only); a BASIC
                       (.bas) or assembler (.asm) source, or machine code given
                       with its load address (code.bin@8000), is built onto a
                       disc first
@@ -121,7 +123,10 @@ data class Options(
                         "1M", "1" -> 0x100000
                         "2M", "2" -> 0x200000
                         "4M", "4" -> 0x400000
-                        else -> throw IllegalArgumentException("--ram must be 512K, 1M, 2M or 4M")
+                        "8M", "8" -> 0x800000
+                        "12M", "12" -> 0xC00000
+                        "16M", "16" -> 0x1000000
+                        else -> throw IllegalArgumentException("--ram must be 512K, 1M, 2M, 4M, 8M, 12M or 16M")
                     })
                     "--cmos" -> options.copy(cmosFile = File(value()), cmosGiven = true)
                     "--scale" -> options.copy(scale = value().toDoubleOrNull()?.takeIf { it in 0.5..3.0 }
@@ -146,6 +151,10 @@ data class Options(
                     else -> throw IllegalArgumentException("Unknown option: $arg")
                 }
                 i++
+            }
+            if (options.ramSize != null && options.ramSize !in options.model.ramSizes) {
+                val sizes = options.model.ramSizes.joinToString(", ") { if (it < 0x100000) "${it / 1024}K" else "${it / 0x100000}M" }
+                throw IllegalArgumentException("--ram for the ${options.model.title} must be one of $sizes")
             }
             if (options.run != null && (options.discs[0] != null || options.typeText != null)) {
                 throw IllegalArgumentException("--run puts in its own disc and types its own command: no --disc or --type with it")

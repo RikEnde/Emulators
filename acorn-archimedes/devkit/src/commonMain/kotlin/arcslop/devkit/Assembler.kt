@@ -48,7 +48,7 @@ class Assembly(
  *   CMP and CMN), MUL and MLA, LDR and STR (with `B` and `T`), LDM and STM
  *   (IA, IB, DA, DB or FD, ED, FA, EA, with `!` and `^`), B, BL and SWI, each
  *   with a condition. ADR puts an address in a register with one ADD or SUB
- *   from PC. SWP (with `B`) is there for the ARM250; on an ARM2 it is
+ *   from PC. SWP (with `B`) is there for the ARM250 and ARM3; on an ARM2 it is
  *   undefined. No coprocessor instructions.
  * - Registers are R0-R15, PC, and LR and SP for R14 and R13.
  * - Operands are BASIC expressions; see [Expression]. `SWI "OS_WriteC"`
