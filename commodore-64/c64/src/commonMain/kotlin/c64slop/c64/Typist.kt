@@ -18,7 +18,7 @@ import c64slop.c64.KeyboardMatrix.Key
  */
 class Typist {
     private sealed interface Item {
-        data class Text(val char: Char) : Item
+        data class Text(val char: Char, val pasted: Boolean) : Item
 
         /** Keys held together; [onPress] runs once they are all down (e.g. RESTORE). */
         data class Chord(val keys: List<Key>, val holdFrames: Int, val onPress: ((C64Machine) -> Unit)?) : Item
@@ -39,12 +39,15 @@ class Typist {
 
     val busy: Boolean get() = pending.isNotEmpty() || held.isNotEmpty() || waitFrames > 0
 
-    /** Queue [text]; characters the C64 cannot type are skipped and returned. */
-    fun enqueue(text: String, delayFrames: Int = 0): Set<Char> {
+    /** The next thing to do is type pasted text. */
+    val pasting: Boolean get() = (pending.firstOrNull() as? Item.Text)?.pasted == true
+
+    /** Queue [text], [pasted] or not; characters the C64 cannot type are skipped and returned. */
+    fun enqueue(text: String, delayFrames: Int = 0, pasted: Boolean = false): Set<Char> {
         val skipped = mutableSetOf<Char>()
         val normalised = text.replace("\r\n", "\n").replace('\t', ' ')
         for (char in normalised) {
-            if (KeyboardText.canType(char)) pending += Item.Text(char) else skipped += char
+            if (KeyboardText.canType(char)) pending += Item.Text(char, pasted) else skipped += char
         }
         waitFrames = maxOf(waitFrames, delayFrames)
         return skipped
@@ -85,10 +88,7 @@ class Typist {
     }
 
     fun onFrame(machine: C64Machine) {
-        if (waitFrames > 0) {
-            waitFrames--
-            return
-        }
+        if (waitFrames > 0 && --waitFrames > 0) return
         finalKey?.let { key ->
             machine.keyboard.press(key)
             finalKey = null
@@ -139,7 +139,13 @@ class Typist {
     private companion object {
         const val PRESS_FRAMES = 2
         const val RELEASE_FRAMES = 2
-        const val RETURN_FRAMES = 8
+
+        /**
+         * BASIC moves the program up for a new line and links all its lines
+         * again, which takes most of a second for a program that fills memory.
+         * The KERNAL only keeps ten keys meanwhile.
+         */
+        const val RETURN_FRAMES = 40
         const val MODIFIER_LEAD_FRAMES = 1
 
         /** The KERNAL's cursor blink switch: 0 while the editor waits for a key. */

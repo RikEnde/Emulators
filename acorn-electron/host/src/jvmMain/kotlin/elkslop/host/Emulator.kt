@@ -29,7 +29,8 @@ import java.util.concurrent.ConcurrentLinkedQueue
  * blocking audio device sets the pace (its sample clock is the master clock);
  * without sound, the thread sleeps to match emulated time to wall time. With
  * [fastTape] on, it runs flat out while the machine reads or records a tape, so software
- * still sees the real timing and can't tell.
+ * still sees the real timing and can't tell. It does the same while it types
+ * pasted text.
  *
  * The cassette, discs, cartridges and printer stay when the machine is
  * switched off and on, or for another model; a model without the Plus 3 or
@@ -413,10 +414,10 @@ class Emulator(
         else -> 0x80
     }
 
-    /** Characters the Electron cannot type are skipped and returned. */
-    fun type(text: String, delayFrames: Int = 0): Set<Char> {
+    /** Type [text], flat out if it is [pasted]; characters the Electron cannot type are skipped and returned. */
+    fun type(text: String, delayFrames: Int = 0, pasted: Boolean = false): Set<Char> {
         val skipped = text.filter { it != '\t' && CharacterKeys.forCharacter(it, capsLock = true) == null }
-        post { typer.enqueue(text, delayFrames) }
+        post { typer.enqueue(text, delayFrames, pasted) }
         return skipped.toSet()
     }
 
@@ -477,7 +478,7 @@ class Emulator(
                 }
 
                 val count = machine.ula.sound.drainSamples(samples)
-                if (fastTape && tapeMoving(machine.ula.cassette, tape)) {
+                if (typer.pasting || fastTape && tapeMoving(machine.ula.cassette, tape)) {
                     audio?.rest()
                     paceStart = System.nanoTime()
                     paceTicks = 0

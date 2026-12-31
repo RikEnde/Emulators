@@ -44,7 +44,7 @@ object KeyboardText {
  */
 class Typist {
     private sealed interface Item {
-        class Text(val char: Char) : Item
+        class Text(val char: Char, val pasted: Boolean) : Item
         class Keys(val keys: List<ArcKey>, val holdTicks: Long) : Item
         class Wait(val ticks: Long) : Item
         class Action(val run: (ArcMachine) -> Unit) : Item
@@ -58,12 +58,15 @@ class Typist {
 
     val busy: Boolean get() = pending.isNotEmpty() || held.isNotEmpty()
 
-    /** Queue [text], after [delayTicks] of quiet; returns the characters that can't be typed, which are skipped. */
-    fun enqueue(text: String, delayTicks: Long = 0): Set<Char> {
+    /** The next thing to do is type pasted text. */
+    val pasting: Boolean get() = (pending.firstOrNull() as? Item.Text)?.pasted == true
+
+    /** Queue [text], [pasted] or not, after [delayTicks] of quiet; returns the characters that can't be typed, which are skipped. */
+    fun enqueue(text: String, delayTicks: Long = 0, pasted: Boolean = false): Set<Char> {
         if (delayTicks > 0) pending += Item.Wait(delayTicks)
         val skipped = mutableSetOf<Char>()
         for (char in text.replace("\r\n", "\n").replace('\t', ' ')) {
-            if (KeyboardText.canType(char)) pending += Item.Text(char) else skipped += char
+            if (KeyboardText.canType(char)) pending += Item.Text(char, pasted) else skipped += char
         }
         return skipped
     }
@@ -87,6 +90,7 @@ class Typist {
 
     fun cancel(machine: ArcMachine) {
         pending.clear()
+        nextAt = 0 // The next machine's clock may be behind this one's.
         release(machine)
     }
 
@@ -132,8 +136,9 @@ class Typist {
     }
 
     companion object {
-        const val PRESS_TICKS = 40L * ArcClock.TICKS_PER_SECOND / 1000
-        const val RELEASE_TICKS = 40L * ArcClock.TICKS_PER_SECOND / 1000
+        /** Two frames at 50 Hz, with some to spare: a frame can be a little under 20 ms, and waiting for 40 would take a third. */
+        const val PRESS_TICKS = 35L * ArcClock.TICKS_PER_SECOND / 1000
+        const val RELEASE_TICKS = 35L * ArcClock.TICKS_PER_SECOND / 1000
         const val RETURN_TICKS = 150L * ArcClock.TICKS_PER_SECOND / 1000
     }
 }

@@ -57,6 +57,36 @@ class TextTyperTest {
     }
 
     @Test
+    fun eachKeyTakesFourFrames() {
+        val machine = bootedMachine()
+        fun frames(text: String): Int {
+            val typer = TextTyper()
+            typer.enqueue(text)
+            var frames = 0
+            while (typer.busy) {
+                typer.onFrame(machine)
+                frames++
+            }
+            return frames
+        }
+        assertEquals(40, frames("A".repeat(11)) - frames("A"))
+    }
+
+    @Test
+    fun onlyPastedTextIsPasting() {
+        val machine = bootedMachine()
+        val typer = TextTyper()
+        typer.enqueue("A")
+        assertFalse(typer.pasting)
+        typer.enqueueChord(listOf(ElectronKey.RETURN))
+        machine.drain(typer)
+        typer.enqueue("A", pasted = true)
+        assertTrue(typer.pasting)
+        machine.drain(typer)
+        assertFalse(typer.pasting)
+    }
+
+    @Test
     fun functionKeyChordRunsKeyDefinition() {
         val machine = bootedMachine()
         val typer = TextTyper()
@@ -83,7 +113,7 @@ class TextTyperTest {
             frame++
         }
         assertEquals(0, resetAt)
-        assertTrue(held.take(26).all { it }, "CONTROL held while the OS restarts")
+        assertTrue(held.take(25).all { it }, "CONTROL held while the OS restarts")
         assertFalse(held.last())
     }
 

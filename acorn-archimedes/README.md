@@ -374,6 +374,7 @@ Archimedes on the host. The assembler takes its instruction set from
   `:devkit:buildPrograms`.
 
 `archimedes/.../Typist.kt` types for `--run`, `--type` and Paste as Typing.
+Pasted text is typed with the machine running flat out, without sound.
 Its character map was found by typing every key into BASIC: RISC OS 3.11's UK
 keyboard has `@` on Shift+2 and `"` on Shift+'.
 
