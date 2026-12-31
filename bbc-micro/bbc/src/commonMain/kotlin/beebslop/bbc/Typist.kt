@@ -17,7 +17,7 @@ import beebslop.bbc.KeyboardMatrix.Key
  */
 class Typist {
     private sealed interface Item {
-        data class Text(val char: Char) : Item
+        data class Text(val char: Char, val pasted: Boolean) : Item
 
         /** Keys held together; [onPress] runs once they are all down (e.g. BREAK). */
         data class Chord(val keys: List<Key>, val holdFrames: Int, val onPress: ((BbcMachine) -> Unit)?) : Item
@@ -32,12 +32,15 @@ class Typist {
 
     val busy: Boolean get() = pending.isNotEmpty() || held.isNotEmpty() || waitFrames > 0
 
-    /** Queue [text]; characters the BBC cannot type are skipped and returned. */
-    fun enqueue(text: String, delayFrames: Int = 0): Set<Char> {
+    /** The next thing to do is type pasted text. */
+    val pasting: Boolean get() = (pending.firstOrNull() as? Item.Text)?.pasted == true
+
+    /** Queue [text], [pasted] or not; characters the BBC cannot type are skipped and returned. */
+    fun enqueue(text: String, delayFrames: Int = 0, pasted: Boolean = false): Set<Char> {
         val skipped = mutableSetOf<Char>()
         val normalised = text.replace("\r\n", "\n").replace('\t', ' ')
         for (char in normalised) {
-            if (KeyboardText.canType(char)) pending += Item.Text(char) else skipped += char
+            if (KeyboardText.canType(char)) pending += Item.Text(char, pasted) else skipped += char
         }
         waitFrames = maxOf(waitFrames, delayFrames)
         return skipped
@@ -58,10 +61,7 @@ class Typist {
     }
 
     fun onFrame(machine: BbcMachine) {
-        if (waitFrames > 0) {
-            waitFrames--
-            return
-        }
+        if (waitFrames > 0 && --waitFrames > 0) return
         finalKey?.let { key ->
             machine.keyboard.press(key)
             finalKey = null

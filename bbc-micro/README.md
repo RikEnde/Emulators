@@ -252,7 +252,8 @@ There are two layouts, chosen in **Keys > Keyboard Layout**:
 The title bar shows `[CAPS]` and `[SHIFT LOCK]` while their LEDs are lit. With
 CAPS LOCK on, a letter is a capital with or without SHIFT, as on the real
 machine. Paste as Typing turns CAPS LOCK off when it meets lower case, and skips
-characters the BBC can't type, such as `` ` ``.
+characters the BBC can't type, such as `` ` ``. The machine runs flat out, without
+sound, until the text is typed; **Edit > Stop Typing** ends it early.
 
 ### Tapes
 

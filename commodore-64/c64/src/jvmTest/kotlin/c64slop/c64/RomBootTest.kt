@@ -53,6 +53,21 @@ class RomBootTest {
     }
 
     @Test
+    fun eachKeyTakesFourFrames() = withBootedMachine { machine ->
+        val typist = Typist()
+        fun frames(text: String): Int {
+            typist.enqueue(text)
+            var frames = 0
+            while (typist.busy) {
+                typist.onFrame(machine)
+                frames++
+            }
+            return frames
+        }
+        assertEquals(40, frames("A".repeat(11)) - frames("A"))
+    }
+
+    @Test
     fun loadedBasicProgramRuns() = withBootedMachine { machine ->
         // 10 PRINT "HI"  (tokenised: next-line link, line number, PRINT token $99)
         val line = byteArrayOf(0x0C, 0x08, 10, 0, 0x99.toByte(), 0x20, 0x22, 0x48, 0x49, 0x22, 0, 0, 0)

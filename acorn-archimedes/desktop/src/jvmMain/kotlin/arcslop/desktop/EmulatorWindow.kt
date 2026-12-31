@@ -365,7 +365,7 @@ class EmulatorWindow(private val roms: Roms, private val options: Options) {
         } catch (e: Exception) {
             null
         } ?: return
-        emulator.type(text)
+        emulator.type(text, pasted = true)
     }
 
     private fun chooseProgram() {

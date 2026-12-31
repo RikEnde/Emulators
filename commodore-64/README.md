@@ -216,7 +216,9 @@ There are two layouts, chosen in **Keys > Keyboard Layout**:
 As on the real machine, a letter typed without SHIFT is a capital, and with
 SHIFT a graphics character; C= + SHIFT switches to the lower-case character set.
 Paste as Typing types letters in either case as capitals, so listings paste
-whatever their case, and skips characters the C64 can't type, such as `{`.
+whatever their case, and skips characters the C64 can't type, such as `{`. The
+machine runs flat out, without sound, until the text is typed; **Edit > Stop
+Typing** ends it early.
 
 No joystick is needed: the arrow keys act as one in port 2, where most games
 read it. Space and Enter are its fire button as well as the C64's own Space and

@@ -27,7 +27,8 @@ import java.util.concurrent.ConcurrentLinkedQueue
  * Only the emulation thread touches the machine. Other threads talk to it
  * through [post] and read the picture through [copyFrame]. With sound on, the
  * blocking audio device sets the pace; without, the thread sleeps to match
- * emulated time to wall time.
+ * emulated time to wall time. While it types pasted text it runs flat out, so
+ * software still sees the real timing and can't tell.
  *
  * The CMOS RAM is saved to [cmosFile], if there is one, a few seconds after
  * RISC OS changes it and when the emulator stops. A disc inserted from a file
@@ -217,8 +218,8 @@ class Emulator(
     /** Set or clear a breakpoint, as for --break; the debugger window has [debugTarget]. */
     fun setBreakpoint(address: Int, on: Boolean) = debugTarget.setBreakpoint(address, on)
 
-    /** Type [text] now, as if at the keyboard. */
-    fun type(text: String) = post { typist.enqueue(text) }
+    /** Type [text] now, as if at the keyboard, but flat out if it is [pasted]. */
+    fun type(text: String, pasted: Boolean = false) = post { typist.enqueue(text, pasted = pasted) }
 
     /** The reset button: RISC OS restarts, keeping its memory. */
     fun reset() = post { it.reset() }
@@ -485,6 +486,13 @@ class Emulator(
             } catch (e: Exception) {
                 paused = true
                 listener.stopped(e)
+                continue
+            }
+            if (typist.pasting) {
+                soundMachine?.vidc?.drainSamples(samples)
+                audio?.rest()
+                paceStart = System.nanoTime()
+                paceTicks = 0
                 continue
             }
             if (audio != null) {

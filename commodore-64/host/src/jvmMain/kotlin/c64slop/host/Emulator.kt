@@ -35,7 +35,8 @@ import java.util.zip.CRC32
  * blocking audio device sets the pace (its sample clock is the master clock);
  * without sound, the thread sleeps to match emulated time to wall time. With
  * [fastTape] on, it runs flat out while the cassette motor runs, so software
- * still sees the real timing and can't tell.
+ * still sees the real timing and can't tell. It does the same while it types
+ * pasted text.
  *
  * A disk inserted from a D64 file is saved back to it when the drive's motor
  * stops after writing, when it is ejected, and when the emulator stops. One
@@ -243,10 +244,10 @@ class Emulator(
     /** Set or clear a breakpoint, as for --break; the debugger window has [debugTarget]. */
     fun setBreakpoint(address: Int, on: Boolean) = debugTarget.setBreakpoint(address, on)
 
-    /** Type [text]; characters the C64 cannot type are skipped and returned. */
-    fun type(text: String, delayFrames: Int = 0): Set<Char> {
+    /** Type [text], flat out if it is [pasted]; characters the C64 cannot type are skipped and returned. */
+    fun type(text: String, delayFrames: Int = 0, pasted: Boolean = false): Set<Char> {
         val skipped = text.filter { it != '\t' && it != '\r' && !KeyboardText.canType(it) }.toSet()
-        post { typist.enqueue(text, delayFrames) }
+        post { typist.enqueue(text, delayFrames, pasted) }
         return skipped
     }
 
@@ -516,7 +517,7 @@ class Emulator(
                 listener.stopped(e)
                 continue
             }
-            if (fastTape && tapeMoving(machine.datasette)) {
+            if (typist.pasting || fastTape && tapeMoving(machine.datasette)) {
                 soundMachine?.sid?.drainSamples(samples)
                 audio?.rest()
                 paceStart = System.nanoTime()

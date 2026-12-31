@@ -343,13 +343,14 @@ The **Keys** menu has the keys a host keyboard lacks: BREAK, CTRL+BREAK (hard
 reset), SHIFT+BREAK (autoboot), COPY, `[`, `]`, CAPS LK, ESCAPE, DELETE, and function keys
 f0-f9 (FUNC + digit), plus the layout choice. **FUNC + Next Key** holds FUNC until you press another key,
 for FUNC + letter BASIC keyword shortcuts. Menu keys are tapped through the same
-typist as pasted text, with modifiers pressed two frames before the last key; the
+typist as pasted text, with modifiers pressed a frame before the last key; the
 OS ignores FUNC + digit if both go down in the same frame.
 
 **Help > Keyboard** shows this mapping in the app. F9 pauses. **Edit > Paste as Typing** (Cmd+V on macOS, Ctrl+Shift+V elsewhere)
 types the clipboard into the Electron, which is the easiest way to enter a BASIC
 listing. It reads the CAPS LK LED to choose Shift for each letter. Characters the
-Electron keyboard can't produce are skipped and listed.
+Electron keyboard can't produce are skipped and listed. The machine runs flat out,
+without sound, until the text is typed; **Edit > Stop Typing** ends it early.
 
 ## Platform independence
 
@@ -490,8 +491,8 @@ end can be built on it. It contains no emulation logic. What needs no Java is in
   output by averaging over each sample period (`UlaSound.startSampling`).
 - `NaturalKeyboard.kt`: the Natural layout's modifier overrides and event queue.
 - `CharacterKeys.kt`, `TextTyper.kt`: which keys type a character, and the typist
-  behind paste-as-typing and the Keys menu (each key held for 3 frames, released for
-  3, with a longer pause after RETURN; modifiers go down two frames before the last key).
+  behind paste-as-typing and the Keys menu (each key held for 2 frames, released for
+  2, with a longer pause after RETURN; modifiers go down a frame before the last key).
 - `DiscFile.kt`: reads and writes `.adf` and `.adl` disc images.
 - `StateFile.kt`: reads and writes save states (gzipped `ElectronSnapshot`s),
   and knows where the state to resume from is kept: `~/Library/Application

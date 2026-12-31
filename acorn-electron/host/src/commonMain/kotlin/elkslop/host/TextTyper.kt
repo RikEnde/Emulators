@@ -12,13 +12,13 @@ import elkslop.electron.ElectronMachine
  * released, for several frames; RETURN gets extra time so BASIC can tokenise
  * the line before the next one arrives.
  *
- * In a chord, the modifiers go down first and the last key follows a couple
- * of frames later, as a person would press them. The OS needs this for FUNC:
+ * In a chord, the modifiers go down first and the last key follows a frame
+ * later, as a person would press them. The OS needs this for FUNC:
  * FUNC and a digit pressed in the same frame produce nothing.
  */
 class TextTyper {
     private sealed interface Item {
-        data class Text(val char: Char) : Item
+        data class Text(val char: Char, val pasted: Boolean) : Item
 
         /** Keys held together; [onPress] runs after they go down (e.g. BREAK). */
         data class Chord(
@@ -38,13 +38,16 @@ class TextTyper {
 
     val busy: Boolean get() = pending.isNotEmpty() || held.isNotEmpty() || waitFrames > 0
 
-    /** Characters the Electron cannot type are skipped and returned. */
-    fun enqueue(text: String, delayFrames: Int = 0): Set<Char> {
+    /** The next thing to do is type pasted text. */
+    val pasting: Boolean get() = (pending.firstOrNull() as? Item.Text)?.pasted == true
+
+    /** Queue [text], [pasted] or not; characters the Electron cannot type are skipped and returned. */
+    fun enqueue(text: String, delayFrames: Int = 0, pasted: Boolean = false): Set<Char> {
         val skipped = mutableSetOf<Char>()
         // Normalise line endings; tabs become spaces.
         val normalised = text.replace("\r\n", "\n").replace('\t', ' ')
         for (char in normalised) {
-            if (CharacterKeys.forCharacter(char, capsLock = true) == null) skipped += char else pending += Item.Text(char)
+            if (CharacterKeys.forCharacter(char, capsLock = true) == null) skipped += char else pending += Item.Text(char, pasted)
         }
         waitFrames = maxOf(waitFrames, delayFrames)
         return skipped
@@ -71,10 +74,7 @@ class TextTyper {
 
     /** Call once per emulated frame. */
     fun onFrame(machine: ElectronMachine) {
-        if (waitFrames > 0) {
-            waitFrames--
-            return
-        }
+        if (waitFrames > 0 && --waitFrames > 0) return
         finalKey?.let { key ->
             machine.keyboard.press(key)
             finalKey = null

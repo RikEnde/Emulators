@@ -43,6 +43,20 @@ class TypistRomTest {
     }
 
     @Test
+    fun eachKeyTakesFourFrames() = withMachine { machine, typist ->
+        fun frames(text: String): Int {
+            typist.enqueue(text)
+            var frames = 0
+            while (typist.busy) {
+                typist.onFrame(machine)
+                frames++
+            }
+            return frames
+        }
+        assertEquals(40, frames("A".repeat(11)) - frames("A"))
+    }
+
+    @Test
     fun ctrlBreakIsAColdStart() = withMachine { machine, typist ->
         typist.enqueue("10 PRINT\n")
         runUntilIdle(machine, typist)

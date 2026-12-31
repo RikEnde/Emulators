@@ -876,7 +876,7 @@ class EmulatorWindow(private val roms: Roms, private val options: Options) : Emu
             return
         }
         resume()
-        val skipped = emulator.type(text)
+        val skipped = emulator.type(text, pasted = true)
         if (skipped.isNotEmpty()) {
             JOptionPane.showMessageDialog(
                 frame,
