@@ -24,6 +24,12 @@ class FloppyRomTest {
     @Test
     fun formatAndSaveToAHighDensityDiscOnTheA3010() = formatAndSave(ArcModel.A3010, FloppyDisc.Format.F)
 
+    @Test
+    fun formatAndSaveToAHighDensityDiscOnTheA5000() = formatAndSave(ArcModel.A5000, FloppyDisc.Format.F)
+
+    @Test
+    fun formatAndSaveToABlankDiscOnTheA540() = formatAndSave(ArcModel.A540, FloppyDisc.Format.L)
+
     private fun formatAndSave(model: ArcModel, format: FloppyDisc.Format) {
         val machine = freshMachine(model)
         commandLine(machine)

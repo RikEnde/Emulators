@@ -6,7 +6,7 @@ import slop.cpu.StateReader
 import slop.cpu.StateWriter
 
 /**
- * The IDE port of the A3020 and A4000, with up to two drives, each a
+ * The IDE port of the A5000s, A3020 and A4000, with up to two drives, each a
  * controller of its own that answers as one ([HardDisc]s of 512-byte sectors).
  *
  * | Register | Read | Write |

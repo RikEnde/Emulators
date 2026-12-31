@@ -17,9 +17,10 @@ import slop.cpu.ArmOperation.*
  * and when stored. The pipeline itself is not modelled: an instruction that
  * rewrites the one after it is seen at once.
  *
- * The ARM2 has the multiply instructions but no SWP, which [Arm250] adds, and
- * on the Archimedes no coprocessor: SWP and every coprocessor instruction take
- * the undefined instruction trap, where RISC OS emulates floating point.
+ * The ARM2 has the multiply instructions but no SWP, which [Arm250] and [Arm3]
+ * add, and on the Archimedes no coprocessor: SWP and every coprocessor
+ * instruction take the undefined instruction trap, where RISC OS emulates
+ * floating point.
  *
  * [step] returns the time taken in processor clocks (8 MHz on the ARM2
  * machines), counting the cycle types of the ARM2 datasheet: an S cycle 1, an
@@ -56,6 +57,11 @@ open class Arm2(protected val bus: ArmBus) {
 
     /** Clocks counted for the current step. */
     protected var cycles = 0
+        private set
+
+    /** How many of [cycles] were I cycles, in which the ARM works by itself and leaves memory alone. */
+    protected var internalCycles = 0
+        private set
 
     /** Clocks since power-on. */
     var totalCycles: Long = 0
@@ -69,7 +75,7 @@ open class Arm2(protected val bus: ArmBus) {
     private var shifterCarry = false
 
     init {
-        reset()
+        restart()
     }
 
     /** The processor status bits as they sit in R15. */
@@ -107,7 +113,7 @@ open class Arm2(protected val bus: ArmBus) {
     }
 
     /** Writes everything [restoreState] needs to carry on exactly where this CPU is, banked registers included. */
-    fun saveState(out: StateWriter) {
+    open fun saveState(out: StateWriter) {
         out.ints(r)
         out.ints(userBank)
         out.ints(fiqBank)
@@ -125,7 +131,7 @@ open class Arm2(protected val bus: ArmBus) {
      * Puts back what [saveState] wrote.
      * @throws IllegalArgumentException if it is damaged.
      */
-    fun restoreState(input: StateReader) {
+    open fun restoreState(input: StateReader) {
         for (bank in listOf(r, userBank, fiqBank, irqBank, svcBank)) {
             val saved = input.ints()
             require(saved.size == bank.size) { "The save state is damaged" }
@@ -148,7 +154,9 @@ open class Arm2(protected val bus: ArmBus) {
     }
 
     /** The reset sequence: supervisor mode, both interrupts disabled, from address 0. */
-    fun reset() {
+    open fun reset() = restart()
+
+    private fun restart() {
         val old = r15
         switchMode(SVC)
         r[14] = old
@@ -162,7 +170,9 @@ open class Arm2(protected val bus: ArmBus) {
 
     /** Run one instruction, or take one interrupt; return the clocks it took. */
     fun step(): Int {
+        val start = pc
         cycles = 0
+        internalCycles = 0
         when {
             fiqLine && !fiqMask -> {
                 exception(VECTOR_FIQ, FIQ, pc + 4, disableFiq = true)
@@ -183,9 +193,13 @@ open class Arm2(protected val bus: ArmBus) {
                 }
             }
         }
-        totalCycles += cycles
-        return cycles
+        val clocks = clocksTaken(start)
+        totalCycles += clocks
+        return clocks
     }
+
+    /** How long the step that began at address [start] took, in processor clocks: here, [cycles]. */
+    protected open fun clocksTaken(start: Int): Int = cycles
 
     private fun execute(instruction: Int) {
         if (!ArmCondition.entries[instruction ushr 28].holds(n, z, c, v)) {
@@ -205,7 +219,7 @@ open class Arm2(protected val bus: ArmBus) {
                 exception(VECTOR_SWI, SVC, pc + 4, disableFiq = false)
                 lastStep = ArmStep.SWI
             }
-            null -> undefined()
+            null -> coprocessor(instruction)
         }
     }
 
@@ -219,7 +233,7 @@ open class Arm2(protected val bus: ArmBus) {
         // R15 reads 4 further on when the shift amount comes from a register.
         val pcOffset = if (registerShift) 12 else 8
         val operand2 = operand2(instruction, pcOffset)
-        if (registerShift) cycles += I
+        if (registerShift) countInternal(1)
         // Rn = R15 gives the PC alone, without the status bits.
         val operand1 = if (rn == 15) (pc + pcOffset) and PC_MASK else r[rn]
         val carryIn = c
@@ -418,13 +432,73 @@ open class Arm2(protected val bus: ArmBus) {
             steps++
         } while (remaining != 0 && steps < 16)
         pc = (pc + 4) and PC_MASK
-        cycles += S + steps * I
+        cycles += S
+        countInternal(steps)
     }
 
-    // ---------------------------------------------------------------- SWP
+    // ---------------------------------------------------------------- SWP and coprocessors
 
     /** SWP came after the ARM2, which takes it as undefined. */
     protected open fun swap(instruction: Int) = undefined()
+
+    /**
+     * For a CPU that has it, SWP Rd,Rm,[Rn]: loads Rd from the address in Rn
+     * and stores Rm there, with nothing able to come in between. A word that
+     * isn't aligned is rotated as LDR does it; the store ignores the low bits.
+     * If either access aborts, Rd keeps its value.
+     */
+    protected fun swapWithMemory(instruction: Int) {
+        val rn = (instruction ushr 16) and 0xF
+        val rd = (instruction ushr 12) and 0xF
+        val rm = instruction and 0xF
+        val byte = instruction and BYTE != 0
+        val address = if (rn == 15) (pc + 8) and PC_MASK else r[rn]
+        if (address and ADDRESS_LIMIT != 0) {
+            addressException()
+            return
+        }
+        // R15 stores 12 on, with the status, as in STR.
+        val stored = if (rm == 15) ((pc + 12) and PC_MASK) or psr else r[rm]
+        val loaded = if (byte) bus.readByte(address) else bus.readWord(address).rotateRight((address and 3) * 8)
+        cycles += S + 2 * N
+        countInternal(1)
+        if (bus.abort()) {
+            dataAbort()
+            return
+        }
+        if (byte) bus.writeByte(address, stored and 0xFF) else bus.writeWord(address, stored)
+        if (bus.abort()) {
+            dataAbort()
+            return
+        }
+        if (rd == 15) {
+            pc = loaded and PC_MASK
+            cycles += S + N
+        } else {
+            r[rd] = loaded
+            pc = (pc + 4) and PC_MASK
+        }
+    }
+
+    /** A coprocessor instruction, or one with no meaning at all: undefined, with no coprocessor to take it. */
+    protected open fun coprocessor(instruction: Int) = undefined()
+
+    /** For a coprocessor of the CPU's own, MCR: the value that [instruction] sends it. */
+    protected fun valueForCoprocessor(instruction: Int): Int {
+        val rd = (instruction ushr 12) and 0xF
+        return if (rd == 15) ((pc + 12) and PC_MASK) or psr else r[rd]
+    }
+
+    /** The end of an MCR, or of an MRC that brought [value] to Rd; to R15, it goes to the flags alone. */
+    protected fun finishCoprocessorTransfer(instruction: Int, value: Int? = null) {
+        if (value != null) {
+            val rd = (instruction ushr 12) and 0xF
+            if (rd == 15) setStatus(value, privileged = false) else r[rd] = value
+        }
+        pc = (pc + 4) and PC_MASK
+        cycles += S
+        countInternal(2)
+    }
 
     // ---------------------------------------------------------------- LDR, STR
 
@@ -462,7 +536,8 @@ open class Arm2(protected val bus: ArmBus) {
             val aborted = bus.abort()
             if (userAccess) bus.privileged = mode != USER
             if (updateBase && rn != 15) r[rn] = offsetBase
-            cycles += S + N + I
+            cycles += S + N
+            countInternal(1)
             if (aborted) {
                 dataAbort()
                 return
@@ -539,7 +614,8 @@ open class Arm2(protected val bus: ArmBus) {
                 }
                 address += 4
             }
-            cycles += count * S + N + I
+            cycles += count * S + N
+            countInternal(1)
             if (aborted) {
                 dataAbort()
                 return
@@ -603,17 +679,17 @@ open class Arm2(protected val bus: ArmBus) {
         cycles += 2 * S + N
     }
 
-    private fun undefined() {
+    protected fun undefined() {
         exception(VECTOR_UNDEFINED, SVC, pc + 4, disableFiq = false)
         lastStep = ArmStep.UNDEFINED
     }
 
-    protected fun dataAbort() {
+    private fun dataAbort() {
         exception(VECTOR_DATA_ABORT, SVC, pc + 8, disableFiq = false)
         lastStep = ArmStep.DATA_ABORT
     }
 
-    protected fun addressException() {
+    private fun addressException() {
         exception(VECTOR_ADDRESS_EXCEPTION, SVC, pc + 8, disableFiq = false)
         lastStep = ArmStep.ADDRESS_EXCEPTION
     }
@@ -628,6 +704,11 @@ open class Arm2(protected val bus: ArmBus) {
         pc = vector
         bus.privileged = true
         cycles += 2 * S + N
+    }
+
+    private fun countInternal(count: Int) {
+        cycles += count * I
+        internalCycles += count
     }
 
     // ---------------------------------------------------------------- status and modes
@@ -717,9 +798,9 @@ open class Arm2(protected val bus: ArmBus) {
         const val VECTOR_FIQ = 0x1C
 
         /** Clocks per cycle type. */
-        internal const val S = 1
-        internal const val N = 2
-        internal const val I = 1
+        private const val S = 1
+        private const val N = 2
+        private const val I = 1
 
         private const val LSL = 0
         private const val LSR = 1
@@ -728,7 +809,7 @@ open class Arm2(protected val bus: ArmBus) {
         private const val IMMEDIATE = 1 shl 25
         private const val PRE_INDEX = 1 shl 24
         private const val UP = 1 shl 23
-        internal const val BYTE = 1 shl 22
+        private const val BYTE = 1 shl 22
         private const val PSR_OR_USER = 1 shl 22
         private const val WRITE_BACK = 1 shl 21
         private const val S_FLAG = 1 shl 20

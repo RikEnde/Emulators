@@ -15,6 +15,12 @@ class SaveStateTest {
     @Test
     fun aRestoredArm250MachineCarriesOnAsTheOriginal() = carriesOn(ArcModel.A4000)
 
+    @Test
+    fun aRestoredArm3MachineCarriesOnAsTheOriginal() = carriesOn(ArcModel.A5000)
+
+    @Test
+    fun aRestoredA540CarriesOnAsTheOriginal() = carriesOn(ArcModel.A540)
+
     private fun carriesOn(model: ArcModel) {
         val original = freshMachine(model)
         original.fdc.drives[0] = FloppyDisc.blank()
@@ -46,5 +52,11 @@ class SaveStateTest {
         val arm250 = assertFailsWith<IllegalArgumentException> { ArcMachine(loadRom(), ArcModel.A3010).restoreState(state) }
         assertEquals("The saved state is for a machine with an ARM2", arm250.message)
         assertFailsWith<IllegalArgumentException> { ArcSnapshot.parse(state) }
+        val a4000 = ArcMachine(loadRom(), ArcModel.A4000).saveState()
+        val arm3 = assertFailsWith<IllegalArgumentException> { ArcMachine(loadRom(), ArcModel.A5000).restoreState(a4000) }
+        assertEquals("The saved state is for a machine with an ARM250", arm3.message)
+        val a5000 = ArcMachine(loadRom(), ArcModel.A5000, ramSize = 0x400000).saveState()
+        val alpha = assertFailsWith<IllegalArgumentException> { ArcMachine(loadRom(), ArcModel.A5000_ALPHA).restoreState(a5000) }
+        assertEquals("The saved state is for an ARM3 at 25 MHz, not 33", alpha.message)
     }
 }

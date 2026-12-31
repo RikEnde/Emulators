@@ -3,8 +3,8 @@
 package slop.cpu
 
 /**
- * ARM2 and ARM250 disassembly in the syntax of Acorn's assemblers and BASIC V:
- * `MOVS PC,R14`, `LDMFD R13!,{R0-R3,PC}^`, `SWI &4001F`, hex with `&`.
+ * ARM2, ARM250 and ARM3 disassembly in the syntax of Acorn's assemblers and
+ * BASIC V: `MOVS PC,R14`, `LDMFD R13!,{R0-R3,PC}^`, `SWI &4001F`, hex with `&`.
  *
  * It reads memory through [peek], a word at a time, which must have no side
  * effects. [swiNames] names SWI numbers, and [labels] the addresses that
@@ -72,7 +72,7 @@ class Disassembler(
             val operation = ArmInstructionSet.decode(instruction)
             if (operation == null) return when (instruction ushr 25 and 7) {
                 6 -> "LDC/STC$condition (coprocessor)"
-                7 -> "CDP/MRC/MCR$condition (coprocessor)"
+                7 -> if (instruction and 0x10 != 0) registerTransfer(instruction, condition) else "CDP$condition (coprocessor)"
                 else -> "Undefined " + hex(instruction)
             }
             val name = operation.name + condition
@@ -91,6 +91,14 @@ class Disassembler(
                     "$name " + (swiNames(number) ?: hex(number))
                 }
             }
+        }
+
+        /** `MRC CP15,0,R0,C2,C0`: coprocessor, operation, the ARM's register and the coprocessor's two; a last operation if not 0. */
+        private fun registerTransfer(instruction: Int, condition: String): String {
+            val name = if (instruction and (1 shl 20) != 0) "MRC" else "MCR"
+            fun field(shift: Int, mask: Int = 0xF) = (instruction ushr shift) and mask
+            val last = if (field(5, 7) != 0) ",${field(5, 7)}" else ""
+            return "$name$condition CP${field(8)},${field(21, 7)},${register(field(12))},C${field(16)},C${field(0)}$last"
         }
 
         private fun operand2(instruction: Int): String {

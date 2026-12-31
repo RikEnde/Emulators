@@ -28,6 +28,6 @@ enum class HardDiscInterface(val sectorSize: Int) {
     /** The HD63463 of the A4x0 machines. */
     ST506(256),
 
-    /** The A3020's and A4000's, where the controller is on the drive. */
+    /** The A5000s', A3020's and A4000's, where the controller is on the drive. */
     IDE(512),
 }

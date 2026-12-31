@@ -74,8 +74,6 @@ fun runHeadlessToBreakpoint(roms: Roms, options: Options): HeadlessRun {
     } else {
         for (address in breakpoints) debugger.setBreakpoint(address)
     }
-    val fresh = machine.cmos.data.drop(0x10).all { it == 0.toByte() }
-    if (fresh) machine.keyboard.press(ArcKey.DELETE)
     var end = (options.seconds * ArcClock.TICKS_PER_SECOND).toLong()
     var typed = false
     val cpu = machine.cpu
@@ -91,10 +89,6 @@ fun runHeadlessToBreakpoint(roms: Roms, options: Options): HeadlessRun {
         if (!finished) {
             stop = debugger.describeStop(cpu)
             break
-        }
-        if (fresh && machine.clock.ticks > 3 * ArcClock.TICKS_PER_SECOND && machine.keyboard.isHeld(ArcKey.DELETE)) {
-            machine.keyboard.release(ArcKey.DELETE)
-            machine.keyboardChanged()
         }
     }
     if (options.cmosGiven) options.cmosFile?.let {

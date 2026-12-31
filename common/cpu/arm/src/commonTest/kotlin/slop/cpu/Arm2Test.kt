@@ -400,7 +400,10 @@ class DisassemblerTest {
         assertEquals("Undefined &E1201092", dis(0xE1201092.toInt()))
         assertEquals("Undefined &E7910312", dis(0xE7910312.toInt()))
         assertEquals("LDC/STCNE (coprocessor)", dis(0x1C000000))
-        assertEquals("CDP/MRC/MCR (coprocessor)", dis(0xEE000010.toInt()))
+        assertEquals("CDP (coprocessor)", dis(0xEE000000.toInt()))
+        assertEquals("MRC CP15,0,R1,C0,C0", dis(0xEE101F10.toInt()))
+        assertEquals("MCREQ CP15,0,R2,C3,C0", dis(0x0E032F10))
+        assertEquals("MCR CP1,2,PC,C4,C5,3", dis(0xEE44F175.toInt()))
     }
 
     @Test

@@ -2,11 +2,12 @@
 
 package arcslop.archimedes
 
+import slop.cpu.Arm3
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** RISC OS 3.11 on an A310, and on the ARM250 machines, from power-on with blank CMOS RAM. */
+/** RISC OS 3.11 on an A310, and on the ARM250 and ARM3 machines, from power-on with blank CMOS RAM. */
 class RomBootTest {
     @Test
     fun bootsToTheDesktopWithTheIconBar() = bootsToTheDesktop(ArcModel.A310)
@@ -20,23 +21,52 @@ class RomBootTest {
     @Test
     fun theA4000BootsToTheDesktop() = bootsToTheDesktop(ArcModel.A4000)
 
+    @Test
+    fun theA5000BootsToTheDesktop() = bootsToTheDesktop(ArcModel.A5000)
+
+    @Test
+    fun theA5000AlphaBootsToTheDesktop() = bootsToTheDesktop(ArcModel.A5000_ALPHA)
+
+    @Test
+    fun theA540BootsToTheDesktop() = bootsToTheDesktop(ArcModel.A540)
+
+    @Test
+    fun riscOsFindsTheRamOfEveryMemc() {
+        for ((model, ramSize) in listOf(ArcModel.A540 to 0x1000000, ArcModel.A540 to 0xC00000, ArcModel.A5000 to 0x800000)) {
+            // With this much RAM to clear, it is longer before RISC OS looks for DELETE: start with its defaults,
+            // but no hard disc, as there is none here and RISC OS would wait for it.
+            val cmos = Cmos.withHardDiscs(Cmos.defaults(loadRom(), model), 0, HardDiscInterface.IDE)
+            val machine = ArcMachine(loadRom(), model, cmos, ramSize)
+            machine.runForSeconds(25.0)
+            check(machine)
+        }
+    }
+
     private fun bootsToTheDesktop(model: ArcModel) {
         val machine = freshMachine(model)
         machine.boot(20.0)
-        checkDesktop(machine)
+        check(machine)
+    }
+
+    private fun check(machine: ArcMachine) {
+        checkDesktop(machine, "-${machine.ramSize / 1024}K")
+        val cpu = machine.cpu
+        if (cpu is Arm3) assertTrue(cpu.cacheOn, "RISC OS turns the cache on")
+        // RISC OS keeps every page of RAM it has found mapped somewhere.
+        val pages = (0 until Memc.LOGICAL_TOP step 0x1000).map { machine.memc.physicalAddress(it) }.filter { it >= 0 }.toSet()
+        assertEquals(machine.ramSize, pages.size * 0x1000, "RAM in use")
     }
 
     @Test
     fun aConfiguredIdeDiscThatIsMissingDoesNotStopIt() {
         val machine = ArcMachine(loadRom(), ArcModel.A4000, Cmos.defaults(loadRom(), ArcModel.A4000))
         machine.runForSeconds(40.0)
-        machine.savePicture("desktop-no-ide")
-        checkDesktop(machine)
+        checkDesktop(machine, "-no-ide")
     }
 
-    private fun checkDesktop(machine: ArcMachine) {
+    private fun checkDesktop(machine: ArcMachine, name: String) {
         val model = machine.model
-        machine.savePicture("desktop-${model.title}")
+        machine.savePicture("desktop-${model.name}$name")
         // Mode 12's 640 x 256 in a border, each line drawn twice.
         assertEquals(832, machine.vidc.frameWidth)
         assertEquals(576, machine.vidc.frameHeight)

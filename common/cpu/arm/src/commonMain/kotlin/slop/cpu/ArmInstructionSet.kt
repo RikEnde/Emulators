@@ -82,7 +82,7 @@ internal object ArmInstructionSet {
         }
     }
 
-    /** Null means the undefined instruction trap, including coprocessors. SWP is up to the CPU. */
+    /** Null means a coprocessor instruction or an undefined one. SWP is up to the CPU. */
     fun decode(word: Int): ArmOperation? {
         // A register shift can't have bits 7 and 4 both set. Multiply and
         // SWP go in this space.
