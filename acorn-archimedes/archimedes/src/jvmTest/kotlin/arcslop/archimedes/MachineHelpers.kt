@@ -13,11 +13,12 @@ fun loadRom(): ByteArray {
 }
 
 /**
- * A fresh A310 (or [model]) with blank CMOS RAM, powered on with DELETE held
- * so RISC OS writes its default configuration, as a new machine needs.
+ * A fresh A310 (or [model], perhaps with an [fpa]) with blank CMOS RAM, powered
+ * on with DELETE held so RISC OS writes its default configuration, as a new
+ * machine needs.
  */
-fun freshMachine(model: ArcModel = ArcModel.A310): ArcMachine {
-    val machine = ArcMachine(loadRom(), model)
+fun freshMachine(model: ArcModel = ArcModel.A310, fpa: Boolean = false): ArcMachine {
+    val machine = ArcMachine(loadRom(), model, fpa = fpa)
     machine.keyboard.press(ArcKey.DELETE)
     return machine
 }

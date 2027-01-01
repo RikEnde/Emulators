@@ -9,7 +9,8 @@ emulators share:
   save states, and what the `debugger` asks of a CPU.
 - `cpu:6502`: a standalone NMOS 6502 and 65C12, all 256 opcodes, with a disassembler
   and the core of a debugger.
-- `cpu:arm`: a standalone ARM2, ARM250 and ARM3, with the same. Only the Archimedes uses it.
+- `cpu:arm`: a standalone ARM2, ARM250 and ARM3, with the same, and the FPA10
+  floating point chip. Only the Archimedes uses it.
 - `cpu:z80`: a standalone Z80, with the same. Only the Spectrum uses it.
 - `debugger`: a Swing debugger window for a machine with any of these CPUs.
 - `dap`: a Debug Adapter Protocol server, so editors can debug programs on any
@@ -225,6 +226,10 @@ The production code is in `cpu/arm/src/commonMain/kotlin/slop/cpu`.
 - `Arm3Cache.kt`: the ARM3's 4K cache, between the CPU and its bus. It works out
   how long each access takes, with the CPU and memory on different clocks. The
   words themselves always come from memory, so they are never out of date.
+- `FpaInstructionSet.kt`: the floating point instructions and their encodings, for
+  the FPA10, the disassembler and the Archimedes assembler.
+- `Fpa10.kt`: the FPA10, an ARM3's optional floating point coprocessor. It leaves
+  some instructions and numbers to support code, as the real chip does, by a trap.
 - `Disassembler.kt`: a listing in Acorn's syntax.
 - `Debugger.kt`: breakpoints and stepping, for a machine with any of these.
 - `Arm2View.kt`: the registers of every mode, stack, code and calls for the

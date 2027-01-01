@@ -105,8 +105,7 @@ class DevkitRomTest {
     }
 
     /** Puts [program] on a devkit disc in drive 0, runs it at the command line, and reads the disc back. */
-    private fun runFromDisc(program: Program, picture: String): AdfsDisc {
-        val machine: ArcMachine = desktop()
+    private fun runFromDisc(program: Program, picture: String, machine: ArcMachine = desktop()): AdfsDisc {
         val disc = FloppyDisc.fromImage(Devkit.disc(listOf(program)))
         machine.fdc.drives[0] = disc
         machine.command(program.runCommand)

@@ -500,6 +500,46 @@ open class Arm2(protected val bus: ArmBus) {
         countInternal(2)
     }
 
+    /** For a coprocessor of the CPU's own, CDP: the ARM goes on to the next instruction. */
+    protected fun finishCoprocessorOperation() {
+        pc = (pc + 4) and PC_MASK
+        cycles += S
+    }
+
+    /** The ARM waits [count] cycles for a coprocessor. */
+    protected fun waitForCoprocessor(count: Int) = countInternal(count)
+
+    /**
+     * For a coprocessor of the CPU's own, LDC and STC: moves [count] words
+     * from memory to [values] for a [load], or the other way. Returns false if
+     * that failed, and the ARM has taken an exception instead.
+     */
+    protected fun transferForCoprocessor(instruction: Int, values: IntArray, count: Int, load: Boolean): Boolean {
+        val rn = (instruction ushr 16) and 0xF
+        val offset = (instruction and 0xFF) * 4
+        val base = if (rn == 15) (pc + 8) and PC_MASK else r[rn]
+        val offsetBase = if (instruction and UP != 0) base + offset else base - offset
+        val address = if (instruction and PRE_INDEX != 0) offsetBase else base
+        if (address and ADDRESS_LIMIT != 0) {
+            addressException()
+            return false
+        }
+        var aborted = false
+        for (i in 0 until count) {
+            val at = (address + 4 * i) and PC_MASK
+            if (load) values[i] = bus.readWord(at) else bus.writeWord(at, values[i])
+            if (bus.abort()) aborted = true
+        }
+        if (instruction and WRITE_BACK != 0 && rn != 15) r[rn] = offsetBase
+        cycles += (count - 1) * S + 2 * N
+        if (aborted) {
+            dataAbort()
+            return false
+        }
+        pc = (pc + 4) and PC_MASK
+        return true
+    }
+
     // ---------------------------------------------------------------- LDR, STR
 
     private fun singleTransfer(instruction: Int, load: Boolean) {

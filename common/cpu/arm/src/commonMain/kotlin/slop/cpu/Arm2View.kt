@@ -6,6 +6,7 @@ package slop.cpu
  * @param banks R8-R14 of each processor mode, by mode number (user, FIQ, IRQ,
  *   SVC): seven registers each.
  * @param swiNames names SWI numbers in the code: `SWI OS_WriteC`.
+ * @param floats F0-F7 and the floating point status register, if there is an FPA.
  * @param memory reads the word at an address as it was, without side effects.
  */
 class Arm2View(
@@ -14,6 +15,7 @@ class Arm2View(
     private val step: ArmStep = ArmStep.INSTRUCTION,
     override val cycles: Long = 0,
     private val swiNames: (Int) -> String? = { null },
+    private val floats: Pair<List<Double>, Int>? = null,
     private val memory: (address: Int) -> Int,
 ) : CpuView {
     /** [cpu] as it is now. [memory] must be a copy: it is read while the machine runs on. */
@@ -23,6 +25,7 @@ class Arm2View(
         cpu.lastStep,
         cpu.totalCycles,
         swiNames,
+        (cpu as? Arm3)?.fpa?.let { fpa -> List(8) { fpa.register(it) } to fpa.status },
         memory,
     )
 
@@ -77,6 +80,11 @@ class Arm2View(
                 appendLine("$current ${ArmState.MODE_NAMES[mode]} ${hex8(banks[mode][5])} ${hex8(banks[mode][6])}")
             }
             appendLine("  FIQ R8-R12 " + banks[Arm2.FIQ].take(5).joinToString(" ") { it.toUInt().toString(16).uppercase() })
+            floats?.let { (values, status) ->
+                appendLine()
+                for (row in 0 until 4) appendLine("F$row  ${values[row].toString().padEnd(24)}F${row + 4}  ${values[row + 4]}")
+                appendLine("FPSR ${hex8(status)}")
+            }
         }
 
     /** A BL whose condition passes. */

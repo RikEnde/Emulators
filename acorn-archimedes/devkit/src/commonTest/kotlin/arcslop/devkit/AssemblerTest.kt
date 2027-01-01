@@ -125,6 +125,48 @@ class AssemblerTest {
     }
 
     @Test
+    fun floatingPointMatchesTheDisassembler() = roundTrip(
+        same("ADFS F0,F1,F2"), same("MUFEQDZ F3,F4,#10"), same("RSFE F7,F6,#0.5"), "dvfsp f0, f1, #1" to "DVFSP F0,F1,#1",
+        same("MVFPLS F0,F1"), same("MVFSP F0,F1"), same("ABSD F1,#2"), same("SQTEM F1,F2"), same("URDNESZ F0,F0"),
+        // LS is a condition, but D isn't the end of one.
+        same("ADFLSD F0,F0,F0"), same("SINCSE F0,F1"), "ADFHSS F0,F1,F2" to "ADFCSS F0,F1,F2",
+        same("CMF F0,F1"), same("CMFEQ F0,#0"), same("CMFE F0,#0"), same("CMFEEQ F0,#0"), same("CNFEVS F1,F2"),
+        same("FLTD F1,R2"), same("FLTMISP F1,R2"), same("FIX R0,F1"), same("FIXZ R0,F1"), same("FIXPLM R0,F1"), same("FIXP PC,F1"),
+        same("WFS R0"), same("RFSNE R1"), same("WFC R2"), same("RFC R3"),
+        "ADFS F0,F1,#0.50" to "ADFS F0,F1,#0.5", "ADFS F0,F1,#8/2" to "ADFS F0,F1,#4",
+    )
+
+    @Test
+    fun floatingPointTransfersMatchTheDisassembler() = roundTrip(
+        same("LDFS F0,[R1]"), "STFD F1,[R2,#8]!" to "STFD F1,[R2,#&8]!", "LDFE F2,[R13],#-12" to "LDFE F2,[R13],#-&C",
+        "STFEQP F3,[R0,#-1020]" to "STFEQP F3,[R0,#-&3FC]", same("LDFD F4,&8100"),
+        same("LFM F0,4,[R1]"), "SFMNE F6,2,[R1,#&18]!" to "SFMNE F6,2,[R1,#&18]!",
+        "SFMFD F4,4,[R13]!" to "SFM F4,4,[R13,#-&30]!", "LFMFD F4,2,[R13]!" to "LFM F4,2,[R13],#&18",
+        "SFMEA F0,1,[R0]!" to "SFM F0,1,[R0],#&C", "LFMEQEA F0,3,[R0]" to "LFMEQ F0,3,[R0,#-&24]",
+        "LFMFD F0,3,[R0]" to "LFM F0,3,[R0]",
+    )
+
+    @Test
+    fun floatingPointWords() {
+        // As Acorn's FPEmulator has them, and with the numbers in the FPA10's order.
+        val assembly = Assembler.assemble(
+            """
+                    RFC R9
+                    SFMFD F4,4,[R13]!
+                    MUFCSE F1,F1,#10
+                    LDFD F0,tenth
+            .tenth  EQUFD 0.1
+                    EQUFS -1.5, 1E3, 7
+            """.trimIndent(),
+        )
+        assertEquals(
+            listOf(0xEE509110, 0xED2D420C, 0x2E19110F, 0xED1F8101, 0x3FB99999, 0x9999999A, 0xBFC00000, 0x447A0000, 0x40E00000)
+                .map { it.toInt() },
+            words(assembly),
+        )
+    }
+
+    @Test
     fun immediatesAreRotatedBytes() {
         assertEquals(0x0FF, Assembler.encodeImmediate(0xFF))
         assertEquals(0x4FF, Assembler.encodeImmediate(0xFF000000.toInt()))
@@ -143,5 +185,13 @@ class AssemblerTest {
         assertTrue(error("SWP R0,R1,R2").reason.contains("[Rn]"))
         assertTrue(error("SWI \"Wimp_Initialise\"").reason.contains("number"))
         assertTrue(error("LDR R0,[R1,#4096]").reason.contains("range"))
+        assertTrue(error("ADF F0,F1,F2").reason.contains("precision"))
+        assertTrue(error("ADFP F0,F1,F2").reason.contains("Not an instruction"))
+        assertTrue(error("ADFS F0,F1,#6").reason.contains("isn't one of"))
+        assertTrue(error("MVFS F0,F8").reason.contains("F8"))
+        assertTrue(error("LDFS F0,[R1,#1024]").reason.contains("range"))
+        assertTrue(error("LDFS F0,[R1,#2]").reason.contains("multiple of 4"))
+        assertTrue(error("LFM F0,5,[R1]").reason.contains("1 to 4"))
+        assertTrue(error("EQUFS 1E39").reason.contains("fit"))
     }
 }

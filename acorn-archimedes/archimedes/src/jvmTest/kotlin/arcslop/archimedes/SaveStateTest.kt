@@ -21,15 +21,19 @@ class SaveStateTest {
     @Test
     fun aRestoredA540CarriesOnAsTheOriginal() = carriesOn(ArcModel.A540)
 
-    private fun carriesOn(model: ArcModel) {
-        val original = freshMachine(model)
+    @Test
+    fun aRestoredMachineWithAnFpaCarriesOnAsTheOriginal() = carriesOn(ArcModel.A5000, fpa = true)
+
+    private fun carriesOn(model: ArcModel, fpa: Boolean = false) {
+        val original = freshMachine(model, fpa)
         original.fdc.drives[0] = FloppyDisc.blank()
         original.boot(20.0)
         original.tap(ArcKey.F12)
         original.finishDiscCommand()
         val snapshot = ArcSnapshot.parse(ArcSnapshot.of(original, model, original.fdc.drives.toList()).toBytes())
+        assertEquals(fpa, snapshot.fpa)
 
-        val copy = ArcMachine(loadRom(), model)
+        val copy = ArcMachine(loadRom(), model, fpa = fpa)
         for (drive in 0 until 4) copy.fdc.drives[drive] = snapshot.floppies[drive]
         snapshot.restoreInto(copy)
         assertContentEquals(original.saveState(), copy.saveState())
@@ -58,5 +62,18 @@ class SaveStateTest {
         val a5000 = ArcMachine(loadRom(), ArcModel.A5000, ramSize = 0x400000).saveState()
         val alpha = assertFailsWith<IllegalArgumentException> { ArcMachine(loadRom(), ArcModel.A5000_ALPHA).restoreState(a5000) }
         assertEquals("The saved state is for an ARM3 at 25 MHz, not 33", alpha.message)
+        val without = assertFailsWith<IllegalArgumentException> {
+            ArcMachine(loadRom(), ArcModel.A5000, ramSize = 0x400000, fpa = true).restoreState(a5000)
+        }
+        assertEquals("The saved state is for a machine without an FPA10", without.message)
+        val withFpa = ArcMachine(loadRom(), ArcModel.A5000, fpa = true).saveState()
+        val with = assertFailsWith<IllegalArgumentException> { ArcMachine(loadRom(), ArcModel.A5000).restoreState(withFpa) }
+        assertEquals("The saved state is for a machine with an FPA10", with.message)
+    }
+
+    @Test
+    fun anFpaOnlyGoesWithAnArm3ItCanKeepUpWith() {
+        assertEquals(listOf(ArcModel.A540, ArcModel.A5000), ArcModel.entries.filter { it.takesFpa })
+        assertFailsWith<IllegalArgumentException> { ArcMachine(loadRom(), ArcModel.A5000_ALPHA, fpa = true) }
     }
 }

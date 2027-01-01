@@ -403,7 +403,29 @@ class DisassemblerTest {
         assertEquals("CDP (coprocessor)", dis(0xEE000000.toInt()))
         assertEquals("MRC CP15,0,R1,C0,C0", dis(0xEE101F10.toInt()))
         assertEquals("MCREQ CP15,0,R2,C3,C0", dis(0x0E032F10))
-        assertEquals("MCR CP1,2,PC,C4,C5,3", dis(0xEE44F175.toInt()))
+        assertEquals("MCR CP3,2,PC,C4,C5,3", dis(0xEE44F375.toInt()))
+    }
+
+    @Test
+    fun floatingPointInstructions() {
+        // The first five are in Acorn's FPEmulator.
+        assertEquals("RFC R9", dis(0xEE509110.toInt()))
+        assertEquals("WFSMI R7", dis(0x4E207110))
+        assertEquals("SFM F4,4,[R13,#-&30]!", dis(0xED2D420C.toInt()))
+        assertEquals("SFMPL F0,4,[R13,#-&30]!", dis(0x5D2D020C))
+        assertEquals("MUFCSE F1,F1,#10", dis(0x2E19110F))
+        assertEquals("ADFD F0,F1,F2", dis(0xEE010182.toInt()))
+        assertEquals("DVFEQSZ F3,F4,#0.5", dis(0x0E44316E))
+        assertEquals("SQTDM F7,F6", dis(0xEE40F1C6.toInt()))
+        assertEquals("FLTE F2,R3", dis(0xEE0A3110.toInt()))
+        assertEquals("FIXP R4,F5", dis(0xEE104135.toInt()))
+        assertEquals("CMFE F1,#3", dis(0xEED1F11B.toInt()))
+        assertEquals("LDFS F0,[R1]", dis(0xED910100.toInt()))
+        assertEquals("STFP F2,[R1],#&C", dis(0xECE1A103.toInt()))
+        assertEquals("LDFD F1,&8010", dis(0xED9F9102.toInt()))
+        assertEquals("LFM F6,1,[R2,#&8]", dis(0xED92E202.toInt()))
+        // There is no precision with both bits set.
+        assertEquals("CDP (coprocessor)", dis(0xEE080180.toInt()))
     }
 
     @Test

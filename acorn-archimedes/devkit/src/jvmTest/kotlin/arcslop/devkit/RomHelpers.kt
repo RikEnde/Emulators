@@ -12,10 +12,13 @@ import java.awt.image.BufferedImage
 import java.io.File
 import javax.imageio.ImageIO
 
-/** An A310 (or [model]) at the RISC OS desktop, with blank CMOS RAM set to its defaults (DELETE held at power-on). */
-fun desktop(model: ArcModel = ArcModel.A310, setUp: (ArcMachine) -> Unit = {}): ArcMachine {
+/**
+ * An A310 (or [model], perhaps with an [fpa]) at the RISC OS desktop, with blank
+ * CMOS RAM set to its defaults (DELETE held at power-on).
+ */
+fun desktop(model: ArcModel = ArcModel.A310, fpa: Boolean = false, setUp: (ArcMachine) -> Unit = {}): ArcMachine {
     val directory = System.getProperty("arcslop.romDirectory") ?: "roms"
-    val machine = ArcMachine(File(directory, "riscos311.rom").readBytes(), model)
+    val machine = ArcMachine(File(directory, "riscos311.rom").readBytes(), model, fpa = fpa)
     setUp(machine)
     machine.keyboard.press(ArcKey.DELETE)
     machine.runForSeconds(2.0)

@@ -53,7 +53,7 @@ class HeadlessRun(val machine: ArcMachine, val stop: String?, val labels: Map<In
  */
 fun runHeadlessToBreakpoint(roms: Roms, options: Options): HeadlessRun {
     val cmos = options.cmosFile?.takeIf { options.cmosGiven && it.isFile }?.readBytes()
-    val machine = roms.newMachine(options.model, options.ramSize, cmos)
+    val machine = roms.newMachine(options.model, options.ramSize, cmos, options.fpa)
     machine.cmos.time = Emulator::hostTime
     val hardDiscInterface = options.model.hardDiscInterface
     if (hardDiscInterface != null && options.hasHardDisc()) {

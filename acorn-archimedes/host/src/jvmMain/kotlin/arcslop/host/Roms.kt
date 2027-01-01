@@ -16,16 +16,17 @@ import java.io.IOException
  */
 class Roms(val os: ByteArray) {
     /**
-     * A machine of [model], with [ramSize] in place of its own if given. Blank
-     * CMOS RAM gets RISC OS's defaults. A model with a hard disc fitted starts
+     * A machine of [model], with [ramSize] in place of its own if given, and
+     * with an FPA10 if [fpa]. Blank CMOS RAM gets RISC OS's defaults. A model
+     * with a hard disc fitted starts
      * with one configured, even if the CMOS RAM is from a machine without one.
      * Hard discs configured for a controller the model
      * doesn't have are taken out, so that it shows no drive for them.
      */
-    fun newMachine(model: ArcModel, ramSize: Int?, cmos: ByteArray?): ArcMachine {
+    fun newMachine(model: ArcModel, ramSize: Int?, cmos: ByteArray?, fpa: Boolean = false): ArcMachine {
         val blank = cmos == null || cmos.drop(0x10).all { it == 0.toByte() }
         val data = if (blank) Cmos.defaults(os, model) else Cmos.fittedTo(cmos, model)
-        return ArcMachine(os, model, data, ramSize ?: model.ramSize)
+        return ArcMachine(os, model, data, ramSize ?: model.ramSize, fpa)
     }
 
     companion object {
