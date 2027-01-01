@@ -26,6 +26,7 @@ A440/1: 4MB of RAM and a 20MB hard disc.
 ./run.sh --model A4000                 # an ARM250 machine, with an IDE hard disc
 ./run.sh --model A5000-Alpha           # the fastest: an ARM3 at 33 MHz
 ./run.sh --model A540 --ram 16M        # the most RAM
+./run.sh --model A5000 --fpa --run programs/mandelfp.asm   # with a floating point chip
 ./run.sh --run programs/circles.bas    # build a BASIC source onto a disc and run it
 ./run.sh --run programs/hello.asm      # the same for ARM assembler
 ./run.sh --screenshot desktop.png      # no window: boot, save a PNG, exit
@@ -43,6 +44,7 @@ runs it. It needs a JDK 17 or newer: `$JAVA_HOME`, else `.tools/jdk`, else
 | `--roms DIR` | Directory with `riscos311.rom` (default: built in) |
 | `--model NAME` | `A305`, `A310`, `A3000`, `A410/1`, `A420/1`, `A440`, `A440/1`, `A540`, `A5000`, `A5000-Alpha`, `A3010`, `A3020` or `A4000` (default: `A440/1`) |
 | `--ram SIZE` | `512K`, `1M`, `2M` or `4M`, in place of the model's own. The A5000s also take `8M`; the A540 takes `4M`, `8M`, `12M` or `16M` |
+| `--fpa` | With an FPA10 floating point chip, for the `A540` and `A5000` (see [The FPA10](#the-fpa10)) |
 | `--hd FILE` | The hard disc image for drive :4, of the kind the model takes (default: `~/.arcslop/harddisc4.hdf`, or `idedisc4.hdf` there for the A5000s, A3020 and A4000, made blank if missing). Without a window, a blank disc unless this is given |
 | `--cmos FILE` | Where the CMOS RAM is kept (default: `~/.arcslop/cmos.bin`); a missing file starts with RISC OS's defaults |
 | `--state FILE` | Carry on from a save state made with Machine > Save State As (see [Save states](#save-states)) |
@@ -124,6 +126,49 @@ directories), which RISC OS 3.11 uses as it is. On a model with a hard disc,
 RISC OS is configured for one (`*Configure HardDiscs 1`, or `IDEDiscs 1`) if the CMOS RAM
 doesn't say so already.
 
+### The FPA10
+
+The ARM has floating point instructions, such as `ADFD F0,F1,F2`, but no
+Archimedes ARM does them itself. They trap, and RISC OS's FPEmulator module does them
+in software, on every model. The A540 and A5000 have a socket for an FPA10, a
+chip that does the common ones; `--fpa` puts one in. It was made for 26 MHz, so
+the A5000 Alpha doesn't take it.
+
+It only makes a difference to programs that use these instructions: BASIC64, and many
+compiled ones, but not BASIC V, which has floating point routines of its own.
+
+| On an A5000 | FPEmulator | FPA10 |
+|---|---|---|
+| `programs/mandelfp.asm` | 49 s | 8 s |
+| 50,000 rounds of `A=A+B*C-B` in BASIC64 | 7.6 s | 1.1 s |
+
+BASIC V does that last one in 1.4 seconds without the chip. An interpreter spends
+most of its time on reading the program, so in BASIC the chip gains little over
+BASIC V's own routines; in machine code it gains a lot.
+
+The chip leaves square roots, sines and the like, and infinities, NaNs and
+results out of range, to FPEmulator, which must be version 4 or later. RISC OS
+3.11 has 2.87 in its ROM, which doesn't know the chip: programs that only add,
+subtract, multiply, divide, compare and convert still work with it, but `SQTD`
+gives 0. Acorn's upgrade kit came with a newer one on a disc. RISC OS Open has
+4.39 for RISC OS 3.1, in the System resources on its
+[downloads page](https://www.riscosopen.org/content/downloads/common), with a BASIC64
+that needs it. To put both on a disc:
+
+```sh
+mkdir -p build/fpe && cd build/fpe
+curl -O https://www.riscosopen.org/zipfiles/platform/common/PlingSystem.zip
+unzip -p PlingSystem.zip '!System/310/Modules/FPEmulator' > FPEmulator,ffa
+unzip -p PlingSystem.zip '!System/310/Modules/BASIC64' > BASIC64,ffa
+cd ../..
+../gradlew :devkit:run --args="build/fpe/FPEmulator,ffa build/fpe/BASIC64,ffa --title FPE -o discs/fpe.adl"
+./run.sh --model A5000 --fpa --disc discs/fpe.adl --type "RMLoad FPEmulator\n"
+```
+
+A module loaded this way is gone after a reset, but a saved state keeps it. An
+installed FPA10 stays with the machine in save states; choosing a model from the
+menu starts one without.
+
 ### Debugger
 
 **Debug > Debugger...** (Cmd+B on macOS, Ctrl+Shift+B elsewhere) opens a
@@ -132,6 +177,7 @@ window on the running machine. It shows:
 - the code around the PC, with SWI names (`SWI OS_WriteC`) and labels;
 - R0-R14, the PC and the flags of the current mode;
 - R13 and R14 of every mode, and FIQ's own R8-R12;
+- F0-F7 and the floating point status, on a machine with an FPA10;
 - the stack upwards from R13, the breakpoints, and a memory dump.
 
 While the machine runs they update ten times a second, from a copy of memory
@@ -261,8 +307,8 @@ inserted from a file, and the hard disc, stay in their files and are read from
 them again, so changes made to them in the meantime aren't lost.
 **Machine > Delete Resume State...** deletes that state; nothing is saved when
 you quit that time, so the next start is fresh. Starting with a disc, `--type`
-or `--run` also starts fresh, as does `--model` or `--ram` other than the saved
-machine's, or `--hd` with another hard disc than the one it was saved with; the
+or `--run` also starts fresh, as does `--model`, `--ram` or `--fpa` other than the
+saved machine's, or `--hd` with another hard disc than the one it was saved with; the
 state is then replaced on quitting.
 
 **Machine > Save State As...** saves the machine to a file you name
@@ -310,7 +356,8 @@ double-click an application. At the F12 command line, start one with
 |---|---|---|
 | ARM2 | `../common/cpu/arm/.../Arm2.kt` | 26-bit, all four modes and banked registers, MUL/MLA, aborts; S/N/I cycle timing at 8 MHz. No SWP or coprocessors, as on the ARM2 |
 | ARM250 | `../common/cpu/arm/.../Arm250.kt` | The ARM2 with SWP and SWPB, at 12 MHz; its MEMC, IOC and VIDC are those below |
-| ARM3 | `../common/cpu/arm/.../Arm3.kt`, `.../Arm3Cache.kt` | The ARM2 with SWP, SWPB and coprocessor 15, at 25, 26 or 33 MHz, with a 4K cache. The cache counts for time only, so a program that forgets to flush it still works. No floating point unit (FPA) |
+| ARM3 | `../common/cpu/arm/.../Arm3.kt`, `.../Arm3Cache.kt` | The ARM2 with SWP, SWPB and coprocessor 15, at 25, 26 or 33 MHz, with a 4K cache. The cache counts for time only, so a program that forgets to flush it still works |
+| FPA10 | `../common/cpu/arm/.../Fpa10.kt` | Load, store, arithmetic, compares and conversions, exactly rounded, in every precision and rounding mode; traps, late or synchronous, for what the chip leaves to FPEmulator. The ARM goes on while it works, with the data sheet's times. Products are exact where the real chip's could be 1 or 2 out in the last place |
 | Disassembler | `../common/cpu/arm/.../Disassembler.kt` | Acorn syntax |
 | Debugger | `../common/cpu/arm/.../Debugger.kt`, `../common/debugger/` | Breakpoints and stepping for any of the machines; the Swing window |
 | MEMC1a | `archimedes/.../Memc.kt` | Page table (CAM) and protection levels, 512K-4M RAM, or up to 16M with several MEMCs, ROM at 0 after reset, video, cursor and sound DMA |
@@ -350,7 +397,8 @@ A5000, A3020 and A4000 that read, write
 and make directories on a devkit hard disc, and load and save a file over
 several cylinders. A machine
 restored from a save state at the desktop carries on exactly as the one it was
-saved from, picture and state byte for byte. The ROM tests write pictures to
+saved from, picture and state byte for byte. A program of floating point sums has
+the same results from the ROM's FPEmulator and from the FPA10. The ROM tests write pictures to
 `archimedes/build/test-frames/` and `devkit/build/test-frames/`.
 
 ## Shared modules

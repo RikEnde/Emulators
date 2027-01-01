@@ -15,6 +15,8 @@ const val USAGE = """Usage: acorn-archimedes [options]
                       (default: A440/1, with a 20MB hard disc)
   --ram SIZE          512K, 1M, 2M or 4M, in place of the model's own; also 8M
                       for the A5000s; 4M, 8M, 12M or 16M for the A540
+  --fpa               With an FPA10 floating point chip, in an A540 or A5000. It
+                      needs FPEmulator 4 or later: see README.md
   --hd FILE           The hard disc image for drive :4 (default:
                       ~/.arcslop/harddisc4.hdf, or idedisc4.hdf for the IDE of
                       the A5000s, A3020 and A4000, made blank if missing; without
@@ -54,6 +56,8 @@ data class Options(
     val model: ArcModel = ArcModel.DEFAULT,
     /** RAM in place of the model's, or null. */
     val ramSize: Int? = null,
+    /** With an FPA10. */
+    val fpa: Boolean = false,
     /** The hard disc image for [model] from --hd, or null: a headless run only uses and saves a file then. */
     val hardDiscGiven: File? = null,
     val cmosFile: File? = File(System.getProperty("user.home"), ".arcslop/cmos.bin"),
@@ -129,6 +133,7 @@ data class Options(
                         else -> throw IllegalArgumentException("--ram must be 512K, 1M, 2M, 4M, 8M, 12M or 16M")
                     })
                     "--cmos" -> options.copy(cmosFile = File(value()), cmosGiven = true)
+                    "--fpa" -> options.copy(fpa = true)
                     "--scale" -> options.copy(scale = value().toDoubleOrNull()?.takeIf { it in 0.5..3.0 }
                         ?: throw IllegalArgumentException("--scale must be 1, 1.5 or 2"))
                     "--disc" -> options.copy(discs = listOf(File(value()), options.discs[1]))
@@ -156,16 +161,20 @@ data class Options(
                 val sizes = options.model.ramSizes.joinToString(", ") { if (it < 0x100000) "${it / 1024}K" else "${it / 0x100000}M" }
                 throw IllegalArgumentException("--ram for the ${options.model.title} must be one of $sizes")
             }
+            if (options.fpa && options.state == null && !options.model.takesFpa) {
+                val models = ArcModel.entries.filter { it.takesFpa }.joinToString(" or ") { it.title }
+                throw IllegalArgumentException("--fpa needs --model $models, not the ${options.model.title}")
+            }
             if (options.run != null && (options.discs[0] != null || options.typeText != null)) {
                 throw IllegalArgumentException("--run puts in its own disc and types its own command: no --disc or --type with it")
             }
             if (options.debugPort != null && options.headless) {
                 throw IllegalArgumentException("--debug-port needs the window: no --disassemble or --screenshot with it")
             }
-            if (options.state != null && (options.modelChosen || options.ramSize != null || options.discs.any { it != null } ||
+            if (options.state != null && (options.modelChosen || options.ramSize != null || options.fpa || options.discs.any { it != null } ||
                     options.run != null || options.typeText != null)
             ) {
-                throw IllegalArgumentException("--state brings its own machine and discs: no --model, --ram, --disc, --run or --type with it")
+                throw IllegalArgumentException("--state brings its own machine and discs: no --model, --ram, --fpa, --disc, --run or --type with it")
             }
             if (options.state != null && options.headless) {
                 throw IllegalArgumentException("--state needs the window: no --screenshot or --disassemble with it")

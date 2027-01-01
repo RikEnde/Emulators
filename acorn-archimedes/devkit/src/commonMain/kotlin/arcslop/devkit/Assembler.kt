@@ -5,6 +5,8 @@ package arcslop.devkit
 import slop.cpu.ArmCondition
 import slop.cpu.ArmKind
 import slop.cpu.ArmOperation
+import slop.cpu.FpaKind
+import slop.cpu.FpaOperation
 
 /** One instruction of an [Assembly]: its [address] and [size] in bytes, and the source [line] (from 1) it is on. */
 data class AssembledLine(val address: Int, val size: Int, val line: Int)
@@ -49,13 +51,21 @@ class Assembly(
  *   (IA, IB, DA, DB or FD, ED, FA, EA, with `!` and `^`), B, BL and SWI, each
  *   with a condition. ADR puts an address in a register with one ADD or SUB
  *   from PC. SWP (with `B`) is there for the ARM250 and ARM3; on an ARM2 it is
- *   undefined. No coprocessor instructions.
- * - Registers are R0-R15, PC, and LR and SP for R14 and R13.
+ *   undefined.
+ * - The floating point instructions, which need an FPA10 or RISC OS's
+ *   FPEmulator: LDF and STF, with a precision (S, D, E or P); LFM and SFM,
+ *   which may have FD or EA; arithmetic, with a precision (S, D or E) and
+ *   perhaps a rounding (P, M or Z), as in `ADFEQDZ F0,F1,#0.5`; FLT and FIX;
+ *   CMF, CNF, CMFE and CNFE; WFS, RFS, WFC and RFC. No other coprocessor's.
+ * - Registers are R0-R15, PC, and LR and SP for R14 and R13; and F0-F7.
  * - Operands are BASIC expressions; see [Expression]. `SWI "OS_WriteC"`
  *   names an operating system SWI; `X` in front sets the X bit.
  * - `EQUB`, `EQUW`, `EQUD` and `EQUS` (or `DCB`, `DCW`, `DCD` and `DCS`)
  *   store 1, 2 and 4 bytes, and a string. Each can take a list separated by
  *   commas, which BASIC's can't. `ALIGN` moves P% on to a word boundary.
+ * - `EQUFS` and `EQUFD` (or `DCFS` and `DCFD`) store floating point numbers of
+ *   4 and 8 bytes, as LDFS and LDFD load them. Only these take a fraction,
+ *   which must be a plain number such as `-1.5E-3`.
  * - `OPT` is accepted and ignored: there is no listing, and every pass is checked.
  *
  * Mnemonics and register names may be any case; labels are case sensitive.
@@ -118,6 +128,9 @@ object Assembler {
     // Try BL before B, so BLEQ is BL EQ; BLE still falls back to B LE.
     private val MNEMONICS = ArmOperation.entries.sortedByDescending { it.name.length }
 
+    // Likewise CMFE before CMF, whose condition may be EQ.
+    private val FPA_MNEMONICS = FpaOperation.entries.sortedByDescending { it.name.length }
+
     private val CONDITIONS = ArmCondition.entries.associateBy { it.name } +
         mapOf("HS" to ArmCondition.CS, "LO" to ArmCondition.CC)
 
@@ -133,6 +146,43 @@ object Assembler {
 
     /** An instruction's mnemonic taken apart: `LDMNEFD` is LDM, condition NE, suffix FD. */
     private class Decoded(val operation: ArmOperation?, val condition: ArmCondition, val suffix: String)
+
+    /** The same for one of the FPA's; [bits] are what the condition and the suffix make of it. */
+    private class DecodedFpa(val operation: FpaOperation, val bits: Int, val suffix: String)
+
+    private fun decodeFpa(word: String): DecodedFpa? {
+        for (operation in FPA_MNEMONICS) {
+            if (!word.startsWith(operation.name)) continue
+            val rest = word.substring(operation.name.length)
+            val condition = CONDITIONS.entries.firstOrNull { rest.startsWith(it.key) }
+            // MVFPL is no more than a condition, but MVFPLS is one with a precision.
+            for ((name, code) in listOfNotNull(condition?.toPair(), "" to ArmCondition.AL)) {
+                val suffix = rest.substring(name.length)
+                val bits = fpaSuffix(operation.kind, suffix) ?: continue
+                return DecodedFpa(operation, (code.ordinal shl 28) or operation.instruction or bits, suffix)
+            }
+        }
+        return null
+    }
+
+    /** The bits for the precision and rounding in [suffix], or null if it can't be one. */
+    private fun fpaSuffix(kind: FpaKind, suffix: String): Int? {
+        fun rounding(text: String): Int? = "PMZ".indexOf(text).takeIf { text.length <= 1 && (text == "" || it >= 0) }
+            ?.let { if (text == "") 0 else (it + 1) shl 5 }
+        return when (kind) {
+            FpaKind.DYADIC, FpaKind.MONADIC, FpaKind.FLOAT -> {
+                val precision = "SDE".indexOf(suffix.take(1)).takeIf { suffix != "" && it >= 0 } ?: return null
+                rounding(suffix.drop(1))?.let { it or ((precision and 1) shl 7) or ((precision shr 1) shl 19) }
+            }
+            FpaKind.FIX -> rounding(suffix)
+            FpaKind.COMPARE, FpaKind.STATUS -> 0.takeIf { suffix == "" }
+            FpaKind.TRANSFER -> "SDEP".indexOf(suffix).takeIf { suffix.length == 1 && it >= 0 }?.let(::fpaSize)
+            FpaKind.MULTIPLE -> 0.takeIf { suffix in setOf("", "FD", "EA") }
+        }
+    }
+
+    /** X and Y: the precision of LDF and STF, or the count of LFM and SFM. */
+    private fun fpaSize(size: Int) = ((size and 1) shl 15) or ((size shr 1) shl 22)
 
     private fun decode(word: String): Decoded? {
         // ADR has no opcode of its own. The distance from PC decides between ADD and SUB.
@@ -230,6 +280,7 @@ object Assembler {
                 "EQUB", "DCB" -> data(1, operand, word)
                 "EQUW", "DCW" -> data(2, operand, word)
                 "EQUD", "DCD" -> data(4, operand, word)
+                "EQUFS", "DCFS", "EQUFD", "DCFD" -> floats(double = word.endsWith("D"), operand, word)
                 "EQUS", "DCS" -> string(operand, word)
                 "ALIGN" -> {
                     if (operand.isNotEmpty()) throw IllegalArgumentException("ALIGN takes no operand")
@@ -238,10 +289,17 @@ object Assembler {
                 // OPT sets BASIC's listing and error options; often from a loop variable.
                 "OPT" -> {}
                 else -> {
-                    val decoded = decode(word) ?: throw IllegalArgumentException("Not an instruction: $rest")
+                    val decoded = decode(word)
+                    val floating = if (decoded == null) decodeFpa(word) else null
+                    if (decoded == null && floating == null) {
+                        val needsPrecision = decodeFpa(word + "S") != null
+                        throw IllegalArgumentException(
+                            if (needsPrecision) "$word needs a precision: S, D or E" else "Not an instruction: $rest",
+                        )
+                    }
                     if (pc and 3 != 0) throw IllegalArgumentException("An instruction at ${hex(pc)}, which isn't a word boundary: put ALIGN before it")
                     val at = pc
-                    emitWord(instruction(decoded, operand))
+                    emitWord(if (decoded != null) instruction(decoded, operand) else floatingPoint(floating!!, operand))
                     lines += AssembledLine(at, 4, line)
                 }
             }
@@ -335,6 +393,24 @@ object Assembler {
                     unresolvedUses++
                 }
                 text.forEach { emit(it.code) }
+            }
+        }
+
+        /** Numbers as the FPA has them in memory: a double's sign and exponent are in its first word. */
+        private fun floats(double: Boolean, operand: String, word: String) {
+            if (operand.isBlank()) throw IllegalArgumentException("$word needs a value")
+            for (item in splitTopLevel(operand)) {
+                val isDecimal = DECIMAL.matches(item)
+                if (double) {
+                    val value = if (isDecimal) item.toDouble() else evaluate(item).first.toDouble()
+                    if (value.isInfinite()) throw IllegalArgumentException("$item doesn't fit in $word")
+                    emitWord((value.toRawBits() ushr 32).toInt())
+                    emitWord(value.toRawBits().toInt())
+                } else {
+                    val value = if (isDecimal) item.toFloat() else evaluate(item).first.toFloat()
+                    if (value.isInfinite()) throw IllegalArgumentException("$item doesn't fit in $word")
+                    emitWord(value.toRawBits())
+                }
             }
         }
 
@@ -537,6 +613,120 @@ object Assembler {
             return value and 15
         }
 
+        // ------------------------------------------------------------ floating point
+
+        private fun floatingPoint(decoded: DecodedFpa, operand: String): Int {
+            val name = decoded.operation.name
+            val parts = if (operand.isEmpty()) emptyList() else splitTopLevel(operand)
+            fun need(count: Int, form: String) {
+                if (parts.size != count) throw IllegalArgumentException("$name needs $form")
+            }
+            return decoded.bits or when (decoded.operation.kind) {
+                FpaKind.DYADIC -> {
+                    need(3, "Fd, Fn, operand")
+                    (floatRegister(parts[0]) shl 12) or (floatRegister(parts[1]) shl 16) or floatOperand(parts[2])
+                }
+                FpaKind.MONADIC -> {
+                    need(2, "Fd, operand")
+                    (floatRegister(parts[0]) shl 12) or floatOperand(parts[1])
+                }
+                FpaKind.COMPARE -> {
+                    need(2, "Fn, operand")
+                    (floatRegister(parts[0]) shl 16) or floatOperand(parts[1])
+                }
+                FpaKind.FLOAT -> {
+                    need(2, "Fn, Rd")
+                    (floatRegister(parts[0]) shl 16) or (register(parts[1]) shl 12)
+                }
+                FpaKind.FIX -> {
+                    need(2, "Rd, operand")
+                    (register(parts[0]) shl 12) or floatOperand(parts[1])
+                }
+                FpaKind.STATUS -> {
+                    need(1, "Rd")
+                    register(parts[0]) shl 12
+                }
+                FpaKind.TRANSFER -> {
+                    if (parts.size < 2) throw IllegalArgumentException("$name needs Fd, address")
+                    (floatRegister(parts[0]) shl 12) or coprocessorAddress(parts.drop(1).joinToString(","))
+                }
+                FpaKind.MULTIPLE -> {
+                    if (parts.size < 3) throw IllegalArgumentException("$name needs Fd, count, address")
+                    val (value, known) = evaluate(parts[1])
+                    val count = if (known) value else 1
+                    if (count !in 1..4) throw IllegalArgumentException("$name moves 1 to 4 registers, not $count")
+                    val address = parts.drop(2).joinToString(",")
+                    (floatRegister(parts[0]) shl 12) or fpaSize(count and 3) or
+                        if (decoded.suffix == "") coprocessorAddress(address) else floatStack(decoded, count, address)
+                }
+            }
+        }
+
+        /** `[Rn]` or `[Rn]!` of LFM and SFM on a stack, whose offset is the size of the registers. */
+        private fun floatStack(decoded: DecodedFpa, count: Int, address: String): Int {
+            val writeBack = address.endsWith('!')
+            val base = address.removeSuffix("!").trim()
+            if (!base.startsWith('[') || !base.endsWith(']')) {
+                throw IllegalArgumentException("${decoded.operation.name}${decoded.suffix} needs an address such as [R13]!")
+            }
+            val rn = register(base.substring(1, base.length - 1)) shl 16
+            // FD stores below the stack pointer and loads from it on; EA is the other way about.
+            val below = (decoded.suffix == "FD") == (decoded.operation == FpaOperation.SFM)
+            return rn or when {
+                below -> (1 shl 24) or (if (writeBack) 1 shl 21 else 0) or 3 * count
+                writeBack -> (1 shl 23) or (1 shl 21) or 3 * count
+                else -> (1 shl 24) or (1 shl 23)
+            }
+        }
+
+        /** The address of a coprocessor's transfer: `[Rn]`, `[Rn,#n]`, `[Rn,#n]!`, `[Rn],#n`, or one near PC. */
+        private fun coprocessorAddress(address: String): Int {
+            fun offset(value: Int, known: Boolean): Int {
+                if (known && value and 3 != 0) throw IllegalArgumentException("Offset ${hex(value)} isn't a multiple of 4")
+                if (value !in -1020..1020) throw IllegalArgumentException("Offset ${hex(value)} is out of range (at most 1020)")
+                return if (value >= 0) (1 shl 23) or (value shr 2) else -value shr 2
+            }
+            fun offset(text: String): Int {
+                if (!text.startsWith('#')) throw IllegalArgumentException("Only a constant offset here, as in [R0,#8]")
+                val (value, known) = evaluate(text.substring(1))
+                return offset(value, known)
+            }
+            if (!address.startsWith('[')) {
+                val (target, known) = evaluate(address)
+                return (1 shl 24) or (15 shl 16) or offset(if (known) target - (pc + 8) else 0, known)
+            }
+            val close = address.indexOf(']')
+            if (close < 0) throw IllegalArgumentException("Missing ']'")
+            val inside = splitTopLevel(address.substring(1, close))
+            val after = address.substring(close + 1).trim()
+            val rn = register(inside[0]) shl 16
+            if (inside.size > 2) throw IllegalArgumentException("Too many operands")
+            if (inside.size == 1 && after.startsWith(',')) return rn or (1 shl 21) or offset(after.substring(1).trim())
+            val writeBack = when (after) {
+                "" -> 0
+                "!" -> 1 shl 21
+                else -> throw IllegalArgumentException("Unexpected '$after'")
+            }
+            return (1 shl 24) or rn or writeBack or if (inside.size == 2) offset(inside[1]) else 1 shl 23
+        }
+
+        private fun floatRegister(text: String): Int =
+            FLOAT_REGISTER.matchEntire(text)?.let { it.groupValues[1].toInt() }
+                ?: throw IllegalArgumentException("Not a floating point register: $text")
+
+        /** The last operand: a register, or one of the constants there are. */
+        private fun floatOperand(text: String): Int {
+            if (!text.startsWith('#')) return floatRegister(text)
+            val value = text.substring(1).trim()
+            val constant = FpaOperation.CONSTANTS.indexOf(value)
+            // Not one as it stands, but it may come to one: a name, or 0.50.
+                .takeIf { it >= 0 }
+                ?: (if (DECIMAL.matches(value)) value.toDouble() else evaluate(value).first.toDouble())
+                    .let { number -> FpaOperation.CONSTANTS.indexOfFirst { it.toDouble() == number } }
+            if (constant < 0) throw IllegalArgumentException("$text isn't one of #${FpaOperation.CONSTANTS.joinToString(", #")}")
+            return 8 or constant
+        }
+
         /** A SWI's number: an expression, or a name in quotes, perhaps plus an expression: `"OS_WriteI"+ASC"A"`. */
         private fun swiNumber(operand: String): Int {
             val text = operand.trim()
@@ -563,6 +753,8 @@ object Assembler {
 
     private val ASSIGNMENT = Regex("""([A-Za-z_`][A-Za-z0-9_`]*%?)\s*=(?!=)(.*)""")
     private val SHIFTS = mapOf("LSL" to 0, "ASL" to 0, "LSR" to 1, "ASR" to 2, "ROR" to 3)
+    private val FLOAT_REGISTER = Regex("[Ff]([0-7])")
+    private val DECIMAL = Regex("""[+-]?(\d+(\.\d*)?|\.\d+)([Ee][+-]?\d+)?""")
     private val REGISTER_NAMES: Map<String, Int> = buildMap {
         for (r in 0..15) put("R$r", r)
         put("PC", 15)

@@ -31,3 +31,11 @@ A3020 and A4000.
   coprocessor 15, and where the IOEB and 82C711 answer; and for the ARM3: the
   registers of its coprocessor 15 and the timing of its cache. No code was copied.
 - The Philips **PCF8583** and Western Digital **WD1772** data sheets.
+- **[The FPA10 data sheet](https://chrisacorns.computinghistory.org.uk/docs/GECPlessey/GECPlessey_FPA10DataSheet.pdf)**
+  by GEC Plessey, and Acorn's
+  **[FPA upgrade instructions](https://chrisacorns.computinghistory.org.uk/docs/Acorn/Tech/Acorn_FPA_Upgrade.pdf)**,
+  both from Chris's Acorns: the floating point chip's instructions, registers and
+  timing, and which machines take it.
+- **FPEmulator** 4.39, which [RISC OS Open](https://www.riscosopen.org/) publishes, showed
+  how the FPA10 and its support code work together, and was run beside the
+  emulated chip to compare their results. No code was copied, and it isn't included.

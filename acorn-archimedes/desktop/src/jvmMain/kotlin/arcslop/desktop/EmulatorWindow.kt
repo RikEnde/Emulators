@@ -65,9 +65,10 @@ class EmulatorWindow(private val roms: Roms, private val options: Options) {
     private val pauseItem = JCheckBoxMenuItem("Pause")
     /** For games that read the mouse's movement: see [ScreenPanel.captureMouse]. */
     private val captureItem = JCheckBoxMenuItem("Capture Mouse")
-    /** The model running now; --ram only applies to the one it started as. */
+    /** The model running now; --ram and --fpa only apply to the one it started as. */
     @Volatile private var model = options.model
     private var ramSize = options.ramSize
+    private var fpa = options.fpa
     /** The hard disc for each kind of controller, once a model has needed it; null if it couldn't be loaded. */
     private val hardDiscs = HashMap<HardDiscInterface, HardDisc?>()
     private val modelItems = HashMap<ArcModel, JRadioButtonMenuItem>()
@@ -90,7 +91,7 @@ class EmulatorWindow(private val roms: Roms, private val options: Options) {
 
     init {
         emulator = Emulator(
-            newMachine = machineMaker(model, ramSize),
+            newMachine = machineMaker(model, ramSize, fpa),
             cmosFile = options.cmosFile,
             soundEnabled = options.sound,
             hardDisc = hardDiscFor(model),
@@ -139,7 +140,8 @@ class EmulatorWindow(private val roms: Roms, private val options: Options) {
 
     private fun panelRepaint() = panel.repaint()
 
-    private fun machineMaker(model: ArcModel, ramSize: Int?) = { cmos: ByteArray? -> roms.newMachine(model, ramSize, cmos) }
+    private fun machineMaker(model: ArcModel, ramSize: Int? = null, fpa: Boolean = false) =
+        { cmos: ByteArray? -> roms.newMachine(model, ramSize, cmos, fpa) }
 
     /** The hard disc for [model], loaded from its file the first time a model needs it. */
     private fun hardDiscFor(model: ArcModel): HardDisc? =
@@ -161,12 +163,13 @@ class EmulatorWindow(private val roms: Roms, private val options: Options) {
         return hardDiscs[kind]
     }
 
-    /** Switch off and start again as [newModel], with its own RAM. */
+    /** Switch off and start again as [newModel], with its own RAM and no FPA10. */
     private fun changeModel(newModel: ArcModel) {
-        if (newModel == model && ramSize == null) return
+        if (newModel == model && ramSize == null && !fpa) return
         model = newModel
         ramSize = null
-        emulator.changeMachine(machineMaker(newModel, null), hardDiscFor(newModel), hardDiscFileFor(newModel))
+        fpa = false
+        emulator.changeMachine(machineMaker(newModel), hardDiscFor(newModel), hardDiscFileFor(newModel))
         updateTitle()
     }
 
@@ -495,6 +498,8 @@ class EmulatorWindow(private val roms: Roms, private val options: Options) {
         }
         if (options.modelChosen && snapshot.model != options.model) return
         if (options.ramSize != null && snapshot.ramSize != options.ramSize) return
+        // As with the RAM, a machine that had one resumes with it even if --fpa isn't given again.
+        if (options.fpa && !snapshot.fpa) return
         // FileCore keeps the hard disc's free space map in RAM: only carry on with the disc it was saved with.
         val hardDiscNote = snapshot.notes[Emulator.HARD_DISC_NOTE]
         if (hardDiscNote != null) {
@@ -574,7 +579,7 @@ class EmulatorWindow(private val roms: Roms, private val options: Options) {
             else -> null
         }
         val ram = snapshot.ramSize.takeIf { it != snapshot.model.ramSize }
-        emulator.restore(snapshot, machineMaker(snapshot.model, ram), hardDisc, hardDiscFile) { missing, error ->
+        emulator.restore(snapshot, machineMaker(snapshot.model, ram, snapshot.fpa), hardDisc, hardDiscFile) { missing, error ->
             SwingUtilities.invokeLater {
                 if (error != null) {
                     JOptionPane.showMessageDialog(frame, "Couldn't carry on from $name:\n${error.message ?: error}", "Load State", JOptionPane.ERROR_MESSAGE)
@@ -583,6 +588,7 @@ class EmulatorWindow(private val roms: Roms, private val options: Options) {
                 emulator.releaseAll()
                 model = snapshot.model
                 ramSize = ram
+                fpa = snapshot.fpa
                 snapshot.model.hardDiscInterface?.let { kind -> snapshot.hardDisc?.let { hardDiscs[kind] = it } }
                 modelItems[model]?.isSelected = true
                 val notes = snapshot.notes

@@ -8,6 +8,9 @@ Sources for the Archimedes, built by the devkit onto an ADFS disc.
   `./run.sh --run programs/mandelbrot.bas`
 - `mandelbrot.asm`: the same sums, view and colours in ARM code; 19 seconds.
   `./run.sh --run programs/mandelbrot.asm`
+- `mandelfp.asm`: the same in double precision, with the ARM's floating point
+  instructions; on an A5000 49 seconds, or 8 with an FPA10.
+  `./run.sh --run programs/mandelfp.asm --model A5000 --fpa`
 - `helloworld.bas`: prints "Hello, world!". `./run.sh --run programs/helloworld.bas`
 - `hello.asm`: an Absolute file in ARM code that prints and counts. `./run.sh --run programs/hello.asm`
 - `noise.bas`: writes random words straight into screen memory, found with
@@ -48,6 +51,21 @@ count = 10              ; a constant
   suffixes, stack (`FD`, `ED`, `FA`, `EA`) and plain (`IA`, `IB`, `DA`, `DB`)
   block transfer modes, `!` and `^`. Registers are `R0`-`R15`, `PC`, `LR` and `SP`.
   `SWP` and `SWPB` too, for the ARM250 and ARM3 machines; on an ARM2 they are undefined.
+- The floating point instructions, which work on every machine, in software or by
+  an FPA10 (see [The FPA10](../README.md#the-fpa10)). Registers are `F0`-`F7`:
+
+  ```
+          LDFD  F0, [R1], #8       ; S, D, E or P for the format in memory
+          LDFD  F1, half
+          ADFD  F2, F0, #0.5       ; constants: 0, 1, 2, 3, 4, 5, 0.5 and 10
+          MUFEQSZ F2, F2, F1       ; condition, precision (S, D, E), rounding (P, M, Z)
+          CMF   F2, #0
+          FIX   R0, F2             ; and FLTD F0, R0
+          SFMFD F4, 4, [R13]!      ; F4-F7 on the stack
+  .half   EQUFD 0.5                ; also EQUFS, and DCFS and DCFD
+  ```
+
+  A precision is always needed, except for `FIX` and the compares.
 - Operands are BASIC expressions: `&` hex, `%` binary, `ASC"A"`, `DIV`, `MOD`,
   `AND`, `OR`, `EOR`, `<<`, `>>`, `>>>` and labels, before or after.
 - The SWI names are the kernel's (`OS_...`). For others, such as Wimp SWIs, use

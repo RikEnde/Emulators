@@ -5,6 +5,7 @@ package arcslop.archimedes
 import slop.cpu.Arm2
 import slop.cpu.Arm250
 import slop.cpu.Arm3
+import slop.cpu.Fpa10
 import slop.cpu.StateReader
 import slop.cpu.StateWriter
 
@@ -12,8 +13,8 @@ import slop.cpu.StateWriter
  * One Archimedes of [model]: an ARM2 at 8 MHz, an ARM250 at 12 or an ARM3 at
  * 25 to 33, with MEMC, IOC and VIDC, [ramSize] bytes of RAM (the model's own unless
  * given), the OS in [rom], the keyboard and mouse, the PCF8583 clock with its CMOS RAM
- * ([cmos], 256 bytes, or blank), and the model's disc controllers. UI, file
- * loading and real-time pacing live outside.
+ * ([cmos], 256 bytes, or blank), and the model's disc controllers. With [fpa]
+ * it has an FPA10 in its socket. UI, file loading and real-time pacing live outside.
  *
  * Wiring, after MAME's `aa310.cpp`:
  * - IOC's IRQ and FIQ outputs drive the ARM's; VIDC's flyback is IOC's IR
@@ -31,9 +32,11 @@ class ArcMachine(
     val model: ArcModel,
     cmos: ByteArray? = null,
     val ramSize: Int = model.ramSize,
+    val fpa: Boolean = false,
 ) {
     init {
         require(ramSize in model.ramSizes) { "The ${model.title} can't have ${ramSize / 1024} KiB of RAM" }
+        require(!fpa || model.takesFpa) { "The ${model.title} has no place for an FPA10" }
     }
 
     val clock = ArcClock()
@@ -45,7 +48,7 @@ class ArcMachine(
     val cpu: Arm2 = when (model.cpu) {
         ArcCpu.ARM2 -> Arm2(memc)
         ArcCpu.ARM250 -> Arm250(memc)
-        ArcCpu.ARM3 -> Arm3(memc, processorMHz = model.megahertz, memoryMHz = 12)
+        ArcCpu.ARM3 -> Arm3(memc, processorMHz = model.megahertz, memoryMHz = 12, fpa = if (fpa) Fpa10() else null)
     }
     private val board = if (model.hasIoeb) IoebBoard() else LatchBoard()
     val fdc: FloppyController get() = board.fdc
@@ -189,8 +192,9 @@ class ArcMachine(
         return out.toByteArray()
     }
 
-    /** In a save state, which chips it is for: bit 0 a hard disc controller, bits 1 up the CPU. */
-    private val chips: Int get() = (if (hdc != null) HARD_DISC_CHIP else 0) or (model.cpu.ordinal shl CPU_SHIFT)
+    /** In a save state, which chips it is for: bit 0 a hard disc controller, bits 1-6 the CPU, bit 7 an FPA10. */
+    private val chips: Int
+        get() = (if (hdc != null) HARD_DISC_CHIP else 0) or (model.cpu.ordinal shl CPU_SHIFT) or (if (fpa) FPA_CHIP else 0)
 
     /**
      * Carries on from [state], which [saveState] made on a machine like this
@@ -203,8 +207,11 @@ class ArcMachine(
         val savedRam = input.int()
         require(savedRam == ramSize) { "The saved state is for a machine with ${savedRam / 1024} KiB of RAM, not ${ramSize / 1024} KiB" }
         val savedChips = input.byte()
-        val savedCpu = requireNotNull(ArcCpu.entries.getOrNull(savedChips ushr CPU_SHIFT)) { "The save state is damaged" }
+        val savedCpu = requireNotNull(ArcCpu.entries.getOrNull((savedChips and FPA_CHIP.inv()) ushr CPU_SHIFT)) { "The save state is damaged" }
         require(savedCpu == model.cpu) { "The saved state is for a machine with an ${savedCpu.title}" }
+        require((savedChips xor chips) and FPA_CHIP == 0) {
+            "The saved state is for a machine " + (if (fpa) "without" else "with") + " an FPA10"
+        }
         require(savedChips == chips) {
             "The saved state is for a machine " + (if (savedChips and HARD_DISC_CHIP != 0) "with" else "without") + " a hard disc controller"
         }
@@ -230,9 +237,17 @@ class ArcMachine(
         while (fdc.commandRunning && clock.ticks - start < limitTicks) step()
     }
 
-    private companion object {
-        const val HARD_DISC_CHIP = 1
-        const val CPU_SHIFT = 1
+    companion object {
+        private const val HARD_DISC_CHIP = 1
+        private const val CPU_SHIFT = 1
+        private const val FPA_CHIP = 0x80
+
+        /** Whether [state], from [saveState], is of a machine with an FPA10. */
+        internal fun hasFpa(state: ByteArray): Boolean {
+            val input = StateReader(state)
+            input.int()
+            return input.byte() and FPA_CHIP != 0
+        }
     }
 }
 

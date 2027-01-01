@@ -5,6 +5,8 @@ package slop.cpu
 /**
  * ARM2, ARM250 and ARM3 disassembly in the syntax of Acorn's assemblers and
  * BASIC V: `MOVS PC,R14`, `LDMFD R13!,{R0-R3,PC}^`, `SWI &4001F`, hex with `&`.
+ * Floating point instructions are listed whether there is an FPA or not, as
+ * RISC OS makes up for one that is missing: `MUFD F0,F1,#10`.
  *
  * It reads memory through [peek], a word at a time, which must have no side
  * effects. [swiNames] names SWI numbers, and [labels] the addresses that
@@ -58,6 +60,15 @@ class Disassembler(
             } else {
                 null
             }
+            // LDF and STF.
+            6 -> if (FpaOperation.decode(instruction)?.kind == FpaKind.TRANSFER && (instruction ushr 16) and 0xF == 15 &&
+                instruction and (1 shl 24) != 0 && instruction and (1 shl 21) == 0
+            ) {
+                val offset = (instruction and 0xFF) * 4
+                (address + 8 + if (instruction and (1 shl 23) != 0) offset else -offset) and Arm2.PC_MASK
+            } else {
+                null
+            }
             else -> null
         }
 
@@ -70,6 +81,9 @@ class Disassembler(
             val code = ArmCondition.entries[instruction ushr 28]
             val condition = if (code == ArmCondition.AL) "" else code.name
             val operation = ArmInstructionSet.decode(instruction)
+            if (operation == null) FpaOperation.decode(instruction)?.let {
+                return floatingPoint(instruction, it, condition, address, labels)
+            }
             if (operation == null) return when (instruction ushr 25 and 7) {
                 6 -> "LDC/STC$condition (coprocessor)"
                 7 -> if (instruction and 0x10 != 0) registerTransfer(instruction, condition) else "CDP$condition (coprocessor)"
@@ -99,6 +113,50 @@ class Disassembler(
             fun field(shift: Int, mask: Int = 0xF) = (instruction ushr shift) and mask
             val last = if (field(5, 7) != 0) ",${field(5, 7)}" else ""
             return "$name$condition CP${field(8)},${field(21, 7)},${register(field(12))},C${field(16)},C${field(0)}$last"
+        }
+
+        private val ROUNDINGS = listOf("", "P", "M", "Z")
+
+        private fun floatingPoint(
+            instruction: Int,
+            operation: FpaOperation,
+            condition: String,
+            address: Int,
+            labels: (Int) -> String?,
+        ): String {
+            fun field(shift: Int) = (instruction ushr shift) and 7
+            val name = operation.name + condition
+            val precision = FpaOperation.precision(instruction)?.letter ?: ""
+            val rounding = ROUNDINGS[(instruction ushr 5) and 3]
+            val rd = register((instruction ushr 12) and 0xF)
+            val last = if (instruction and 8 != 0) "#" + FpaOperation.CONSTANTS[field(0)] else "F${field(0)}"
+            return when (operation.kind) {
+                FpaKind.DYADIC -> "$name$precision$rounding F${field(12)},F${field(16)},$last"
+                FpaKind.MONADIC -> "$name$precision$rounding F${field(12)},$last"
+                FpaKind.COMPARE -> "$name F${field(16)},$last"
+                FpaKind.FLOAT -> "$name$precision$rounding F${field(16)},$rd"
+                FpaKind.FIX -> "$name$rounding $rd,$last"
+                FpaKind.STATUS -> "$name $rd"
+                FpaKind.TRANSFER, FpaKind.MULTIPLE -> {
+                    val size = (if (instruction and (1 shl 22) != 0) 2 else 0) or (if (instruction and (1 shl 15) != 0) 1 else 0)
+                    val start = if (operation.kind == FpaKind.TRANSFER) {
+                        "$name${"SDEP"[size]} F${field(12)},"
+                    } else {
+                        "$name F${field(12)},${if (size == 0) 4 else size},"
+                    }
+                    start + (target(instruction, address)?.let { labels(it) ?: hex(it) } ?: coprocessorAddress(instruction))
+                }
+            }
+        }
+
+        /** The address of an LDC or STC: `[R0,#&8]!` or `[R0],#-&8`. */
+        private fun coprocessorAddress(instruction: Int): String {
+            val rn = register((instruction ushr 16) and 0xF)
+            val offset = (instruction and 0xFF) * 4
+            val sign = if (instruction and (1 shl 23) != 0) "" else "-"
+            val offsetText = if (offset == 0) "" else ",#$sign${hex(offset)}"
+            val writeBack = instruction and (1 shl 21) != 0
+            return if (instruction and (1 shl 24) != 0) "[$rn$offsetText]${if (writeBack) "!" else ""}" else "[$rn]$offsetText"
         }
 
         private fun operand2(instruction: Int): String {

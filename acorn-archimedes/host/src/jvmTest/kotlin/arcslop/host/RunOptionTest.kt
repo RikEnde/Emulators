@@ -52,4 +52,13 @@ class RunOptionTest {
         assertFailsWith<IllegalArgumentException> { Options.parse(arrayOf("--run", "a.bas", "--type", "x")) }
         assertEquals("cat\n", Options.parse(arrayOf("--type", "cat\\n")).typeText)
     }
+
+    @Test
+    fun anFpaNeedsAModelThatTakesOne() {
+        assertTrue(Options.parse(arrayOf("--fpa", "--model", "A5000")).fpa)
+        val error = assertFailsWith<IllegalArgumentException> { Options.parse(arrayOf("--fpa")) }
+        assertEquals("--fpa needs --model A540 or A5000, not the A440/1", error.message)
+        assertFailsWith<IllegalArgumentException> { Options.parse(arrayOf("--fpa", "--model", "A5000-Alpha")) }
+        assertFailsWith<IllegalArgumentException> { Options.parse(arrayOf("--fpa", "--state", "game.arcstate")) }
+    }
 }

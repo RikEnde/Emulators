@@ -30,6 +30,9 @@ class ArcSnapshot(
     /** The machine's RAM, which a machine to restore it into needs. */
     val ramSize: Int get() = StateReader(machine).int()
 
+    /** Whether the machine has an FPA10, which a machine to restore it into needs too. */
+    val fpa: Boolean get() = ArcMachine.hasFpa(machine)
+
     fun toBytes(): ByteArray {
         val out = StateWriter()
         for (c in MAGIC) out.byte(c.code)

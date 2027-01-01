@@ -60,6 +60,12 @@ enum class ArcModel(
     val ramSizes: List<Int>
         get() = Memc.RAM_SIZES.filter { it <= maximumRam && (this != A540 || it >= Memc.RAM_PER_MEMC) }
 
+    /**
+     * It has a socket that takes an FPA10. The A5000 Alpha is left out: Acorn's
+     * instructions keep the chip, made for 26 MHz, from anything faster.
+     */
+    val takesFpa: Boolean get() = cpu == ArcCpu.ARM3 && megahertz <= 26
+
     companion object {
         val DEFAULT = A440_1
 
